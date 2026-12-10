@@ -11,7 +11,7 @@
       refine: { demo: 'vangogh', q: 'paintings', filters: true, until: 1889 },
       layout: {}, collapsed: { sidebar: false, demo: 'vangogh', focus: 'starry' }, srcManual: { demo: 'miles', srcOpen: true }, srcAuto: { demo: 'miles', srcOpen: true, routing: 'auto' },
       miles: { demo: 'miles' }, milesPlace: { demo: 'revolutions' }, curious: { demo: 'vangogh', focus: 'starry', width: 'narrow' }, projects: { view: 'projects' }, expand: { demo: 'vangogh', focus: 'hokusai', trail: ['vincent', 'plum', 'japon', 'hokusai'], expand: { mode: 'follow', from: 'hokusai' } } };
-    this.state = Object.assign({ dark: null, demo, view: 'search', focus: null, sel: [], concept: 'all', q: '', until: null, coll: null, saved: [], vis: {}, layer: 'auto', role: 'made', width: null, typing: false, filters: false, kinds: [], hideComputed: false, trail: [], expand: null, sidebar: true, srcOpen: false, srcSel: null, routing: null }, P[p.preset] || {}); }
+    this.state = Object.assign({ dark: null, demo, view: p.preset && p.preset !== 'home' ? 'search' : 'home', focus: null, sel: [], concept: 'all', q: '', until: null, coll: null, saved: [], vis: {}, layer: 'auto', role: 'made', width: null, typing: false, filters: false, kinds: [], hideComputed: false, trail: [], expand: null, sidebar: true, srcOpen: false, srcSel: null, routing: null }, P[p.preset] || {}); }
   renderVals() {
     const s = this.state, dark = s.dark ?? this.props.dark ?? false;
     const T = dark
@@ -222,12 +222,13 @@ __DEMOS__
     const autoWidth = D.width || (media && (media.type === 'equation' || media.type === 'strip') ? 'wide' : 'narrow');
     const width = s.width || (panel === 'overview' ? 'narrow' : autoWidth);
     const sbW = s.sidebar ? 232 : 64;
-    const cols = sbW + 'px minmax(0, 1fr) ' + (width === 'present' ? 'minmax(0, 1.8fr)' : width === 'wide' ? 'minmax(0, 1fr)' : '400px');
+    const isHome = view === 'home';
+    const cols = sbW + 'px minmax(0, 1fr) ' + (isHome ? '0px' : width === 'present' ? 'minmax(0, 1.8fr)' : width === 'wide' ? 'minmax(0, 1fr)' : '400px');
     // Main area layout: search bar on top, results column under it (open in overview), lens behind, timeline at the bottom
     const routing = s.routing ?? this.props.routing ?? 'manual';
     const hasChipRow = parsed.chips.length > 0 || routing === 'manual';
     const colTop = 20 + (hasChipRow ? 96 : 60) + 12;
-    const listOpen = (view !== 'search') || (panel === 'overview' && width === 'narrow');
+    const listOpen = (view !== 'search' && view !== 'home') || (panel === 'overview' && width === 'narrow');
     const widths = [['narrow', 'Narrow'], ['wide', 'Wide'], ['present', 'Present']].map(([k, label]) => ({ label, icon: ICON[k], on: width === k, pick: go({ width: k }) }));
 
     const pill = (on) => ({ current: on ? 'true' : 'false', style: `display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:none;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;font-weight:${on?600:400};background:${on?T.ink:'transparent'};color:${on?T.paper:T.muted}` });
@@ -243,7 +244,7 @@ __DEMOS__
     const sugKinds = Array.from(new Set(sugHits.map(h => h.n.kind))).sort((a, b) => (groupsOrder.indexOf(a) + 99) % 99 - (groupsOrder.indexOf(b) + 99) % 99);
     const suggestions = sugKinds.map(kd => ({ icon: ik(kd), kind: kd === 'Person' ? 'People' : kd + (kd.endsWith('s') ? '' : 's'), items: sugHits.filter(h => h.n.kind === kd).map(({ n, k }) => ({ title: n.title,
       sub: [n.year != null ? (n.kind === 'Person' ? 'born ' : '') + yl(n.year) : '', (n.place || '').split(',')[0], k !== s.demo ? DEMOS[k].title : ''].filter(Boolean).join(' · '),
-      pick: () => this.setState({ demo: k, focus: n.id, q: '', typing: false, sel: [], concept: 'all', until: null, expand: null, trail: [n.id] }) })) }));
+      pick: () => this.setState({ view: 'search', demo: k, focus: n.id, q: '', typing: false, sel: [], concept: 'all', until: null, expand: null, trail: [n.id] }) })) }));
     const chipViews = parsed.chips.map(c => ({ icon: c.type === 'Kind' ? ik(c.label) : ICON[{ Place: 'place', Time: 'time', Topic: 'idea', Pattern: 'links' }[c.type]], type: c.type, label: c.label, remove: () => this.setState({ q: s.q.replace(new RegExp(c.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '').replace(/\s+/g, ' ').trim() }) }));
     const showing = pattern ? 'A pattern across ' + patternE.length + ' entries' : entityHit && !s.focus ? 'Opened ' + entityHit.title + ', with ' + (vis.length - 1) + ' connected entries'
       : exSet ? ({ follow: 'Followed from ', around: 'Around ', sametime: 'At the same time as ', similar: 'Similar to ' })[ex.mode] + exFrom.title + ' · ' + vis.length + ' entries'
@@ -251,7 +252,7 @@ __DEMOS__
     const isEmpty0 = 0;
     const isEmpty = view === 'search' && !s.q && !s.sel.length && !s.focus && !ex && s.concept === 'all';
     const starters = [['revolutions', 'Age of Revolutions', 'A period'], ['vangogh', 'Van Gogh', 'A person'], ['waves', 'Wave equation', 'An idea'], ['plebiscites', 'Coups, then votes', 'A pattern'], ['co2', 'Carbon dioxide', 'A measurement']]
-      .map(([k, label, kind]) => ({ label, kind, pick: () => this.setState({ demo: k, q: k === 'plebiscites' ? 'coups followed by plebiscites' : k === 'vangogh' ? 'van gogh' : '', sel: [], focus: null, concept: 'all', until: null, expand: null, trail: [] }) }));
+      .map(([k, label, kind]) => ({ label, kind, icon: ICON[{ 'A period': 'time', 'A person': 'person', 'An idea': 'idea', 'A pattern': 'links', 'A measurement': 'measure' }[kind]], pick: () => this.setState({ view: 'search', demo: k, q: k === 'plebiscites' ? 'coups followed by plebiscites' : k === 'vangogh' ? 'van gogh' : '', sel: [], focus: null, concept: 'all', until: null, expand: null, trail: [] }) }));
     const recents = COLL.slice(0, 3).map(c => ({ label: c.title, sub: DEMOS[c.demo].title, pick: go({ view: 'library', demo: c.demo, coll: c.id, sel: [], focus: null }) }));
     const trail = s.trail.filter(id => idx[id]).map((id, i, arr) => ({ title: idx[id].title, current: i === arr.length - 1, pick: () => this.setState({ focus: id, trail: arr.slice(0, i + 1), expand: null }) }));
     const kindOpts = kindsHere.map(k => ({ label: k, on: s.kinds.includes(k), pick: go({ kinds: s.kinds.includes(k) ? s.kinds.filter(x => x !== k) : s.kinds.concat(k) }) }));
@@ -271,7 +272,7 @@ __DEMOS__
     const srcSummary = chosen.length ? srcName(chosen[0]) + (chosen.length > 1 ? ', ' + srcName(chosen[1]) : '') + (chosen.length > 2 ? ' and ' + (chosen.length - 2) + ' more' : '') : 'none';
     const sources = { routing, open: s.srcOpen, toggle: go({ srcOpen: !s.srcOpen }), close: go({ srcOpen: false }), list: srcList, count: chosen.length,
       pillLabel: routing === 'auto' && !manualOverride ? 'Sources · Auto' : 'Sources · ' + chosen.length,
-      chipLabel: routing === 'manual' || manualOverride ? srcSummary : '', searched: routing === 'auto' ? (manualOverride ? 'You chose ' : 'Searched ') + srcSummary : '',
+      chipLabel: view !== 'home' && (routing === 'manual' || manualOverride) ? srcSummary : '', searched: routing === 'auto' ? (manualOverride ? 'You chose ' : 'Searched ') + srcSummary : '',
       reset: go({ srcSel: null }), canReset: manualOverride,
       head: routing === 'auto' ? (manualOverride ? 'Your choice replaces automatic routing for this search' : 'Picked automatically for this search. Change any of them if the results look thin') : 'Choose where to search' };
     // ---- Sidebar: resumable sessions, continuity, what is new
@@ -288,13 +289,16 @@ __DEMOS__
     const projects = [{ title: 'Year 10 history', vis: 'team', meta: '4 searches · 1 factbook', colors: [PAL[0], PAL[1]], on: true, pick: resume('revolutions', { sel: ['doi', 'ddhc', 'caiman'] }) },
       { title: 'Gallery talk: Japan and Europe', vis: 'private', meta: '3 searches · 1 factbook', colors: [PAL[2], PAL[0]], pick: resume('vangogh', { focus: 'starry' }) },
       { title: 'Article: two Napoleons', vis: 'public', meta: '2 searches · 1 factbook', colors: [PAL[1]], pick: resume('plebiscites', { q: 'coups followed by plebiscites' }) }];
-    return { viewName: view, routingName: routing === 'auto' ? 'Automatic' : 'Manual', onRouting: (v) => this.setState({ routing: v === 'Automatic' ? 'auto' : 'manual', srcSel: null }),
+    const goHome = go({ view: 'home', q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, width: null, srcOpen: false, filters: false, layer: 'auto', kinds: [] });
+    return { isHome, goHome, homeStarters: starters, notHome: !isHome,
+      barWrapStyle: isHome ? 'position:absolute;z-index:30;top:46%;left:50%;width:min(680px, calc(100% - 96px));transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:18px;align-items:stretch;transition:top .4s ease' : 'position:absolute;z-index:30;top:20px;left:24px;right:24px;transform:none;transition:top .4s ease',
+      viewName: view, routingName: routing === 'auto' ? 'Automatic' : 'Manual', onRouting: (v) => this.setState({ routing: v === 'Automatic' ? 'auto' : 'manual', srcSel: null }),
       sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: s.sidebar, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: view === 'projects', goProjects: go({ view: 'projects' }),
       navProjects: { current: view === 'projects' ? 'page' : 'false' }, newSearch: resume(s.demo, {}),
       suggestions, hasSuggestions: suggestions.length > 0 && s.typing, chips: chipViews, showing, isEmpty, starters, recents, trail, filtersOpen: s.filters, toggleFilters: go({ filters: !s.filters }), kindOpts,
-      hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter' || ev.key === 'Escape') this.setState({ typing: false }); },
+      hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') this.setState({ typing: false, view: view === 'home' ? 'search' : view }); else if (ev.key === 'Escape') this.setState({ typing: false }); },
       expands, clearExpand: go({ expand: null }), hasExpand: !!ex,
-      themeVars, gridCols: cols, isSearch: view === 'search' && !hideCard, isLibrary: view === 'library', isSettings: view === 'settings',
+      themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: view === 'library', isSettings: view === 'settings',
       navSearch: navBtn(view === 'search'), navLibrary: navBtn(view === 'library'),
       cogStyle: `display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:none;border-radius:999px;cursor:pointer;background:${view==='settings'?T.ink:'transparent'};color:${view==='settings'?T.paper:T.muted}`,
       goSearch: go({ view: 'search' }), goLibrary: go({ view: 'library' }), goSettings: go({ view: 'settings' }),
@@ -303,8 +307,8 @@ __DEMOS__
       query: s.q, onQuery: (ev) => this.setState({ q: ev.target.value, focus: null, typing: true, expand: null }), count: vis.length,
       until, onUntil: (v) => this.setState({ until: v }), tlMin: D.range[0], tlMax: D.range[1], tlScale: D.scale || 'linear', tlHeight, tlRows: rowsMode ? rowKeys.map(k => C[k][0]) : [], series, qNote: Q ? Q.label + ' · ' + Q.note : '',
       tlWrapStyle: `position:absolute;left:24px;right:24px;bottom:24px;height:${tlHeight}px`,
-      cardMax: `calc(100vh - ${colTop + tlHeight + 48}px)`, bottomPad: tlHeight + 40, compactCard: !listOpen, colStyle: `position:absolute;z-index:5;top:${colTop}px;left:24px;width:340px`,
-      topPad: listOpen ? colTop : colTop + 52, leftPad: listOpen ? 388 : 24, cxRatio: listOpen ? 0.66 : 0.5, lensBarStyle: `position:absolute;z-index:6;top:${colTop}px;right:24px;display:flex;flex-direction:column;align-items:flex-end;gap:6px`,
+      cardMax: `calc(100vh - ${colTop + tlHeight + 48}px)`, bottomPad: isHome ? 60 : tlHeight + 40, asideStyle: isHome ? 'min-width:0;height:100%;overflow:hidden;border-left:none' : 'min-width:0;height:100%;overflow:hidden;border-left:1px solid var(--line);box-shadow:-12px 0 40px var(--shadow)', compactCard: !listOpen, colStyle: `position:absolute;z-index:5;top:${colTop}px;left:24px;width:340px`,
+      topPad: isHome ? 60 : listOpen ? colTop : colTop + 52, leftPad: isHome ? 24 : listOpen ? 388 : 24, cxRatio: isHome ? 0.5 : listOpen ? 0.66 : 0.5, spin: isHome, homeBottomPad: 60, lensBarStyle: `position:absolute;z-index:6;top:${colTop}px;right:24px;display:flex;flex-direction:column;align-items:flex-end;gap:6px`,
       dimLens: timeLeads ? 0.45 : 1, tlLarge: timeLeads, bars3,
       kicker: panel === 'compare' ? (view === 'library' ? 'Factbook' : 'Comparing') : panel === 'entry' ? 'Reading' : 'In view',
       caption: panel === 'compare' ? group.length + ' entries' + (group.filter(dated).length > 1 ? ', ' + yl(group.filter(dated)[0].year) + ' to ' + yl(group.filter(dated).slice(-1)[0].year) : '') : panel === 'entry' ? f.title + (dated(f) ? ' · ' + dateLabel(f) : '') : overview.title + ', ' + overview.span,
