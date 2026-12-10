@@ -1,0 +1,49 @@
+# AtLapse docs
+
+Start here. This folder holds the context needed to work on AtLapse without the conversations that produced it.
+
+## Where things are
+
+| Path | What it is |
+| --- | --- |
+| `doc/context/workstreams.md` | The plan: WS1 (front end on stubbed data) to WS6, and what is parked for later. **WS1 is the current workstream.** |
+| `doc/context/demo-use-cases.md` | The 12 demos WS1 must run end to end, the data shapes they cover, what they ask of the UI and the data model |
+| `doc/context/search-experience.md` | The search journey from an empty bar to a factbook, layout, sources, which dimension leads, curiosity |
+| `doc/design/mockup-engine.js` | The view logic of the design mockup: query parsing, lead-dimension scoring, panel states, explore moves. The reference for `src/front/src/atlas/engine` |
+| `doc/design/mockup-demos.js` | The stub data of the mockup, the reference for `src/front/src/atlas/data/demos` |
+| Design canvas | "Atlas of time": https://claude.ai/artifact/ASkXCeFbjuKBcUZThyRS1X (private to the owner). One artboard per screen and per component |
+
+The same docs also live in the claude.ai project "Code | AtLapse", together with two older notes on the earlier prototype (`prototype-handover.md`, `prototype-divergence-investigation.md`).
+
+## Important: the existing code is not the source of truth
+
+The code on `prototype` (and `main`) comes from earlier prototypes, built for a business case that has since changed. Reuse what helps, but when it disagrees with the docs above, the docs win. The tech choices for the back end (WS2 onwards) will be reassessed before WS2 starts.
+
+## What AtLapse is
+
+An encyclopedia that shows any search result in space and time at once: a globe (or a graph for things without a place), a timeline, and a panel to read. The aim is to let people see the same ideas recur across places and eras, from history and art to maths and physics.
+
+## Decisions so far
+
+- **No causality asserted.** Links computed by the system (near in time, near in place, similar) are labelled as computed. Influence appears only as a claim that cites a source or names who makes it. Every link carries its claim type: sourced, attributed, computed.
+- **Factbook** is the name for a user's curated set (private, team, public). A separate name for shared interpretations ("threads" is the working name) is parked with the social features.
+- **The data decides the view, the user can override.** Score place, time and links on coverage, spread and query cues. Lead with the best, keep the runner-up dimmed behind, and explain the choice in one line. Example: Miles Davis's albums are mostly from one city over 35 years, so the timeline leads.
+- **The user never picks a mode.** The panel follows the selection: nothing picked shows an overview, one shows an entry, two or more show a comparison, a pattern query shows the pattern.
+- **Layout:** a collapsible left sidebar (Search, Library, Projects, recent sessions, Continue, Settings), a search bar on top of the main area, the results column under it, the lens behind, the timeline at the bottom, the reading panel on the right (narrow, wide, present).
+- **Sources:** chosen by hand first (phase 1). Automatic source routing comes later (N+1), with the manual list kept as a fallback.
+- **Icons:** one small set for the kinds of thing (event, person, group, image, recording, text, idea, model, place, measurement, object) and for place, time and links. They replace words where they save space. Tooltips come later.
+- **Curiosity, not gamification:** "You might also wonder", Continue, what is new. No points or badges.
+- **Parked:** social and public profiles, source routing, server-side curiosity.
+
+## Earlier prototype, in brief
+
+- Next.js 15, React 19, Tailwind, tRPC 11, Express, Drizzle, PostgreSQL with PostGIS, Redis, Mapbox GL. Docker Compose.
+- `prototype` adds a graph model in `src/back` (node, kind, predicate, statement, statement_evidence, factbook) with seeds and tests. Time is whole years (negative for BCE). Places are lon and lat on `node_geo`.
+- No sign-in: the browser's anonymous id is sent with requests, so nothing private is secure yet.
+- The old live screen (`src/front/src/app/page.tsx`) is a Wikipedia search with a rotating globe. It is kept at `/legacy` on the WS1 branch.
+
+## Working conventions
+
+- Branch per workstream from `prototype` (WS1: `ws1-ui-stubs`).
+- WS1 reads data only through `src/front/src/atlas/data/source.ts`, so WS2 swaps the stub for real calls without touching components.
+- Facts in the stubs marked `[verify]` must be checked before a demo is shown outside the team.
