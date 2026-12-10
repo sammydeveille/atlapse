@@ -155,7 +155,7 @@ __DEMOS__
     const ticks = shown.filter(dated).map(e => ({ title: e.title + ', ' + dateLabel(e) + (e.o.q != null && Q ? ' · ' + e.o.q + ' ' + Q.unit : ''), year: e.year, color: col(e), ...look(e),
       on: look(e).on || (panel === 'compare' && group.includes(e)), row: rowsMode ? Math.max(0, rowKeys.indexOf(e.c)) : 0, q: q01(e.o.q), qLabel: e.o.q != null && Q ? e.o.q + (Q.unit === '%' ? '%' : ' ' + Q.unit) : '', pick: open(e.id) }));
     const series = (D.series || []).map(sr => ({ color: C[sr.facet] ? C[sr.facet][1] : T.ink, pts: sr.pts.map(([year, v]) => ({ year, v: q01(v) })) }));
-    const tlHeight = chartMode ? 150 : timeLeads ? 64 + rowKeys.length * 44 + 26 : rowsMode ? 46 + rowKeys.length * 26 + 18 : (Q ? 104 : 88);
+    const tlHeight = chartMode ? 140 : timeLeads ? 56 + rowKeys.length * 44 + 20 : rowsMode ? 40 + rowKeys.length * 26 + 14 : (Q ? 92 : 72);
 
     // Lists and panel content
     const results = vis.slice().sort(byYear).map(e => ({ icon: ik(e.kind), title: e.title, place: e.idea ? e.links.length + ' links' : [short(e), dateLabel(e)].filter(Boolean).join(' · '), yearLabel: '', color: col(e), on: panel === 'entry' && e.id === focusId, inTray: s.sel.includes(e.id), pick: open(e.id), toggle: toggle(e.id), dim: false }));
@@ -306,8 +306,8 @@ __DEMOS__
       themeName: dark ? 'Dark' : 'Light', onTheme: (v) => this.setState({ dark: v === 'Dark' }),
       query: s.q, onQuery: (ev) => this.setState({ q: ev.target.value, focus: null, typing: true, expand: null }), count: vis.length,
       until, onUntil: (v) => this.setState({ until: v }), tlMin: D.range[0], tlMax: D.range[1], tlScale: D.scale || 'linear', tlHeight, tlRows: rowsMode ? rowKeys.map(k => C[k][0]) : [], series, qNote: Q ? Q.label + ' · ' + Q.note : '',
-      tlWrapStyle: `position:absolute;left:24px;right:24px;bottom:24px;height:${tlHeight}px`,
-      cardMax: `calc(100vh - ${colTop + tlHeight + 48}px)`, bottomPad: isHome ? 60 : tlHeight + 40, asideStyle: isHome ? 'min-width:0;height:100%;overflow:hidden;border-left:none' : 'min-width:0;height:100%;overflow:hidden;border-left:1px solid var(--line);box-shadow:-12px 0 40px var(--shadow)', compactCard: !listOpen, colStyle: `position:absolute;z-index:5;top:${colTop}px;left:24px;width:340px`,
+      tlWrapStyle: `position:absolute;z-index:4;left:0;right:0;bottom:0;height:${tlHeight}px`,
+      cardMax: `calc(100vh - ${colTop + tlHeight + 24}px)`, bottomPad: isHome ? 60 : tlHeight + 16, asideStyle: isHome ? 'min-width:0;height:100%;overflow:hidden;border-left:none' : 'min-width:0;height:100%;overflow:hidden;border-left:1px solid var(--line);box-shadow:-12px 0 40px var(--shadow)', compactCard: !listOpen, colStyle: `position:absolute;z-index:5;top:${colTop}px;left:24px;width:340px`,
       topPad: isHome ? 60 : listOpen ? colTop : colTop + 52, leftPad: isHome ? 24 : listOpen ? 388 : 24, cxRatio: isHome ? 0.5 : listOpen ? 0.66 : 0.5, spin: isHome, homeBottomPad: 60, lensBarStyle: `position:absolute;z-index:6;top:${colTop}px;right:24px;display:flex;flex-direction:column;align-items:flex-end;gap:6px`,
       dimLens: timeLeads ? 0.45 : 1, tlLarge: timeLeads, bars3,
       kicker: panel === 'compare' ? (view === 'library' ? 'Factbook' : 'Comparing') : panel === 'entry' ? 'Reading' : 'In view',
