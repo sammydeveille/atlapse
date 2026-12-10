@@ -3,7 +3,7 @@
   // The lens follows the shape of the data: globe when most has a place, graph when not. Timeline rows when time leads, a chart for series.
   constructor(p) { super(p);
     const demo = p.demo || 'writing';
-    const P = { search: {}, read: { focus: 'jikji', concept: 'printing' }, compare: { sel: ['uruk', 'anyang', 'byblos', 'oaxaca'] }, graph: { q: 'idea' }, library: { view: 'library' }, settings: { view: 'settings' },
+    const P = { search: {}, read: { focus: 'jikji', concept: 'printing' }, compare: { sel: ['uruk', 'anyang', 'byblos', 'oaxaca'] }, graph: { q: 'idea' }, library: { view: 'library', coll: 'twice' }, settings: { view: 'settings' },
       revolutions: { sel: ['doi', 'ddhc', 'caiman'] }, fermat: { focus: 'flt' }, vangogh: { focus: 'starry' }, vangoghHeld: { focus: 'starry', role: 'held' }, plebiscites: { focus: 'p1804' },
       waves: { focus: 'weq' }, wavesModel: { focus: 'sw' }, wavesGlobe: { sel: ['indian', 'tohoku'] }, volcanoes: {}, photo: { focus: 'muybridge' }, blues: { sel: ['rjrec', 'rollin', 'stoneslp'] }, dialectics: { focus: 'tas' }, co2: {}, present: { sel: ['doi', 'ddhc', 'caiman'], width: 'present' },
       empty: {}, typeEntity: { demo: 'vangogh', q: 'van g', typing: true }, typeParse: { demo: 'vangogh', q: 'paintings in Arles 1880s', typing: true },
@@ -62,6 +62,8 @@ __DEMOS__
     const COLL = Object.keys(DEMOS).map(k => ({ demo: k, ...DEMOS[k].factbook, vis: s.vis[DEMOS[k].factbook.id] ?? DEMOS[k].factbook.vis }));
     if (s.saved.length) COLL.push({ demo: s.demo, id: 'saved', title: 'Saved entries', vis: 'private', ids: s.saved.filter(id => idx[id]), desc: 'Everything you saved in this demo.' });
     const coll = COLL.find(c => c.id === s.coll && c.demo === s.demo) || COLL.find(c => c.demo === s.demo) || COLL[0];
+    // Idle: nothing to show on the lens yet (home, settings, projects, or the library before a factbook is chosen)
+    const idle = s.view === 'home' || s.view === 'projects' || s.view === 'settings' || (s.view === 'library' && !s.coll);
 
     const view = s.view;
     // ---- Query understanding: free text becomes editable chips (kind, place, time, topic) plus leftover words
@@ -101,8 +103,9 @@ __DEMOS__
     const focus = focusId ? byId(focusId) : null;
     const patternE = pattern ? pattern.pairs.flat().map(byId).sort(byYear) : [];
     const group = view === 'library' ? collE : (pattern && !s.focus && !selE.length) ? patternE : selE;
-    const panel = view === 'settings' ? 'sources' : focus && view === 'search' ? 'entry' : (view === 'library' || group.length >= 2) ? 'compare' : 'overview';
+    const panel = view === 'settings' || view === 'projects' ? 'overview' : focus && view === 'search' ? 'entry' : (view === 'library' || group.length >= 2) ? 'compare' : 'overview';
     const f = focus || E[0];
+    const panelOpen = !idle && ((view === 'search' && panel !== 'overview') || view === 'library');
 
     // What the lenses show
     const shown = view === 'library' ? collE : Array.from(new Set(vis.concat(selE)));
@@ -110,12 +113,12 @@ __DEMOS__
       ring: view === 'search' && s.sel.includes(e.id),
       dim: (panel === 'compare' && !group.includes(e)) || (panel === 'entry' && e.id !== f.id && !f.links.some(l => l.id === e.id) && e.c !== f.c),
       label: (panel === 'compare' && group.includes(e)) || (view === 'search' && s.sel.includes(e.id) && panel !== 'entry') });
-    const pins = view === 'home' ? [] : shown.filter(geo).map(e => ({ title: e.title, place: short(e), lon: lonOf(e), lat: latOf(e), color: col(e), ...look(e), pick: open(e.id) }));
+    const pins = idle ? [] : shown.filter(geo).map(e => ({ title: e.title, place: short(e), lon: lonOf(e), lat: latOf(e), color: col(e), ...look(e), pick: open(e.id) }));
     let threads;
     if (panel === 'compare') threads = [{ color: '#C2602F', coords: line(group), w: 2.5, dash: '0', op: 1 }];
     else if (panel === 'entry') threads = [{ color: col(f), coords: line(vis.filter(e => e.c === f.c && dated(e) && e.kind !== 'Person').sort(byYear)) }];
     else threads = fkeys.map(k => ({ color: C[k][1], coords: line(vis.filter(e => e.c === k && dated(e) && e.kind !== 'Person').sort(byYear)), op: 0.45 }));
-    threads = view === 'home' ? [] : threads.filter(t => t.coords.length > 1);
+    threads = idle ? [] : threads.filter(t => t.coords.length > 1);
     const ctrOf = (l0) => { const l = l0.filter(geo); if (!l.length) return { lon: 20, lat: 30 }; let x = 0, y = 0, lat = 0; l.forEach(e => { x += Math.cos(lonOf(e) * Math.PI / 180); y += Math.sin(lonOf(e) * Math.PI / 180); lat += latOf(e); });
       return { lon: Math.atan2(y, x) * 180 / Math.PI, lat: lat / l.length }; };
     const center = panel === 'entry' ? (geo(f) ? { lon: lonOf(f), lat: latOf(f) } : ctrOf(f.links.map(l => byId(l.id)))) : panel === 'compare' ? ctrOf(group) : ctrOf(vis.length ? vis : E);
@@ -199,7 +202,7 @@ __DEMOS__
     }
     if (pattern && group === patternE && compare.items.length) compare = { ...compare, kicker: 'Pattern · ' + pattern.pairs.length + ' occurrences', title: pattern.title, subtitle: 'Found by matching kinds and dates, not by asserting a cause', reading: pattern.text };
     const collections = COLL.map(c => { const d = DEMOS[c.demo], b = c.demo === s.demo ? { E, idx } : build(d), l = c.ids.map(id => b.idx[id]).filter(Boolean).sort(byYear), ld = l.filter(dated);
-      return { title: c.title, vis: c.vis, on: c === coll, pick: go({ demo: c.demo, coll: c.id, sel: [], focus: null, q: '', concept: 'all', until: null }),
+      return { title: c.title, vis: c.vis, on: s.view === 'library' && !!s.coll && c === coll, pick: go({ view: 'library', demo: c.demo, coll: c.id, sel: [], focus: null, q: '', concept: 'all', until: null, expand: null, trail: [], width: null }),
         colors: Array.from(new Set(l.map(e => PAL[Object.keys(d.facets).indexOf(e.c)] || T.muted))), meta: d.title + ' · ' + l.length + ' entries' }; });
 
     // Graph lens data
@@ -223,7 +226,7 @@ __DEMOS__
     const width = s.width || (panel === 'overview' ? 'narrow' : autoWidth);
     const sbW = s.sidebar ? 232 : 64;
     const isHome = view === 'home';
-    const cols = sbW + 'px minmax(0, 1fr) ' + (isHome ? '0px' : width === 'present' ? 'minmax(0, 1.8fr)' : width === 'wide' ? 'minmax(0, 1fr)' : '400px');
+    const cols = sbW + 'px minmax(0, 1fr) ' + (!panelOpen ? '0px' : width === 'present' ? 'minmax(0, 1.8fr)' : width === 'wide' ? 'minmax(0, 1fr)' : '400px');
     // Main area layout: search bar on top, results column under it (open in overview), lens behind, timeline at the bottom
     const routing = s.routing ?? this.props.routing ?? 'manual';
     const hasChipRow = parsed.chips.length > 0 || (routing === 'manual' && !!s.q.trim());
@@ -290,31 +293,32 @@ __DEMOS__
     const projects = [{ title: 'Year 10 history', vis: 'team', meta: '4 searches · 1 factbook', colors: [PAL[0], PAL[1]], on: true, pick: resume('revolutions', { sel: ['doi', 'ddhc', 'caiman'] }) },
       { title: 'Gallery talk: Japan and Europe', vis: 'private', meta: '3 searches · 1 factbook', colors: [PAL[2], PAL[0]], pick: resume('vangogh', { focus: 'starry' }) },
       { title: 'Article: two Napoleons', vis: 'public', meta: '2 searches · 1 factbook', colors: [PAL[1]], pick: resume('plebiscites', { q: 'coups followed by plebiscites' }) }];
-    const goHome = go({ view: 'home', q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, width: null, srcOpen: false, filters: false, layer: 'auto', kinds: [] });
-    return { isHome, goHome, homeStarters: starters, notHome: !isHome,
+    const CLR = { q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, width: null, srcOpen: false, filters: false, layer: 'auto', kinds: [], coll: null };
+    const goHome = go({ ...CLR, view: 'home' });
+    return { isHome, goHome, homeStarters: starters, notHome: !idle, idleHint: view === 'library' && !s.coll ? 'Choose a factbook in the library' : view === 'projects' ? 'Choose a project' : '', hasIdleHint: (view === 'library' && !s.coll) || view === 'projects',
       barWrapStyle: isHome ? 'position:absolute;z-index:30;top:46%;left:50%;width:min(680px, calc(100% - 96px));transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:18px;align-items:stretch;transition:top .4s ease' : 'position:absolute;z-index:30;top:20px;left:24px;width:' + barW + ';transform:none;transition:top .4s ease',
       viewName: view, routingName: routing === 'auto' ? 'Automatic' : 'Manual', onRouting: (v) => this.setState({ routing: v === 'Automatic' ? 'auto' : 'manual', srcSel: null }),
-      sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: s.sidebar, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: view === 'projects', goProjects: go({ view: 'projects' }),
+      sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: s.sidebar, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, view: 'projects' }), libraryItems: collections, projectItems: projects,
       navProjects: { current: view === 'projects' ? 'page' : 'false' }, newSearch: resume(s.demo, {}),
       suggestions, hasSuggestions: suggestions.length > 0 && s.typing, chips: chipViews, showing, isEmpty, starters, recents, trail, filtersOpen: s.filters, toggleFilters: go({ filters: !s.filters }), kindOpts,
       hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') this.setState({ typing: false, view: view === 'home' ? 'search' : view }); else if (ev.key === 'Escape') this.setState({ typing: false }); },
       expands, clearExpand: go({ expand: null }), hasExpand: !!ex,
-      themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: view === 'library', isSettings: view === 'settings',
+      themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: view === 'settings', showBar: view === 'search' || view === 'home',
       navSearch: navBtn(view === 'search'), navLibrary: navBtn(view === 'library'),
       cogStyle: `display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:none;border-radius:999px;cursor:pointer;background:${view==='settings'?T.ink:'transparent'};color:${view==='settings'?T.paper:T.muted}`,
-      goSearch: go({ view: 'search' }), goLibrary: go({ view: 'library' }), goSettings: go({ view: 'settings' }),
+      goSearch: goHome, goLibrary: go({ ...CLR, view: 'library' }), goSettings: go({ ...CLR, view: 'settings' }),
       demoList, demoValue: s.demo, onDemo: (ev) => this.setState({ demo: ev.target.value, sel: [], focus: null, q: '', concept: 'all', until: null, layer: 'auto', width: null, coll: null, role: 'made' }),
       themeName: dark ? 'Dark' : 'Light', onTheme: (v) => this.setState({ dark: v === 'Dark' }),
       query: s.q, onQuery: (ev) => this.setState({ q: ev.target.value, focus: null, typing: true, expand: null }), count: vis.length,
       until, onUntil: (v) => this.setState({ until: v }), tlMin: D.range[0], tlMax: D.range[1], tlScale: D.scale || 'linear', tlHeight, tlRows: [], series, qNote: Q ? Q.label + ' · ' + Q.note : '',
-      tlWrapStyle: `position:absolute;z-index:4;left:24px;right:24px;bottom:20px;height:${tlHeight}px`, isTimelineDetail: layer === 'timeline' && view !== 'home', showMiniBar: layer !== 'timeline' && view !== 'home',
+      tlWrapStyle: `position:absolute;z-index:4;left:24px;right:24px;bottom:20px;height:${tlHeight}px`, isTimelineDetail: layer === 'timeline' && !idle, showMiniBar: layer !== 'timeline' && !idle,
       detailStyle: `position:absolute;z-index:3;top:${colTop}px;left:${listOpen ? 568 : 24}px;right:24px;bottom:20px`,
-      cardMax: `calc(100vh - ${colTop + tlHeight + 44}px)`, bottomPad: isHome ? 60 : tlHeight + 36, asideStyle: isHome ? 'position:relative;min-width:0;height:100%;overflow:hidden;border-left:none' : 'position:relative;min-width:0;height:100%;overflow:hidden;border-left:1px solid var(--line);box-shadow:-12px 0 40px var(--shadow)', compactCard: !listOpen, colStyle: `position:absolute;z-index:5;top:${colTop}px;left:24px;width:${barW}`,
-      topPad: isHome ? 60 : listOpen ? colTop : colTop + 52, leftPad: isHome ? 24 : listOpen ? 568 : 24, cxRatio: isHome ? 0.5 : listOpen ? 0.7 : 0.5, spin: isHome, homeBottomPad: 60, lensBarStyle: `position:absolute;z-index:6;top:20px;right:24px;display:flex;flex-direction:column;align-items:flex-end;gap:6px`,
+      cardMax: `calc(100vh - ${colTop + tlHeight + 44}px)`, bottomPad: idle ? 60 : tlHeight + 36, asideStyle: !panelOpen ? 'position:relative;min-width:0;height:100%;overflow:hidden;border-left:none' : 'position:relative;min-width:0;height:100%;overflow:hidden;border-left:1px solid var(--line);box-shadow:-12px 0 40px var(--shadow)', compactCard: !listOpen, colStyle: `position:absolute;z-index:5;top:${colTop}px;left:24px;width:${barW}`,
+      topPad: idle ? 60 : listOpen ? colTop : colTop + 52, leftPad: idle ? 24 : listOpen ? 568 : 24, cxRatio: idle ? 0.5 : listOpen ? 0.7 : 0.5, spin: idle, homeBottomPad: 60, lensBarStyle: `position:absolute;z-index:6;top:20px;right:24px;display:flex;flex-direction:column;align-items:flex-end;gap:6px`,
       dimLens: 1, tlLarge: false, bars3, tlDetailRows: rowKeys.map(k => C[k][0]),
       kicker: panel === 'compare' ? (view === 'library' ? 'Factbook' : 'Comparing') : panel === 'entry' ? 'Reading' : 'In view',
       caption: panel === 'compare' ? group.length + ' entries' + (group.filter(dated).length > 1 ? ', ' + yl(group.filter(dated)[0].year) + ' to ' + yl(group.filter(dated).slice(-1)[0].year) : '') : panel === 'entry' ? f.title + (dated(f) ? ' · ' + dateLabel(f) : '') : overview.title + ', ' + overview.span,
-      pins, threads, center, ticks, isGlobe: layer === 'globe' || view === 'home', isGraph: layer === 'graph' && view !== 'home', gNodes, gEdges, why: whyLine,
+      pins, threads, center, ticks, isGlobe: layer === 'globe' || idle, isGraph: layer === 'graph' && !idle, gNodes, gEdges, why: whyLine,
       layerGlobe: pill(layer === 'globe'), layerGraph: pill(layer === 'graph'), layerTimeline: pill(layer === 'timeline'), setGlobe: go({ layer: autoLayer === 'globe' ? 'auto' : 'globe' }), setGraph: go({ layer: autoLayer === 'graph' ? 'auto' : 'graph' }), setTimeline: go({ layer: autoLayer === 'timeline' ? 'auto' : 'timeline' }),
       resetLayer: go({ layer: 'auto' }), layerManual: s.layer !== 'auto',
       hasRoles: !!D.roles && layer === 'globe', roleMade: pill(role === 'made'), roleHeld: pill(role === 'held'), setMade: go({ role: 'made' }), setHeld: go({ role: 'held' }),
