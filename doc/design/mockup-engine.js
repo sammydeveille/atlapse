@@ -9,7 +9,7 @@
       empty: {}, typeEntity: { demo: 'vangogh', q: 'van g', typing: true }, typeParse: { demo: 'vangogh', q: 'paintings in Arles 1880s', typing: true },
       answerEntity: { demo: 'vangogh', q: 'van gogh' }, answerSet: { demo: 'volcanoes', q: 'eruptions' }, answerPattern: { demo: 'plebiscites', q: 'coups followed by plebiscites' },
       refine: { demo: 'vangogh', q: 'paintings', filters: true, until: 1889 },
-      layout: {}, collapsed: { sidebar: false, demo: 'vangogh', focus: 'starry' }, srcManual: { demo: 'miles', srcOpen: true }, srcAuto: { demo: 'miles', srcOpen: true, routing: 'auto' },
+      layout: {}, collapsed: { sidebar: false, demo: 'vangogh', focus: 'starry' }, srcManual: { demo: 'miles', q: 'albums', srcOpen: true }, srcAuto: { demo: 'miles', q: 'albums', srcOpen: true, routing: 'auto' },
       miles: { demo: 'miles' }, milesPlace: { demo: 'revolutions' }, curious: { demo: 'vangogh', focus: 'starry', width: 'narrow' }, projects: { view: 'projects' }, expand: { demo: 'vangogh', focus: 'hokusai', trail: ['vincent', 'plum', 'japon', 'hokusai'], expand: { mode: 'follow', from: 'hokusai' } } };
     this.state = Object.assign({ dark: null, demo, view: p.preset && p.preset !== 'home' ? 'search' : 'home', focus: null, sel: [], concept: 'all', q: '', until: null, coll: null, saved: [], vis: {}, layer: 'auto', role: 'made', width: null, typing: false, filters: false, kinds: [], hideComputed: false, trail: [], expand: null, sidebar: true, srcOpen: false, srcSel: null, routing: null }, P[p.preset] || {}); }
   renderVals() {
@@ -110,12 +110,12 @@ __DEMOS__
       ring: view === 'search' && s.sel.includes(e.id),
       dim: (panel === 'compare' && !group.includes(e)) || (panel === 'entry' && e.id !== f.id && !f.links.some(l => l.id === e.id) && e.c !== f.c),
       label: (panel === 'compare' && group.includes(e)) || (view === 'search' && s.sel.includes(e.id) && panel !== 'entry') });
-    const pins = shown.filter(geo).map(e => ({ title: e.title, place: short(e), lon: lonOf(e), lat: latOf(e), color: col(e), ...look(e), pick: open(e.id) }));
+    const pins = view === 'home' ? [] : shown.filter(geo).map(e => ({ title: e.title, place: short(e), lon: lonOf(e), lat: latOf(e), color: col(e), ...look(e), pick: open(e.id) }));
     let threads;
     if (panel === 'compare') threads = [{ color: '#C2602F', coords: line(group), w: 2.5, dash: '0', op: 1 }];
     else if (panel === 'entry') threads = [{ color: col(f), coords: line(vis.filter(e => e.c === f.c && dated(e) && e.kind !== 'Person').sort(byYear)) }];
     else threads = fkeys.map(k => ({ color: C[k][1], coords: line(vis.filter(e => e.c === k && dated(e) && e.kind !== 'Person').sort(byYear)), op: 0.45 }));
-    threads = threads.filter(t => t.coords.length > 1);
+    threads = view === 'home' ? [] : threads.filter(t => t.coords.length > 1);
     const ctrOf = (l0) => { const l = l0.filter(geo); if (!l.length) return { lon: 20, lat: 30 }; let x = 0, y = 0, lat = 0; l.forEach(e => { x += Math.cos(lonOf(e) * Math.PI / 180); y += Math.sin(lonOf(e) * Math.PI / 180); lat += latOf(e); });
       return { lon: Math.atan2(y, x) * 180 / Math.PI, lat: lat / l.length }; };
     const center = panel === 'entry' ? (geo(f) ? { lon: lonOf(f), lat: latOf(f) } : ctrOf(f.links.map(l => byId(l.id)))) : panel === 'compare' ? ctrOf(group) : ctrOf(vis.length ? vis : E);
@@ -226,7 +226,7 @@ __DEMOS__
     const cols = sbW + 'px minmax(0, 1fr) ' + (isHome ? '0px' : width === 'present' ? 'minmax(0, 1.8fr)' : width === 'wide' ? 'minmax(0, 1fr)' : '400px');
     // Main area layout: search bar on top, results column under it (open in overview), lens behind, timeline at the bottom
     const routing = s.routing ?? this.props.routing ?? 'manual';
-    const hasChipRow = parsed.chips.length > 0 || routing === 'manual';
+    const hasChipRow = parsed.chips.length > 0 || (routing === 'manual' && !!s.q.trim());
     const colTop = 20 + (hasChipRow ? 96 : 60) + 12;
     const listOpen = (view !== 'search' && view !== 'home') || (panel === 'overview' && width === 'narrow');
     const widths = [['narrow', 'Narrow'], ['wide', 'Wide'], ['present', 'Present']].map(([k, label]) => ({ label, icon: ICON[k], on: width === k, pick: go({ width: k }) }));
@@ -272,7 +272,7 @@ __DEMOS__
     const srcSummary = chosen.length ? srcName(chosen[0]) + (chosen.length > 1 ? ', ' + srcName(chosen[1]) : '') + (chosen.length > 2 ? ' and ' + (chosen.length - 2) + ' more' : '') : 'none';
     const sources = { routing, open: s.srcOpen, toggle: go({ srcOpen: !s.srcOpen }), close: go({ srcOpen: false }), list: srcList, count: chosen.length,
       pillLabel: routing === 'auto' && !manualOverride ? 'Sources · Auto' : 'Sources · ' + chosen.length,
-      chipLabel: view !== 'home' && (routing === 'manual' || manualOverride) ? srcSummary : '', searched: routing === 'auto' ? (manualOverride ? 'You chose ' : 'Searched ') + srcSummary : '',
+      chipLabel: s.q.trim() && (routing === 'manual' || manualOverride) ? srcSummary : '', showPill: !!s.q.trim() || s.srcOpen, searched: routing === 'auto' ? (manualOverride ? 'You chose ' : 'Searched ') + srcSummary : '',
       reset: go({ srcSel: null }), canReset: manualOverride,
       head: routing === 'auto' ? (manualOverride ? 'Your choice replaces automatic routing for this search' : 'Picked automatically for this search. Change any of them if the results look thin') : 'Choose where to search' };
     // ---- Sidebar: resumable sessions, continuity, what is new
