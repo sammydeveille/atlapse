@@ -106,7 +106,8 @@ __DEMOS__
     const group = view === 'library' ? collE : (pattern && !s.focus && !selE.length) ? patternE : selE;
     // The right panel is the reading space: results, a project, a factbook, an entry or a comparison
     let panel;
-    if (view === 'settings' || view === 'home') panel = 'none';
+    if (view === 'home') panel = 'none';
+    else if (view === 'settings') panel = 'settings';
     else if (view === 'projects') panel = s.proj ? 'project' : 'none';
     else if (focus) panel = 'entry';
     else if (view === 'library') panel = s.coll ? 'compare' : 'none';
@@ -315,6 +316,7 @@ __DEMOS__
     const crumbs = [];
     if (view === 'library') { crumbs.push({ label: 'Library', pick: go({ coll: null, focus: null, sel: [], trail: [] }) }); if (s.coll) crumbs.push({ label: coll.title, pick: go({ focus: null, trail: [], expand: null }) }); }
     else if (view === 'projects') { crumbs.push({ label: 'Projects', pick: go({ proj: null }) }); if (proj) crumbs.push({ label: proj.title, pick: go({}) }); }
+    else if (view === 'settings') crumbs.push({ label: 'Settings', pick: go({}) });
     else if (view === 'search') {
       if (s.origin) crumbs.push({ label: s.origin.title, pick: go({ ...CLR, view: 'projects', proj: s.origin.id }) });
       crumbs.push({ label: s.q ? 'Results for \u201c' + s.q + '\u201d' : D.title, pick: go({ focus: null, expand: null, trail: [], atList: true }) });
@@ -326,8 +328,9 @@ __DEMOS__
     const crumbViews = crumbsShown.map((c, i, crumbs) => ({ ...c, last: i === crumbs.length - 1, sepStyle: i === crumbs.length - 1 ? 'display:none' : 'color:' + T.muted,
       style: `max-width:${i === crumbs.length - 1 ? 200 : 130}px;padding:4px 6px;border:none;border-radius:6px;background:transparent;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${i === crumbs.length - 1 ? T.ink : T.muted};font-weight:${i === crumbs.length - 1 ? 600 : 400}` }));
     const crumbBack = crumbs.length > 1 ? crumbs[crumbs.length - 2].pick : null;
-    return { crumbs: crumbViews, hasCrumbs: crumbs.length > 0, crumbBack: crumbBack || (() => {}), hasCrumbBack: !!crumbBack, panelIsResults: panel === 'results', panelIsProject: panel === 'project', panelIsDetail: panel === 'entry' || panel === 'compare',
-      isHome, goHome, homeStarters: starters, notHome: !idle, showColumn: !idle || view === 'settings' || (view === 'projects' && !!s.proj), idleHint: view === 'library' && !s.coll ? 'Choose a factbook in the library' : view === 'projects' && !s.proj ? 'Choose a project' : '', hasIdleHint: (view === 'library' && !s.coll) || (view === 'projects' && !s.proj), isProjectOpen: view === 'projects' && !!proj, projectTitle: proj ? proj.title : '', projectContents, lensMenuOpen: !!s.lensMenu, toggleLensMenu: go({ lensMenu: !s.lensMenu }),
+    return { panelIsSettings: panel === 'settings', closePanel: view === 'library' ? go({ coll: null, focus: null, sel: [], trail: [], expand: null }) : view === 'projects' ? go({ proj: null }) : goHome,
+      crumbs: crumbViews, hasCrumbs: crumbs.length > 0, crumbBack: crumbBack || (() => {}), hasCrumbBack: !!crumbBack, panelIsResults: panel === 'results', panelIsProject: panel === 'project', panelIsDetail: panel === 'entry' || panel === 'compare',
+      isHome, goHome, homeStarters: starters, notHome: !idle, showColumn: false, idleHint: view === 'library' && !s.coll ? 'Choose a factbook in the library' : view === 'projects' && !s.proj ? 'Choose a project' : '', hasIdleHint: (view === 'library' && !s.coll) || (view === 'projects' && !s.proj), isProjectOpen: view === 'projects' && !!proj, projectTitle: proj ? proj.title : '', projectContents, lensMenuOpen: !!s.lensMenu, toggleLensMenu: go({ lensMenu: !s.lensMenu }),
       barWrapStyle: isHome ? 'position:absolute;z-index:30;top:46%;left:50%;width:min(680px, calc(100% - 96px));transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:18px;align-items:stretch;transition:top .4s ease' : 'position:absolute;z-index:30;top:20px;left:24px;width:' + barW + ';transform:none;transition:top .4s ease',
       viewName: view, routingName: routing === 'auto' ? 'Automatic' : 'Manual', onRouting: (v) => this.setState({ routing: v === 'Automatic' ? 'auto' : 'manual', srcSel: null }),
       sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: s.sidebar, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, ...restore, view: 'projects' }), libraryItems: collections, projectItems: projects,
