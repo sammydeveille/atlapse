@@ -36,10 +36,12 @@ An encyclopedia that shows any search result in space and time at once: a globe 
   - Search with nothing typed is the home screen: spinning globe, centred search bar. Clicking the logo or Search goes there.
   - **The right panel is the reading space.** Search results, a project's contents, a factbook, an entry, a comparison and a pattern all open there. Nothing is listed in a box over the map.
   - **Breadcrumbs** at the top of the panel show where you are in the tree and lead back up, with a back arrow: for example *Year 10 history › Age of Revolutions › Comparing 3 › Lafayette*, or *Library › Revolutions for Year 10 › Declaration of Independence*. Long paths keep the first crumb, "…", and the last two.
-  - The panel is hidden on the home screen, in Settings, and in Library or Projects until something is picked.
+  - **Settings opens in the panel too**, as a list of one-line rows, with the globe turning beside it.
+  - **A close button (×)** sits at the right of the breadcrumb bar and always does the same thing: it clears the context and returns to the section's resting state. In Search and Settings that is the home screen; in Library and Projects, the section with nothing picked.
+  - The panel is hidden on the home screen, and in Library or Projects until something is picked.
   - Library and Projects keep their lists in the sidebar. Until an item is picked, the globe turns and a one-line hint says what to do.
   - Picking a project opens it in the panel: its searches and factbooks. Picking one of those resumes the search, or opens the factbook in the Library. A project never jumps straight into a search.
-  - Settings opens its card in the main area, at the search bar's position and width. One row per setting: icon, title, value. Rows: demo dataset, appearance, sources mode, map, place labels, dates, default visibility of new factbooks, each data source, account. No right panel.
+  - Settings rows: demo dataset, appearance, sources mode, map, place labels, dates, default visibility of new factbooks, each data source, account. One row each: icon, title, value.
 - **Sources:** chosen by hand first (phase 1). Automatic source routing comes later (N+1), with the manual list kept as a fallback.
 - **Home:** the app opens on a calm home screen, and clicking the Atlas logo returns to it: the canvas clears, the globe turns slowly, the right panel and timeline are hidden, and the search bar sits in the middle under one line of invitation. Nothing else: no points on the globe, no starter topics, no sources control. Pressing Enter or picking a suggestion moves into search.
 - **The view switch** is one row at the top right, beside the search bar: Globe, Graph, Timeline, and a cog. The cog opens the view settings: why this view was chosen, the place, time and links scores, "let the atlas choose", and Made in / Held at where places have roles. Nothing else floats on the lens.
