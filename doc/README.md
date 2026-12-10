@@ -36,6 +36,7 @@ An encyclopedia that shows any search result in space and time at once: a globe 
 - **Search bar and results column share one width** (about 520 px). The sources control is a single button; no duplicate chip.
 - **Recent** in the sidebar starts collapsed.
 - **Sources control appears only once the user types.** Before that it is noise.
+- **Type:** Newsreader (serif, normal width) for the logo and titles, Inter for everything else. Instrument Serif was dropped: it is a condensed display face and read as squeezed.
 - **Icons:** one small set for the kinds of thing (event, person, group, image, recording, text, idea, model, place, measurement, object) and for place, time and links. They replace words where they save space. Tooltips come later.
 - **Curiosity, not gamification:** "You might also wonder" in the panel. No points or badges. "Continue" and "what is new since your last visit" are parked until they can be tied to the user's own searches.
 - **Parked:** social and public profiles, source routing, server-side curiosity.
