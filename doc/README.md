@@ -29,13 +29,13 @@ An encyclopedia that shows any search result in space and time at once: a globe 
 - **Factbook** is the name for a user's curated set (private, team, public). A separate name for shared interpretations ("threads" is the working name) is parked with the social features.
 - **The data decides the view, the user can override.** Score place, time and links on coverage, spread and query cues. Lead with the best, keep the runner-up dimmed behind, and explain the choice in one line. Example: Miles Davis's albums are mostly from one city over 35 years, so the timeline leads.
 - **The user never picks a mode.** The panel follows the selection: nothing picked shows an overview, one shows an entry, two or more show a comparison, a pattern query shows the pattern.
-- **Layout:** a collapsible left sidebar (Search, Library, Projects, recent sessions, Continue, Settings), a search bar on top of the main area, the results column under it, the lens behind, the timeline at the bottom, the reading panel on the right (narrow, wide, present).
+- **Layout:** a collapsible left sidebar (Search, Library, Projects with their own icons, Recent sessions, and a cog for Settings at the bottom; the demo picker lives in Settings), a search bar on top of the main area, the results column under it, the lens behind, the timeline at the bottom, the reading panel on the right (narrow, wide, present).
 - **Sources:** chosen by hand first (phase 1). Automatic source routing comes later (N+1), with the manual list kept as a fallback.
 - **Home:** the app opens on a calm home screen, and clicking the Atlas logo returns to it: the canvas clears, the globe turns slowly, the right panel and timeline are hidden, and the search bar sits in the middle under one line of invitation. Nothing else: no points on the globe, no starter topics, no sources control. Pressing Enter or picking a suggestion moves into search.
 - **Timeline docked to the bottom edge** of the main area, full width, one-line caption, notes in tooltips. Dates outside its range are not drawn.
 - **Sources control appears only once the user types.** Before that it is noise.
 - **Icons:** one small set for the kinds of thing (event, person, group, image, recording, text, idea, model, place, measurement, object) and for place, time and links. They replace words where they save space. Tooltips come later.
-- **Curiosity, not gamification:** "You might also wonder", Continue, what is new. No points or badges.
+- **Curiosity, not gamification:** "You might also wonder" in the panel. No points or badges. "Continue" and "what is new since your last visit" are parked until they can be tied to the user's own searches.
 - **Parked:** social and public profiles, source routing, server-side curiosity.
 
 ## Earlier prototype, in brief
