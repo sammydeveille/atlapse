@@ -10,7 +10,7 @@
       answerEntity: { demo: 'vangogh', q: 'van gogh' }, answerSet: { demo: 'volcanoes', q: 'eruptions' }, answerPattern: { demo: 'plebiscites', q: 'coups followed by plebiscites' },
       refine: { demo: 'vangogh', q: 'paintings', filters: true, until: 1889 },
       layout: {}, collapsed: { sidebar: false, demo: 'vangogh', focus: 'starry' }, srcManual: { demo: 'miles', q: 'albums', srcOpen: true }, srcAuto: { demo: 'miles', q: 'albums', srcOpen: true, routing: 'auto' },
-      miles: { demo: 'miles' }, milesPlace: { demo: 'revolutions' }, curious: { demo: 'vangogh', focus: 'starry', width: 'narrow' }, projects: { view: 'projects' }, expand: { demo: 'vangogh', focus: 'hokusai', trail: ['vincent', 'plum', 'japon', 'hokusai'], expand: { mode: 'follow', from: 'hokusai' } } };
+      miles: { demo: 'miles' }, milesPlace: { demo: 'revolutions' }, curious: { demo: 'vangogh', focus: 'starry', width: 'narrow' }, projects: { view: 'projects', proj: 'y10' }, expand: { demo: 'vangogh', focus: 'hokusai', trail: ['vincent', 'plum', 'japon', 'hokusai'], expand: { mode: 'follow', from: 'hokusai' } } };
     this.state = Object.assign({ dark: null, demo, view: p.preset && p.preset !== 'home' ? 'search' : 'home', focus: null, sel: [], concept: 'all', q: '', until: null, coll: null, saved: [], vis: {}, layer: 'auto', role: 'made', width: null, typing: false, filters: false, kinds: [], hideComputed: false, trail: [], expand: null, sidebar: true, srcOpen: false, srcSel: null, routing: null }, P[p.preset] || {}); }
   renderVals() {
     const s = this.state, dark = s.dark ?? this.props.dark ?? false;
@@ -232,7 +232,7 @@ __DEMOS__
     const routing = s.routing ?? this.props.routing ?? 'manual';
     const hasChipRow = parsed.chips.length > 0 || (routing === 'manual' && !!s.q.trim());
     const colTop = 20 + (parsed.chips.length ? 96 : 60) + 12;
-    const barW = 'min(520px, calc(100% - 196px))';
+    const barW = 'min(520px, calc(100% - 220px))';
     const listOpen = (view !== 'search' && view !== 'home') || (panel === 'overview' && width === 'narrow' && layer !== 'timeline');
     const widths = [['narrow', 'Narrow'], ['wide', 'Wide'], ['present', 'Present']].map(([k, label]) => ({ label, icon: ICON[k], on: width === k, pick: go({ width: k }) }));
 
@@ -291,13 +291,20 @@ __DEMOS__
     const continuity = { text: 'You left off at Katsushika Hokusai', sub: 'Van Gogh › Japonisme › Hokusai', pick: resume('vangogh', SESS[0][2]) };
     const fresh = { text: '3 new connections in Van Gogh and Japonisme since your last visit', pick: resume('vangogh', { focus: 'japon' }) };
     const wonders = view !== 'search' ? [] : (D.wonder || []).map(([text, st]) => ({ text, pick: () => this.setState(Object.assign({ view: 'search', focus: null, sel: [], expand: null, typing: false }, st, st.focus ? { trail: (s.trail[s.trail.length - 1] === st.focus ? s.trail : s.trail.concat(st.focus)).slice(-6) } : {})) }));
-    const projects = [{ title: 'Year 10 history', vis: 'team', meta: '4 searches · 1 factbook', colors: [PAL[0], PAL[1]], on: true, pick: resume('revolutions', { sel: ['doi', 'ddhc', 'caiman'] }) },
-      { title: 'Gallery talk: Japan and Europe', vis: 'private', meta: '3 searches · 1 factbook', colors: [PAL[2], PAL[0]], pick: resume('vangogh', { focus: 'starry' }) },
-      { title: 'Article: two Napoleons', vis: 'public', meta: '2 searches · 1 factbook', colors: [PAL[1]], pick: resume('plebiscites', { q: 'coups followed by plebiscites' }) }];
-    const CLR = { q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, width: null, srcOpen: false, filters: false, layer: 'auto', kinds: [], coll: null };
+    const PROJ = [
+      { id: 'y10', title: 'Year 10 history', vis: 'team', colors: [PAL[0], PAL[1]], searches: [['revolutions', 'Age of Revolutions · 3 compared', { sel: ['doi', 'ddhc', 'caiman'] }], ['plebiscites', 'Coups followed by plebiscites', { q: 'coups followed by plebiscites' }]], factbooks: [['revolutions', 'y10']] },
+      { id: 'gallery', title: 'Gallery talk: Japan and Europe', vis: 'private', colors: [PAL[2], PAL[0]], searches: [['vangogh', 'Van Gogh › Hokusai', { focus: 'hokusai', trail: ['vincent', 'plum', 'japon', 'hokusai'] }], ['photo', 'How photographs learned to move', { focus: 'muybridge' }]], factbooks: [['vangogh', 'vgjp']] },
+      { id: 'article', title: 'Article: two Napoleons', vis: 'public', colors: [PAL[1]], searches: [['plebiscites', 'Coups followed by plebiscites', { q: 'coups followed by plebiscites' }]], factbooks: [['plebiscites', 'pleb']] }];
+    const proj = PROJ.find(p => p.id === s.proj) || null;
+    const projects = PROJ.map(p => ({ title: p.title, vis: p.vis, colors: p.colors, meta: p.searches.length + ' searches · ' + p.factbooks.length + ' factbook', on: !!proj && proj.id === p.id, pick: go({ view: 'projects', proj: p.id }) }));
+    const projectContents = !proj ? [] : p_items(proj);
+    function p_items(p) { return p.searches.map(([k, label, st]) => ({ title: label, vis: 'search', meta: 'Search · ' + DEMOS[k].title, colors: [PAL[0]], pick: resume(k, st) }))
+      .concat(p.factbooks.map(([k, id]) => { const fb = DEMOS[k].factbook; return { title: fb.title, vis: fb.vis, meta: 'Factbook · ' + fb.ids.length + ' entries', colors: [PAL[1]], pick: go({ view: 'library', demo: k, coll: id, sel: [], focus: null, q: '', concept: 'all', until: null, expand: null, trail: [], width: null }) }; })); }
+
+    const CLR = { lensMenu: false, proj: null, q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, width: null, srcOpen: false, filters: false, layer: 'auto', kinds: [], coll: null };
     const restore = {};
     const goHome = go({ ...CLR, ...restore, view: 'home' });
-    return { isHome, goHome, homeStarters: starters, notHome: !idle, showColumn: !idle || view === 'settings', idleHint: view === 'library' && !s.coll ? 'Choose a factbook in the library' : view === 'projects' ? 'Choose a project' : '', hasIdleHint: (view === 'library' && !s.coll) || view === 'projects',
+    return { isHome, goHome, homeStarters: starters, notHome: !idle, showColumn: !idle || view === 'settings' || (view === 'projects' && !!s.proj), idleHint: view === 'library' && !s.coll ? 'Choose a factbook in the library' : view === 'projects' && !s.proj ? 'Choose a project' : '', hasIdleHint: (view === 'library' && !s.coll) || (view === 'projects' && !s.proj), isProjectOpen: view === 'projects' && !!proj, projectTitle: proj ? proj.title : '', projectContents, lensMenuOpen: !!s.lensMenu, toggleLensMenu: go({ lensMenu: !s.lensMenu }),
       barWrapStyle: isHome ? 'position:absolute;z-index:30;top:46%;left:50%;width:min(680px, calc(100% - 96px));transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:18px;align-items:stretch;transition:top .4s ease' : 'position:absolute;z-index:30;top:20px;left:24px;width:' + barW + ';transform:none;transition:top .4s ease',
       viewName: view, routingName: routing === 'auto' ? 'Automatic' : 'Manual', onRouting: (v) => this.setState({ routing: v === 'Automatic' ? 'auto' : 'manual', srcSel: null }),
       sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: s.sidebar, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, ...restore, view: 'projects' }), libraryItems: collections, projectItems: projects,
@@ -317,6 +324,7 @@ __DEMOS__
       detailStyle: `position:absolute;z-index:3;top:${colTop + (listOpen ? 0 : 56)}px;left:${listOpen ? 568 : 24}px;right:24px;bottom:20px`,
       cardMax: view === 'settings' ? 'calc(100vh - 40px)' : `calc(100vh - ${colTop + tlHeight + 44}px)`, bottomPad: idle ? 60 : tlHeight + 36, asideStyle: !panelOpen ? 'position:relative;min-width:0;height:100%;overflow:hidden;border-left:none' : 'position:relative;min-width:0;height:100%;overflow:hidden;border-left:1px solid var(--line);box-shadow:-12px 0 40px var(--shadow)', compactCard: !listOpen, colStyle: `position:absolute;z-index:5;top:${view === 'settings' ? 20 : colTop}px;left:24px;width:${barW}`,
       topPad: idle ? 60 : listOpen ? colTop : colTop + 52, leftPad: idle ? 24 : listOpen ? 568 : 24, cxRatio: idle ? 0.5 : listOpen ? 0.7 : 0.5, spin: idle, homeBottomPad: 60, lensBarStyle: `position:absolute;z-index:6;top:22px;right:24px;display:flex;flex-direction:column;align-items:flex-end;gap:8px`,
+      lensCog: `display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:none;border-radius:999px;cursor:pointer;background:${s.lensMenu?T.ink:'transparent'};color:${s.lensMenu?T.paper:T.muted}`,
       dimLens: 1, tlLarge: false, bars3, tlDetailRows: rowKeys.map(k => C[k][0]),
       kicker: panel === 'compare' ? (view === 'library' ? 'Factbook' : 'Comparing') : panel === 'entry' ? 'Reading' : 'In view',
       caption: panel === 'compare' ? group.length + ' entries' + (group.filter(dated).length > 1 ? ', ' + yl(group.filter(dated)[0].year) + ' to ' + yl(group.filter(dated).slice(-1)[0].year) : '') : panel === 'entry' ? f.title + (dated(f) ? ' · ' + dateLabel(f) : '') : overview.title + ', ' + overview.span,

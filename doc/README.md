@@ -35,11 +35,12 @@ An encyclopedia that shows any search result in space and time at once: a globe 
   - Changing section clears the context (query, selection, open entry, trail, filters) and hides the right panel.
   - Search with nothing typed is the home screen: spinning globe, centred search bar. Clicking the logo or Search goes there.
   - The right panel appears only when there is something to read: an open entry, a comparison (two or more picked), a pattern, or a factbook opened from the Library. Never for an overview.
-  - Library and Projects have no card in the main area: their lists live in the sidebar. Until an item is picked, the globe turns and a one-line hint says what to do.
+  - Library and Projects keep their lists in the sidebar. Until an item is picked, the globe turns and a one-line hint says what to do.
+  - Picking a project opens it in the main column: its searches and factbooks. Picking one of those resumes the search, or opens the factbook in the Library. A project never jumps straight into a search.
   - Settings opens its card in the main area, at the search bar's position and width. One row per setting: icon, title, value. Rows: demo dataset, appearance, sources mode, map, place labels, dates, default visibility of new factbooks, each data source, account. No right panel.
 - **Sources:** chosen by hand first (phase 1). Automatic source routing comes later (N+1), with the manual list kept as a fallback.
 - **Home:** the app opens on a calm home screen, and clicking the Atlas logo returns to it: the canvas clears, the globe turns slowly, the right panel and timeline are hidden, and the search bar sits in the middle under one line of invitation. Nothing else: no points on the globe, no starter topics, no sources control. Pressing Enter or picking a suggestion moves into search.
-- **The view switch** is three icons (globe, graph, clock) at the top right, beside the search bar, with three small bars showing how place, time and links scored; the full explanation is in the tooltip.
+- **The view switch** is one row at the top right, beside the search bar: Globe, Graph, Timeline, and a cog. The cog opens the view settings: why this view was chosen, the place, time and links scores, "let the atlas choose", and Made in / Held at where places have roles. Nothing else floats on the lens.
 - **Three views: Globe, Graph, Timeline.** The bottom timeline is a simple rounded bar (dots on one line, eras, the end handle). Rows, labels on every item, quantity bars and charts live in the full **Timeline view**, a third option next to Globe and Graph, chosen automatically when time leads (for example a discography). Dates outside the range are not drawn.
 - **Search bar and results column share one width** (about 520 px). The sources control is a single button; no duplicate chip.
 - **Recent** in the sidebar starts collapsed.
