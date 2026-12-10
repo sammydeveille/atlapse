@@ -32,7 +32,9 @@ An encyclopedia that shows any search result in space and time at once: a globe 
 - **Layout:** a collapsible left sidebar (Search, Library, Projects with their own icons, Recent sessions, and a cog for Settings at the bottom; the demo picker lives in Settings), a search bar on top of the main area, the results column under it, the lens behind, the timeline at the bottom, the reading panel on the right (narrow, wide, present).
 - **Sources:** chosen by hand first (phase 1). Automatic source routing comes later (N+1), with the manual list kept as a fallback.
 - **Home:** the app opens on a calm home screen, and clicking the Atlas logo returns to it: the canvas clears, the globe turns slowly, the right panel and timeline are hidden, and the search bar sits in the middle under one line of invitation. Nothing else: no points on the globe, no starter topics, no sources control. Pressing Enter or picking a suggestion moves into search.
-- **Timeline docked to the bottom edge** of the main area, full width, one-line caption, notes in tooltips. Dates outside its range are not drawn.
+- **Three views: Globe, Graph, Timeline.** The bottom timeline is a simple rounded bar (dots on one line, eras, the end handle). Rows, labels on every item, quantity bars and charts live in the full **Timeline view**, a third option next to Globe and Graph, chosen automatically when time leads (for example a discography). Dates outside the range are not drawn.
+- **Search bar and results column share one width** (about 520 px). The sources control is a single button; no duplicate chip.
+- **Recent** in the sidebar starts collapsed.
 - **Sources control appears only once the user types.** Before that it is noise.
 - **Icons:** one small set for the kinds of thing (event, person, group, image, recording, text, idea, model, place, measurement, object) and for place, time and links. They replace words where they save space. Tooltips come later.
 - **Curiosity, not gamification:** "You might also wonder" in the panel. No points or badges. "Continue" and "what is new since your last visit" are parked until they can be tied to the user's own searches.
