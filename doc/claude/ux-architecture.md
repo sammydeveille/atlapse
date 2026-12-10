@@ -1,0 +1,165 @@
+# AtLapse: UX architecture
+
+Snapshot of the agreed interface, 10 December 2026. This is the source of truth for the UI. The design canvas "Atlas of time" (https://claude.ai/artifact/ASkXCeFbjuKBcUZThyRS1X) shows it, and `design/mockup-engine.js` implements its logic. When the canvas and this document disagree, this document wins and the canvas should be fixed.
+
+## 1. Principles
+
+- **Space, time and links together.** Every result can be seen on a globe (or a graph when it has no place), on a timeline, and read in a panel.
+- **The data decides the view; the user can override it.** Place, time and links are scored on coverage, spread and query cues. The best one leads, and the choice is explained in one line.
+- **The user never picks a mode.** The panel follows the selection: nothing picked shows the results, one entry shows that entry, two or more show a comparison, and a pattern query shows the pattern.
+- **No causality asserted.** Links made by the system (near in time, near in place, similar) are labelled as computed. Influence appears only as a claim that cites a source (sourced) or names who makes it (attributed).
+- **Content first, metadata on request.** Readers see the subject and the text first. Technical detail sits behind progressive disclosure.
+- **Quiet chrome.** Secondary controls (view settings cog, panel width, close) stay hidden until the pointer is over their area.
+- **Curiosity, not gamification.** No points or badges.
+
+## 2. Layout
+
+Desktop only, no page scroll, minimum width 1200 px. Three columns:
+
+| Column | Width | Shape |
+| --- | --- | --- |
+| Sidebar | 232 px open, 64 px collapsed | Rounded 16 px on its right edge only |
+| Main area | The rest | Lens (globe or graph) as the background; search bar top left; view switch top right; timeline docked at the bottom |
+| Right panel | Hidden, narrow 400 px, wide (1 fr) or present (1.8 fr) | Rounded 16 px on its left edge only. Width changes animate |
+
+## 3. Navigation and state
+
+### Sections (sidebar)
+
+Search, Library, Projects, and Settings at the bottom (a cog). Only the active section is expanded, showing its items:
+
+- **Search:** recent searches, each with a small map thumbnail.
+- **Library:** the user's factbooks, with visibility (private, team, public).
+- **Projects:** the user's projects.
+
+Clicking the Atlas logo or Search goes to the **home screen**: the globe turns slowly, the panel and timeline are hidden, and the search bar sits in the middle under "What are you curious about?". There are no points, starter topics or sources control.
+
+### Rules
+
+1. **Changing section clears the context** (query, selection, open entry, trail, filters, breadcrumb menu) and hides the panel until something is picked. Library and Projects show a one-line hint over the turning globe.
+2. **Settings never clears the context.** It opens in the panel over whatever is in progress and closes back to it. Clicking the cog again, or the panel's ×, closes it. Picking anything else (a recent search, a factbook, a project, a suggestion, a point) closes Settings and goes there.
+3. **The right panel is the reading space.** Search results, a project's contents, a factbook, an entry, a comparison, a pattern and Settings all open there. Nothing is listed in a box over the map.
+4. **Recent searches and project searches** reopen with their term back in the search bar. The term is displayed, not re-run as a filter, and typing replaces it.
+5. **Panel width is a session preference.** The default is narrow. Once the reader changes it, the choice stays for the rest of the session: breadcrumbs, opening entries, changing section and closing the panel never reset it.
+6. **The ×** clears the context and returns to the section's resting state: home for Search, nothing picked for Library and Projects. When Settings is open, it only closes Settings.
+
+### State (mockup names)
+
+| State | Meaning |
+| --- | --- |
+| `view` | `home`, `search`, `library` or `projects` |
+| `settings` | Settings is open in the panel, over the current view |
+| `q`, `qShown` | The typed query, and a resumed search's term shown in the bar |
+| `focus`, `sel`, `trail` | Open entry, entries picked for comparison, path of opened entries |
+| `expand` | Active explore move (follow, around, same time, similar) and its origin |
+| `coll`, `proj`, `origin` | Open factbook, open project, and the project a search was opened from |
+| `layer` | `auto`, `globe`, `graph` or `timeline` |
+| `width` | Panel width: `null` (narrow) until the reader picks one, then kept |
+| `until` | Timeline end handle |
+| `crumbMenu`, `lensMenu`, `filters` | Popovers |
+
+Panel content is derived, never stored: `settings` → Settings. On home → none. In Projects → project contents once one is picked. With an open entry → the entry. In Library → the factbook once one is picked. With two or more picked → comparison. Otherwise → results.
+
+## 4. Search bar
+
+- About 520 px wide, top left of the main area. On the home screen it is centred and wider.
+- Free text is read back as editable chips (Time, Kind, Place, Topic, Pattern) under "Understood as".
+- Suggestions drop down at exactly the bar's width, grouped by kind, across all collections.
+- One filter button holds everything optional: kind, concept, show computed links, and sources (manual list in phase 1; automatic picks with the list as fallback later).
+
+## 5. Views (the lens)
+
+- **Globe, Graph, Timeline**, switched by an icon group at the top right.
+- The **cog** for view settings is tucked away until the switch is hovered or focused, then slides out. It stays out while its menu is open. The menu shows why this view was chosen, the place, time and links scores, "Let the atlas choose" (after a manual switch), and Made in / Held at where places have roles.
+- **Globe:** orthographic, pins and great-circle arcs, turns to the centre of the selection.
+- **Graph:** force layout. Sourced links solid, attributed dashed, computed dotted. Links to the open entry are lit and labelled.
+
+### Timeline
+
+One component that is either docked or expanded.
+
+- **Docked (default):** a rounded bar at the bottom of the main area, 64 px high. It has no caption, so the track uses nearly the full width. It shows dots on one line, era ticks, the end handle, and the end date on the right.
+- **Expanded (the Timeline view):** choosing Timeline grows the same card upward from the dock (height animates). The globe or graph stays visible behind it.
+  - Its height is only what the rows need: 90 px + 56 px per row, or 290 px for a measurement chart, capped below the search bar.
+  - Header line: caption on the left, end date on the right.
+  - Each row (one per concept) has its name in a left gutter, level with its line.
+  - Points are small round **kind icons** in the concept's colour, with no text labels. Icons that would overlap step just above or below their line.
+  - The range is fitted to the data shown. Measurements show as bars on their row, and series as a line chart.
+- **Hover preview (both states):** hovering or focusing a point shows a small tile above it with the kind icon, title, kind, place and date, any measured value, and "Click to open". The tile is kept inside the card's edges near the left and right ends.
+- **Click** opens the entry in the panel.
+- Dates outside the range are not drawn.
+
+## 6. Right panel
+
+### Header
+
+- **Breadcrumbs** show where you are in the tree: for example *Year 10 history › Age of Revolutions › Comparing 3 › Lafayette*.
+  - Up to two levels, all crumbs show.
+  - Deeper paths show **… › current**. Clicking **…** opens a menu of all parent levels, indented by depth, and each one jumps there.
+- **Width switch** (narrow, wide, present) sits right of the crumbs. It shows only the current choice and expands to all three on hover.
+- **Close ×** is at the far right, hidden until the header is hovered (the same behaviour as the view cog).
+
+### Footer (calls to action)
+
+The calls to action are always at the bottom of the panel, in the same place:
+
+- Search results: **Save as factbook**
+- An entry: **Save** (shows **Saved** once saved)
+- A comparison: **Save comparison as factbook**
+- A factbook (Library): **Present** and **Share**
+
+### Results
+
+A summary row of kinds with counts, then the list (kind icon, title, place and date, + to compare), the comparison tray and "searched" sources.
+
+### Entry (the search result view)
+
+The purpose is to show clearly what the subject is and to teach. In order:
+
+1. **Hero media.** Square for people and albums (portrait, album cover), beside the title. A wide banner above the title for works, events and everything else (the painting, the print, an illustration). In the mockup these are tinted placeholders with the kind icon and label.
+2. Kind (with icon), **title**, place and date.
+3. **Educational text,** large (16 px, 18 px in present width) with generous line height. After about nine lines it is clamped, with **Read more**.
+4. Media that explains (an equation, an audio sample, an image strip), and a measured value if any.
+5. Plain facts (for example medium, size, held at).
+6. One row of **icon buttons:** add to comparison, then Follow, Around, Same time and Similar. Their names appear as tooltips.
+7. **More detail** (collapsed, with a hint such as "7 connections · source · coordinates"). It holds:
+   - Coordinates and statement counts.
+   - Connections, one line each (claim dot, icon, title, relation), with the first three shown and the rest behind "Show all". Claim type and source are in the tooltip.
+   - The main source.
+
+Read more and More detail reset when another entry opens.
+
+### Comparison and factbook
+
+- Factbook header: the kicker "Factbook". The visibility (Private, Team, Public) is shown as small text next to a **cog**, and the visibility choice sits in the cog's popover, not as the first control. Then title, subtitle and description.
+- Stats: time span, widest apart, direct links (or the measured range).
+- **Dated list:** each item leads with its date in a fixed column, with the interval from the previous item under it ("+100 yrs", "same year"). Then the item card (kind icon, title, place). Distance and link details are in the date's tooltip.
+- A one-paragraph reading of the span, and a reminder that computed links are made by the system.
+- A pattern uses the same layout, titled by the pattern.
+
+### Settings
+
+One-line rows (icon, title, value), in three groups:
+
+- **General:** demo dataset, appearance, map, place labels, dates, default visibility of new factbooks.
+- **Data sources** ("Where search results come from"): how sources are chosen (manual or automatic), then each source as a switch (Wikipedia, Wikidata, museum collections, your uploads).
+- **Account.**
+
+## 7. Visual language
+
+- **Colour:** the Anthropic / Claude palette.
+  - Light: Ivory `#FAF9F5` panels, white `#FFFFFF` cards, warm grey `#F0EEE6` behind the lens, Slate `#141413` text.
+  - Dark: `#262624` panels, `#30302E` cards, `#1F1E1D` behind the lens, Ivory text.
+  - One accent, Clay `#D97757`, with `#A9502F` for small accent text on light and Slate text on Clay buttons.
+  - Concept colours come from the brand's secondary set (blue, clay, teal, fig, olive).
+- **Type:** Newsreader for the logo and titles, Inter for everything else.
+- **Icons:** one small set for kinds of thing (event, person, group, image, recording, text, idea, model, place, measurement, object) and for place, time and links. They replace words where they save space, with names in tooltips.
+- **Shapes:** cards and the timeline have 20 px radius, the panels 16 px on their inner edge, pills fully rounded.
+
+## 8. Parked
+
+- "You might also wonder" in the panel. It is a good idea but not yet designed. The code stays in the mockup, commented out, and the engine returns no wonders.
+- "Continue where you left off" and "what's new since your last visit", until they can be tied to the user's own history.
+- Social features and public profiles (shared interpretations, working name "threads").
+- Automatic source routing (N+1). Manual sources are phase 1.
+- Zooming into dense timeline clusters (for example Miles Davis's 1957–59 albums).

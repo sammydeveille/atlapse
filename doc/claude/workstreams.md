@@ -1,11 +1,11 @@
 # AtLapse: workstream breakdown
 
 Date: 10 December 2026
-Read with: `claude/demo-use-cases.md`, `claude/search-experience.md`, `claude/prototype-handover.md`, `claude/prototype-divergence-investigation.md`, and the design canvas "Atlas of time" (https://claude.ai/artifact/ASkXCeFbjuKBcUZThyRS1X).
+Read with: `ux-architecture.md` (the agreed UI), `status.md`, `demo-use-cases.md`, `search-experience.md`, and the design canvas "Atlas of time" (https://claude.ai/artifact/ASkXCeFbjuKBcUZThyRS1X).
 
 ## Order
 
-1. **WS1, front end on stubbed data.** Fully working UI for every demo, no real back end. Branch from `prototype`.
+1. **WS1, front end on stubbed data** (paused while the UI is refined, see `status.md`). Fully working UI for every demo, no real back end. Branch from `prototype`.
 2. **WS2 to WS6, back end,** once WS1 fixes the shapes the UI needs.
 3. **Later (N+1):** source routing, social and public profiles.
 
@@ -13,7 +13,7 @@ WS1 defines the contract. Every stub is in the shape the back end will return, s
 
 ## WS1: front end with stubbed data
 
-**Goal:** a demo-ready front end that shows every use case in `claude/demo-use-cases.md`, in any combination of place, time, links and quantity, with no back end calls.
+**Goal:** a demo-ready front end that shows every use case in `demo-use-cases.md`, in any combination of place, time, links and quantity, with no back end calls.
 
 **Approach:**
 - Branch from `prototype` (Next.js 15, React 19, Tailwind, Mapbox globe in `MapShell`, shell state in the URL).
@@ -25,23 +25,23 @@ WS1 defines the contract. Every stub is in the shape the back end will return, s
 | # | Item | Mockup reference |
 | --- | --- | --- |
 | 1.1 | Data interface and stub loader, one JSON file per demo, shaped like `node` and `statement` | Main screen code (`DEMOS`) |
-| 1.2 | App shell: collapsible sidebar (Search, Library, Projects, Settings, New search, Recent sessions, Continue, What's new), main area, right panel | Unified layout A, B, sidebar component |
+| 1.2 | App shell: collapsible sidebar (Search with recent searches, Library with factbooks, Projects, Settings cog), main area, right panel with breadcrumbs, hover-revealed width switch and close, footer calls to action. Panel width kept for the session. Settings opens over the current state | `ux-architecture.md` §2, §3, §6 |
 | 1.3 | Search bar on top: free text read back as chips, suggestions grouped by kind across all collections, filter button | Search journey 2a, 2b, search bar component |
-| 1.4 | Sources control, phase 1: pick sources by hand, shown as a chip. Phase 2 switch behind a setting | Unified layout C, D |
-| 1.5 | Results column: showing line, trail, filters drawer (kind, concept, hide computed links), list with +, comparison tray, compact mode | Search journey 3 to 5 |
+| 1.4 | Sources, phase 1: picked by hand inside the filter button and grouped under Data sources in Settings. Phase 2 (automatic routing) behind a setting | Unified layout C, D; `ux-architecture.md` §4, §6 |
+| 1.5 | Results in the right panel: kinds summary, list with +, comparison tray, Save as factbook in the footer | Search journey 3 to 5 |
 | 1.6 | Query understanding stub: decades, centuries, ranges, "before", kinds, "in" a place, concept names, named patterns, entity answers | Search journey 2b, 3a, 3c |
 | 1.7 | Lead dimension: score place, time and links (coverage, spread as effective clusters, query cues), lead with the best, keep the runner-up dimmed behind, explain in one line with three small bars | Unified layout E, F |
 | 1.8 | Globe lens on Mapbox (replacing the mockup's SVG globe): pins, great-circle arcs, turn to the centre of the selection, dim when time leads, place roles (made in, held at) | Demo screens 3, 5 |
 | 1.9 | Graph lens: force layout, claim styling (sourced solid, attributed dashed, computed dotted), lit links with labels | Demo screens 2, 9 |
-| 1.10 | Timeline: linear and log scales, rows by kind, quantity bars, series as a chart, large mode with labels when time leads, end handle | Demo screens 4, 6, 7, 11, layout E |
-| 1.11 | Right panel: overview, entry (media: image, equation, audio, image strip), connections with claim marks, comparison, pattern, sources, You might also wonder, widths narrow, wide, present | Demo screens, Curiosity G |
+| 1.10 | Timeline: one component, docked bar or expanded upward (animated); linear and log scales; rows level with their names; kind icons; hover tiles clamped to the edges; quantity bars; series chart; end handle | `ux-architecture.md` §5 |
+| 1.11 | Right panel content: results; entry (hero media, educational text with Read more, explaining media, facts, icon toolbar, More detail with coordinates, connections and source); comparison; factbook (visibility behind a cog, dated list); pattern. "You might also wonder" is parked | `ux-architecture.md` §6 |
 | 1.12 | Explore moves: Follow, Around, Same time, Similar, with the trail | Search journey 5 |
 | 1.13 | Library (factbooks: private, team, public), Projects, Present mode | Library, Projects H, Revolutions present |
-| 1.14 | Settings: appearance, sources choice, map, labels, dates, default visibility, data sources | Settings screen |
-| 1.15 | All 12 demo datasets as stubs, with [verify] facts checked | `claude/demo-use-cases.md` |
-| 1.16 | Session state in the URL and local storage so Recent and Continue work for real | Sidebar |
+| 1.14 | Settings in the panel, grouped: General, Data sources, Account | `ux-architecture.md` §6 |
+| 1.15 | All 12 demo datasets as stubs, with [verify] facts checked | `demo-use-cases.md` |
+| 1.16 | Session state in the URL and local storage, so Recent works for real and the panel width persists for the session | Sidebar |
 
-**Done when:** each demo script in `claude/demo-use-cases.md` runs start to finish in the browser, in light and dark, with the stub only.
+**Done when:** each demo script in `demo-use-cases.md` runs start to finish in the browser, in light and dark, with the stub only.
 
 **Out of scope for WS1:** real search, persistence beyond the browser, sign-in, ingestion.
 

@@ -1,0 +1,93 @@
+# AtLapse: status and next steps
+
+Last updated: 10 December 2026.
+
+## Where we are
+
+| Workstream | State |
+| --- | --- |
+| UI design (mockup) | **Active.** The interface is being refined on the design canvas before any implementation. The latest agreed state is in `ux-architecture.md`. |
+| WS1, front end on stubbed data | **Paused** at the user's request until the UI is settled. The branch `ws1-ui-stubs` exists, cut from `prototype`, and holds only docs. No application code has changed. |
+| WS2 to WS6, back end | Not started. The tech choices will be reassessed before WS2. |
+
+## Artefacts
+
+- **Design canvas** "Atlas of time": https://claude.ai/artifact/ASkXCeFbjuKBcUZThyRS1X (private to the owner).
+  - The main artboard is `Main.dc.html`, and every other screen is a preset of it.
+  - Components: Sidebar, SearchBar, SearchResults, DetailPanel, Timeline, MapLayer, GraphLayer, LibraryList, SettingsCard.
+- **Mockup logic and data:** `design/mockup-engine.js` and `design/mockup-demos.js`. These are copies of what runs on the canvas, and the reference for `src/front/src/atlas/engine` and `src/front/src/atlas/data/demos`.
+- The claude.ai project "Code | AtLapse" holds the same context docs plus two older notes on the earlier prototype.
+
+## How to resume
+
+1. Read `README.md`, `ux-architecture.md` and this file.
+2. **For more UI changes:**
+   - Edit the mockup: logic in `mockup-engine.js`, components on the canvas.
+   - Then update `ux-architecture.md` and add the round to the feedback log below.
+3. **When the user says to resume WS1:**
+   - Start at item 1.1 in `workstreams.md`: the data interface `src/front/src/atlas/data/source.ts` and the stub loader, on `ws1-ui-stubs`.
+   - Port components in the order of the WS1 table.
+
+## Feedback log
+
+### Round 7 (10 Dec): timeline, panel header, entry, factbook, settings
+
+Done:
+
+- **Timeline**
+  - One component that docks at the bottom and grows upward (animated) into the Timeline view.
+  - Docked: the caption is dropped so the track uses the full width.
+  - Expanded: height fits the rows, row names sit level with their lines, and points are kind icons instead of text labels.
+  - Hover tiles (summary of the point, clamped to the card edges) in both states. Click opens the entry.
+- **Panel header**
+  - Breadcrumbs past two levels become `… › current`, and `…` opens a menu of the parent levels.
+  - The width switch shows only the current choice until hovered.
+  - The × is hidden until the header is hovered.
+- **Panel width:** narrow by default. The reader's choice is kept for the session and never reset by navigation.
+- **Calls to action:** in a panel footer. Save on results, entries and comparisons, in the same place as Present and Share on a factbook.
+- **Factbook**
+  - Visibility moved behind a cog.
+  - Items lead with their date and show the interval since the previous one.
+- **Entry**
+  - Hero media: square for people and albums, a banner for everything else.
+  - Large educational text with Read more. Longer texts written for Van Gogh, The Starry Night, Hokusai, Miles Davis and Kind of Blue.
+  - Coordinates, statements, connections and the main source behind "More detail".
+- **Settings**
+  - Opens over the current state and closes back to it. This reverts round 6, where Settings cleared the context.
+  - Data sources grouped under one heading with a one-line explanation.
+
+### Round 6 (10 Dec): consistency
+
+- Sidebar and panel rounded on their inner edge only.
+- Clicking a recent search fills the search bar.
+- The view cog shows on hover.
+- The Timeline view was reworked: full width, rows centred. Superseded in round 7.
+- The panel width switch moved into the header.
+- The entry was slimmed: icon toolbar, one-line connections.
+- "You might also wonder" parked.
+
+### Earlier rounds (summary)
+
+- Anthropic palette.
+- Newsreader replaced Instrument Serif.
+- Home screen.
+- Sidebar sections with expandable items.
+- Everything reads in the right panel, with breadcrumbs.
+- Settings in the panel.
+- One close behaviour.
+- The view switch reduced to icons plus a cog.
+- The simple bottom timeline plus the Timeline view.
+- Suggestions at the search bar's width.
+- Sources inside the filter button.
+- Demo use cases illustrated (12 demos).
+- Search journey (8 steps).
+
+## Open questions and known gaps
+
+- The hero media are placeholders. WS2 needs an image source per kind (Wikimedia Commons, museum APIs, cover art from MusicBrainz or Cover Art Archive), with licence and credit shown.
+- Educational text exists only for the five entries above. The rest still use a one-line stub.
+- Dense clusters on the expanded timeline still overlap. Zooming or brushing the range is a candidate next step.
+- Explore moves no longer list neighbours in the panel. A list level under the entry is a candidate.
+- Mobile and touch are out of scope, so the hover-only controls (cog, width, ×, timeline tiles) need a touch fallback if that changes.
+- Present mode is shown only as a panel width. A full presenting flow is not designed.
+- Facts marked `[verify]` in the demo data must be checked before a demo is shown outside the team.
