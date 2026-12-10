@@ -139,7 +139,7 @@ __DEMOS__
       links: (1 - geoShare) * 0.9 + Math.min(1, inner / n0) * 0.3 + cue(/ (influenc\w*|related|versus|vs|connect\w*|links?) /) };
     let lead = panel === 'entry' ? (geo(f) ? 'place' : 'links') : view === 'settings' ? 'place' : (score.links > score.place && score.links > score.time ? 'links' : score.time > score.place + 0.05 ? 'time' : 'place');
     if (D.series) lead = 'time';
-    const autoLayer = lead === 'links' ? 'graph' : lead === 'place' ? 'globe' : (geoShare >= 0.5 ? 'globe' : 'graph');
+    const autoLayer = lead === 'links' ? 'graph' : lead === 'place' ? 'globe' : 'timeline';
     const layer = s.layer === 'auto' ? autoLayer : s.layer;
     const rowsMode = !!D.rows || lead === 'time';
     const chartMode = !!D.series;
@@ -153,9 +153,9 @@ __DEMOS__
     const q01 = (v) => v == null || !Q ? null : Math.max(0.04, Math.min(1, (v - Q.min) / (Q.max - Q.min)));
     const rowKeys = fkeys.filter(k => shown.some(e => e.c === k && dated(e)));
     const ticks = shown.filter(dated).map(e => ({ title: e.title + ', ' + dateLabel(e) + (e.o.q != null && Q ? ' · ' + e.o.q + ' ' + Q.unit : ''), year: e.year, color: col(e), ...look(e),
-      on: look(e).on || (panel === 'compare' && group.includes(e)), row: rowsMode ? Math.max(0, rowKeys.indexOf(e.c)) : 0, q: q01(e.o.q), qLabel: e.o.q != null && Q ? e.o.q + (Q.unit === '%' ? '%' : ' ' + Q.unit) : '', pick: open(e.id) }));
+      on: look(e).on || (panel === 'compare' && group.includes(e)), row: Math.max(0, rowKeys.indexOf(e.c)), q: q01(e.o.q), qLabel: e.o.q != null && Q ? e.o.q + (Q.unit === '%' ? '%' : ' ' + Q.unit) : '', pick: open(e.id) }));
     const series = (D.series || []).map(sr => ({ color: C[sr.facet] ? C[sr.facet][1] : T.ink, pts: sr.pts.map(([year, v]) => ({ year, v: q01(v) })) }));
-    const tlHeight = chartMode ? 140 : timeLeads ? 56 + rowKeys.length * 44 + 20 : rowsMode ? 40 + rowKeys.length * 26 + 14 : (Q ? 92 : 72);
+    const tlHeight = 64;
 
     // Lists and panel content
     const results = vis.slice().sort(byYear).map(e => ({ icon: ik(e.kind), title: e.title, place: e.idea ? e.links.length + ' links' : [short(e), dateLabel(e)].filter(Boolean).join(' · '), yearLabel: '', color: col(e), on: panel === 'entry' && e.id === focusId, inTray: s.sel.includes(e.id), pick: open(e.id), toggle: toggle(e.id), dim: false }));
@@ -227,7 +227,8 @@ __DEMOS__
     // Main area layout: search bar on top, results column under it (open in overview), lens behind, timeline at the bottom
     const routing = s.routing ?? this.props.routing ?? 'manual';
     const hasChipRow = parsed.chips.length > 0 || (routing === 'manual' && !!s.q.trim());
-    const colTop = 20 + (hasChipRow ? 96 : 60) + 12;
+    const colTop = 20 + (parsed.chips.length ? 96 : 60) + 12;
+    const barW = 'min(520px, calc(100% - 48px))';
     const listOpen = (view !== 'search' && view !== 'home') || (panel === 'overview' && width === 'narrow');
     const widths = [['narrow', 'Narrow'], ['wide', 'Wide'], ['present', 'Present']].map(([k, label]) => ({ label, icon: ICON[k], on: width === k, pick: go({ width: k }) }));
 
@@ -272,7 +273,7 @@ __DEMOS__
     const srcSummary = chosen.length ? srcName(chosen[0]) + (chosen.length > 1 ? ', ' + srcName(chosen[1]) : '') + (chosen.length > 2 ? ' and ' + (chosen.length - 2) + ' more' : '') : 'none';
     const sources = { routing, open: s.srcOpen, toggle: go({ srcOpen: !s.srcOpen }), close: go({ srcOpen: false }), list: srcList, count: chosen.length,
       pillLabel: routing === 'auto' && !manualOverride ? 'Sources · Auto' : 'Sources · ' + chosen.length,
-      chipLabel: s.q.trim() && (routing === 'manual' || manualOverride) ? srcSummary : '', showPill: !!s.q.trim() || s.srcOpen, searched: routing === 'auto' ? (manualOverride ? 'You chose ' : 'Searched ') + srcSummary : '',
+      chipLabel: '', showPill: !!s.q.trim() || s.srcOpen, searched: routing === 'auto' ? (manualOverride ? 'You chose ' : 'Searched ') + srcSummary : '',
       reset: go({ srcSel: null }), canReset: manualOverride,
       head: routing === 'auto' ? (manualOverride ? 'Your choice replaces automatic routing for this search' : 'Picked automatically for this search. Change any of them if the results look thin') : 'Choose where to search' };
     // ---- Sidebar: resumable sessions, continuity, what is new
@@ -291,7 +292,7 @@ __DEMOS__
       { title: 'Article: two Napoleons', vis: 'public', meta: '2 searches · 1 factbook', colors: [PAL[1]], pick: resume('plebiscites', { q: 'coups followed by plebiscites' }) }];
     const goHome = go({ view: 'home', q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, width: null, srcOpen: false, filters: false, layer: 'auto', kinds: [] });
     return { isHome, goHome, homeStarters: starters, notHome: !isHome,
-      barWrapStyle: isHome ? 'position:absolute;z-index:30;top:46%;left:50%;width:min(680px, calc(100% - 96px));transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:18px;align-items:stretch;transition:top .4s ease' : 'position:absolute;z-index:30;top:20px;left:24px;right:24px;transform:none;transition:top .4s ease',
+      barWrapStyle: isHome ? 'position:absolute;z-index:30;top:46%;left:50%;width:min(680px, calc(100% - 96px));transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:18px;align-items:stretch;transition:top .4s ease' : 'position:absolute;z-index:30;top:20px;left:24px;width:' + barW + ';transform:none;transition:top .4s ease',
       viewName: view, routingName: routing === 'auto' ? 'Automatic' : 'Manual', onRouting: (v) => this.setState({ routing: v === 'Automatic' ? 'auto' : 'manual', srcSel: null }),
       sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: s.sidebar, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: view === 'projects', goProjects: go({ view: 'projects' }),
       navProjects: { current: view === 'projects' ? 'page' : 'false' }, newSearch: resume(s.demo, {}),
@@ -305,15 +306,16 @@ __DEMOS__
       demoList, demoValue: s.demo, onDemo: (ev) => this.setState({ demo: ev.target.value, sel: [], focus: null, q: '', concept: 'all', until: null, layer: 'auto', width: null, coll: null, role: 'made' }),
       themeName: dark ? 'Dark' : 'Light', onTheme: (v) => this.setState({ dark: v === 'Dark' }),
       query: s.q, onQuery: (ev) => this.setState({ q: ev.target.value, focus: null, typing: true, expand: null }), count: vis.length,
-      until, onUntil: (v) => this.setState({ until: v }), tlMin: D.range[0], tlMax: D.range[1], tlScale: D.scale || 'linear', tlHeight, tlRows: rowsMode ? rowKeys.map(k => C[k][0]) : [], series, qNote: Q ? Q.label + ' · ' + Q.note : '',
-      tlWrapStyle: `position:absolute;z-index:4;left:0;right:0;bottom:0;height:${tlHeight}px`,
-      cardMax: `calc(100vh - ${colTop + tlHeight + 24}px)`, bottomPad: isHome ? 60 : tlHeight + 16, asideStyle: isHome ? 'position:relative;min-width:0;height:100%;overflow:hidden;border-left:none' : 'position:relative;min-width:0;height:100%;overflow:hidden;border-left:1px solid var(--line);box-shadow:-12px 0 40px var(--shadow)', compactCard: !listOpen, colStyle: `position:absolute;z-index:5;top:${colTop}px;left:24px;width:340px`,
-      topPad: isHome ? 60 : listOpen ? colTop : colTop + 52, leftPad: isHome ? 24 : listOpen ? 388 : 24, cxRatio: isHome ? 0.5 : listOpen ? 0.66 : 0.5, spin: isHome, homeBottomPad: 60, lensBarStyle: `position:absolute;z-index:6;top:${colTop}px;right:24px;display:flex;flex-direction:column;align-items:flex-end;gap:6px`,
-      dimLens: timeLeads ? 0.45 : 1, tlLarge: timeLeads, bars3,
+      until, onUntil: (v) => this.setState({ until: v }), tlMin: D.range[0], tlMax: D.range[1], tlScale: D.scale || 'linear', tlHeight, tlRows: [], series, qNote: Q ? Q.label + ' · ' + Q.note : '',
+      tlWrapStyle: `position:absolute;z-index:4;left:24px;right:24px;bottom:20px;height:${tlHeight}px`, isTimelineDetail: layer === 'timeline' && view !== 'home', showMiniBar: layer !== 'timeline' && view !== 'home',
+      detailStyle: `position:absolute;z-index:3;top:${colTop}px;left:${listOpen ? 568 : 24}px;right:24px;bottom:20px`,
+      cardMax: `calc(100vh - ${colTop + tlHeight + 44}px)`, bottomPad: isHome ? 60 : tlHeight + 36, asideStyle: isHome ? 'position:relative;min-width:0;height:100%;overflow:hidden;border-left:none' : 'position:relative;min-width:0;height:100%;overflow:hidden;border-left:1px solid var(--line);box-shadow:-12px 0 40px var(--shadow)', compactCard: !listOpen, colStyle: `position:absolute;z-index:5;top:${colTop}px;left:24px;width:${barW}`,
+      topPad: isHome ? 60 : listOpen ? colTop : colTop + 52, leftPad: isHome ? 24 : listOpen ? 568 : 24, cxRatio: isHome ? 0.5 : listOpen ? 0.7 : 0.5, spin: isHome, homeBottomPad: 60, lensBarStyle: `position:absolute;z-index:6;top:20px;right:24px;display:flex;flex-direction:column;align-items:flex-end;gap:6px`,
+      dimLens: 1, tlLarge: false, bars3, tlDetailRows: rowKeys.map(k => C[k][0]),
       kicker: panel === 'compare' ? (view === 'library' ? 'Factbook' : 'Comparing') : panel === 'entry' ? 'Reading' : 'In view',
       caption: panel === 'compare' ? group.length + ' entries' + (group.filter(dated).length > 1 ? ', ' + yl(group.filter(dated)[0].year) + ' to ' + yl(group.filter(dated).slice(-1)[0].year) : '') : panel === 'entry' ? f.title + (dated(f) ? ' · ' + dateLabel(f) : '') : overview.title + ', ' + overview.span,
-      pins, threads, center, ticks, isGlobe: layer === 'globe', isGraph: layer === 'graph', gNodes, gEdges, why: whyLine,
-      layerGlobe: pill(layer === 'globe'), layerGraph: pill(layer === 'graph'), setGlobe: go({ layer: autoLayer === 'globe' ? 'auto' : 'globe' }), setGraph: go({ layer: autoLayer === 'graph' ? 'auto' : 'graph' }),
+      pins, threads, center, ticks, isGlobe: layer === 'globe' || view === 'home', isGraph: layer === 'graph' && view !== 'home', gNodes, gEdges, why: whyLine,
+      layerGlobe: pill(layer === 'globe'), layerGraph: pill(layer === 'graph'), layerTimeline: pill(layer === 'timeline'), setGlobe: go({ layer: autoLayer === 'globe' ? 'auto' : 'globe' }), setGraph: go({ layer: autoLayer === 'graph' ? 'auto' : 'graph' }), setTimeline: go({ layer: autoLayer === 'timeline' ? 'auto' : 'timeline' }),
       resetLayer: go({ layer: 'auto' }), layerManual: s.layer !== 'auto',
       hasRoles: !!D.roles && layer === 'globe', roleMade: pill(role === 'made'), roleHeld: pill(role === 'held'), setMade: go({ role: 'made' }), setHeld: go({ role: 'held' }),
       results, concepts, tray, collections,
