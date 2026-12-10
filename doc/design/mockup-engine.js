@@ -296,7 +296,7 @@ __DEMOS__
     const CLR = { q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, width: null, srcOpen: false, filters: false, layer: 'auto', kinds: [], coll: null };
     const restore = {};
     const goHome = go({ ...CLR, ...restore, view: 'home' });
-    return { isHome, goHome, homeStarters: starters, notHome: !idle, idleHint: view === 'library' && !s.coll ? 'Choose a factbook in the library' : view === 'projects' ? 'Choose a project' : '', hasIdleHint: (view === 'library' && !s.coll) || view === 'projects',
+    return { isHome, goHome, homeStarters: starters, notHome: !idle, showColumn: !idle || view === 'settings', idleHint: view === 'library' && !s.coll ? 'Choose a factbook in the library' : view === 'projects' ? 'Choose a project' : '', hasIdleHint: (view === 'library' && !s.coll) || view === 'projects',
       barWrapStyle: isHome ? 'position:absolute;z-index:30;top:46%;left:50%;width:min(680px, calc(100% - 96px));transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:18px;align-items:stretch;transition:top .4s ease' : 'position:absolute;z-index:30;top:20px;left:24px;width:' + barW + ';transform:none;transition:top .4s ease',
       viewName: view, routingName: routing === 'auto' ? 'Automatic' : 'Manual', onRouting: (v) => this.setState({ routing: v === 'Automatic' ? 'auto' : 'manual', srcSel: null }),
       sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: s.sidebar, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, ...restore, view: 'projects' }), libraryItems: collections, projectItems: projects,
