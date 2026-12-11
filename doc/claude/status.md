@@ -35,6 +35,7 @@ Last updated: 11 December 2026.
 - The search box, and the Library and Projects box, take the whole width of the main area and shrink when the panel or the view switch is shown.
 - The Library and Projects galleries show all items in one group by default. A filter (All, Private, Team, Public) replaces the three sections, and each caption starts with its visibility.
 - Follow-up: every filter and search state uses the same title-and-number heading ("Private factbooks 4"). The separate "N of M" line is gone.
+- Follow-up: in "Library › title" and "Projects › title", the section name is a link back up to the gallery.
 
 ### Round 13 (11 Dec): Library and Projects search, quieter sidebar
 
