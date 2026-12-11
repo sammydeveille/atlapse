@@ -38,7 +38,8 @@ Clicking the Atlas logo or Search goes to the **home screen**: the globe turns s
 
 1. **Changing section clears the context** (query, selection, open entry, trail, filters, breadcrumb menu) and hides the panel until something is picked.
    - **Library and Projects open on a gallery of their items**, with no panel, view switch or timeline. This gallery **scrolls vertically**: groups are stacked, and tiles wrap into rows. Only search results that run through time use the sideways shelf (§5).
-   - **A search box** sits in the top-left box ("Search 12 factbooks", "Search 3 projects"). It filters tiles as you type, by title and description (every word must match), and says "1 of 12 factbooks match …" or "No factbooks match …". Once an item is open, the box shows its title instead.
+   - **A search box** sits in the top-left box ("Search 12 factbooks", "Search 3 projects"). It filters tiles as you type, by title and description (every word must match). Once an item is open, the box shows its title instead.
+   - **Every state has the same heading: a title and a number.** For example "All factbooks 12", "Private factbooks 4", "All factbooks matching “napoleon” 1". A single line replaces the gallery only when nothing matches ("No team factbooks match …").
    - **One gallery, all items by default.** A filter in the box (All, Private, Team, Public) narrows it to one visibility. Each tile's caption starts with its visibility, for example "Public · Writing, money, printing · 4 entries".
    - Factbook tiles show a small strip of coloured dots placed by date, a mini timeline of their entries, with title and "dataset · N entries" underneath. Project tiles show "N searches · N factbooks".
    - Clicking a tile opens it as before: a factbook shows on the lens with its panel, and a project lists its contents in the panel.
