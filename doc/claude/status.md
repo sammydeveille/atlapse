@@ -36,6 +36,7 @@ Last updated: 11 December 2026.
 - Factbook tiles carry a mini timeline of coloured dots placed by date. Project tiles show their counts.
 - Clicking a tile keeps the existing flow: a factbook opens on the lens with its panel, and a project opens its contents in the panel.
 - New artboards: "Library, top level" and "Projects, top level".
+- Follow-up: the Library and Projects galleries scroll vertically (tiles wrap into rows). Only search results that run through time scroll sideways.
 
 ### Round 10 (11 Dec): Gallery view
 

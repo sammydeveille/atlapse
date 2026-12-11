@@ -38,7 +38,7 @@ Clicking the Atlas logo or Search goes to the **home screen**: the globe turns s
 ### Rules
 
 1. **Changing section clears the context** (query, selection, open entry, trail, filters, breadcrumb menu) and hides the panel until something is picked.
-   - **Library and Projects open on a gallery of their items** (the Gallery shelf, §5), with no panel, view switch or timeline.
+   - **Library and Projects open on a gallery of their items**, with no panel, view switch or timeline. This gallery **scrolls vertically**: groups are stacked, and tiles wrap into rows. Only search results that run through time use the sideways shelf (§5).
    - Sections are grouped by who can see them: Private (only you), Team (shared with your team), Public (anyone with the link).
    - Factbook tiles show a small strip of coloured dots placed by date, a mini timeline of their entries, with title and "dataset · N entries" underneath. Project tiles show "N searches · N factbooks".
    - Clicking a tile opens it as before: a factbook shows on the lens with its panel, and a project lists its contents in the panel.
@@ -80,7 +80,7 @@ Panel content is derived, never stored: `settings` → Settings. On home → non
 - The **cog** for view settings is tucked away until the switch is hovered or focused, then slides out. It stays out while its menu is open. The menu shows why this view was chosen, the place, time and links scores, "Let the atlas choose" (after a manual switch), and Made in / Held at where places have roles.
 - **Globe:** orthographic, pins and great-circle arcs, turns to the centre of the selection.
 - **Gallery:** a mosaic for works you look at or listen to (paintings, prints, photographs, albums, recordings, films).
-  - A **horizontal shelf** that scrolls sideways (a mouse wheel scrolls it sideways too). Sections per concept sit side by side, each with its colour dot, name and count. A soft fade on the right edge shows there is more.
+  - For search results, a **horizontal shelf** that scrolls sideways, because the works run through time. (Library and Projects use the same tiles but scroll vertically, §3.) (a mouse wheel scrolls it sideways too). Sections per concept sit side by side, each with its colour dot, name and count. A soft fade on the right edge shows there is more.
   - **Columns of one to three tiles**, as many as the height allows (each picture at least about 110 px and at most about 230 px). Date order runs down each column and then on to the next column, so time still reads left to right.
   - Title and year sit under each tile.
   - Tile shapes come from the work: album covers square, paintings in their own proportions from their listed size, prints and photographs landscape, film posters portrait.
