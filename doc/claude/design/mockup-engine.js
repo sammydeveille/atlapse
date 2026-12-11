@@ -10,7 +10,7 @@
       answerEntity: { demo: 'vangogh', q: 'van gogh' }, answerSet: { demo: 'volcanoes', q: 'eruptions' }, answerPattern: { demo: 'plebiscites', q: 'coups followed by plebiscites' },
       refine: { demo: 'vangogh', q: 'paintings', filters: true, until: 1889 },
       layout: {}, collapsed: { sidebar: false, demo: 'vangogh', focus: 'starry' }, srcManual: { demo: 'miles', q: 'albums', srcOpen: true }, srcAuto: { demo: 'miles', q: 'albums', srcOpen: true, routing: 'auto' },
-      miles: { demo: 'miles' }, milesPlace: { demo: 'revolutions' }, curious: { demo: 'vangogh', focus: 'starry', width: 'narrow' }, projects: { view: 'projects', proj: 'y10' }, expand: { demo: 'vangogh', focus: 'hokusai', trail: ['vincent', 'plum', 'japon', 'hokusai'], expand: { mode: 'follow', from: 'hokusai' } } };
+      miles: { demo: 'miles' }, milesTimeline: { demo: 'miles', layer: 'timeline' }, milesPlace: { demo: 'revolutions' }, curious: { demo: 'vangogh', focus: 'starry', width: 'narrow' }, projects: { view: 'projects', proj: 'y10' }, expand: { demo: 'vangogh', focus: 'hokusai', trail: ['vincent', 'plum', 'japon', 'hokusai'], expand: { mode: 'follow', from: 'hokusai' } } };
     this.state = Object.assign({ dark: null, demo, view: p.preset && p.preset !== 'home' ? 'search' : 'home', focus: null, sel: [], concept: 'all', q: '', until: null, coll: null, saved: [], vis: {}, layer: 'auto', role: 'made', width: null, typing: false, filters: false, kinds: [], hideComputed: false, trail: [], expand: null, sidebar: true, srcOpen: false, srcSel: null, routing: null }, P[p.preset] || {}); }
   renderVals() {
     const s = this.state, dark = s.dark ?? this.props.dark ?? false;
@@ -27,7 +27,7 @@
       links: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', similar: 'M8 8h12v12H8zM4 16V4h12',
       narrow: 'M3 4h18v16H3zM15 4v16', wide: 'M3 4h18v16H3zM12 4v16', present: 'M3 4h18v16H3zM8 4v16' };
     const KIND_ICON = { Event: 'event', Plebiscite: 'event', Eruption: 'event', Tsunami: 'event', Climate: 'event', Milestone: 'event', Person: 'person', Group: 'group',
-      Painting: 'visual', Print: 'visual', Photograph: 'visual', Recording: 'audio', Album: 'audio', Document: 'text', Paper: 'text', Note: 'text', Conjecture: 'text', Work: 'text',
+      Painting: 'visual', Print: 'visual', Photograph: 'visual', Recording: 'audio', Album: 'audio', Film: 'visual', Document: 'text', Paper: 'text', Note: 'text', Conjecture: 'text', Work: 'text',
       Idea: 'idea', Concept: 'idea', Movement: 'idea', Model: 'model', Station: 'place', 'Ice core': 'measure', Invention: 'object', Technique: 'object', Camera: 'object' };
     const ik = (kind) => ICON[KIND_ICON[kind] || 'event'];
     const kindWord = { event: 'events', person: 'people', group: 'groups', visual: 'images', audio: 'recordings', text: 'texts', idea: 'ideas', model: 'models', place: 'places', measure: 'measurements', object: 'objects and techniques' };
@@ -151,17 +151,39 @@ __DEMOS__
     const score = { place: geoShare * Math.min(1, Math.max(0, effP - 1) / 4) + cue(/ (where|around|near|map|tour|places?) /),
       time: datedShare * Math.min(1, Math.max(0, effT - 1) / 4) + cue(/ (discography|history|evolution|when|timeline|career|chronolog\w*) /),
       links: (1 - geoShare) * 0.9 + Math.min(1, inner / n0) * 0.3 + cue(/ (influenc\w*|related|versus|vs|connect\w*|links?) /) };
+    // Gallery: works you look at or listen to (paintings, prints, photographs, albums, recordings, films).
+    // Offered when there are at least four; it leads when they are most of the results and the query asks nothing about where, when or how they connect.
+    const isWork = (e) => !e.idea && ['visual', 'audio'].includes(KIND_ICON[e.kind]);
+    const things = shown.filter(e => !e.idea), works = things.filter(isWork), workShare = things.length ? works.length / things.length : 0;
+    const galleryAvail = works.length >= 4;
+    const otherCue = / (where|around|near|map|tour|places?|when|timeline|career|chronolog\w*|evolution|history|influenc\w*|related|versus|vs|connect\w*|links?) /.test(qq);
+    score.works = galleryAvail ? workShare + cue(/ (discography|filmography|works|artworks?|paintings?|prints?|albums?|films?|photographs?|catalogue|covers?|gallery) /) : 0;
+    const galleryLeads = galleryAvail && workShare >= 0.6 && !otherCue && panel !== 'entry' && !D.series;
     let lead = panel === 'entry' ? (geo(f) ? 'place' : 'links') : (score.links > score.place && score.links > score.time ? 'links' : score.time > score.place + 0.05 ? 'time' : 'place');
     if (D.series) lead = 'time';
-    const autoLayer = lead === 'links' ? 'graph' : lead === 'place' ? 'globe' : 'timeline';
+    if (galleryLeads) lead = 'works';
+    const autoLayer = lead === 'works' ? 'gallery' : lead === 'links' ? 'graph' : lead === 'place' ? 'globe' : 'timeline';
     const layer = s.layer === 'auto' ? autoLayer : s.layer;
     const rowsMode = !!D.rows || lead === 'time';
     const chartMode = !!D.series;
     const timeLeads = lead === 'time' && !chartMode;
     const sd = scope.filter(dated).map(e => e.year), yrs = sd.length > 1 ? Math.max(...sd) - Math.min(...sd) : 0;
-    const why = chartMode ? 'Timeline leads · measured values over time' : lead === 'links' ? 'Graph leads · ' + (geoShare < 0.5 ? 'most of this has no place' : 'densely linked') : lead === 'time' ? 'Timeline leads · ' + (effP < 2.5 ? 'mostly one place, ' : '') + fmt(yrs) + ' years' : 'Globe leads · spread over ' + placeClusters.length + (placeClusters.length === 1 ? ' place' : ' places');
+    const why = chartMode ? 'Timeline leads · measured values over time' : lead === 'works' ? 'Gallery leads · ' + works.length + ' of ' + shown.length + ' entries are works to look at or listen to' : lead === 'links' ? 'Graph leads · ' + (geoShare < 0.5 ? 'most of this has no place' : 'densely linked') : lead === 'time' ? 'Timeline leads · ' + (effP < 2.5 ? 'mostly one place, ' : '') + fmt(yrs) + ' years' : 'Globe leads · spread over ' + placeClusters.length + (placeClusters.length === 1 ? ' place' : ' places');
     const whyLine = panel === 'entry' && view === 'search' ? (lead === 'place' ? 'Globe · centred on ' + short(f) : 'Graph · ' + f.title + ' has no single place') : why;
-    const bars3 = [['Place', score.place], ['Time', score.time], ['Links', score.links]].map(([label, v]) => ({ label, icon: ICON[label.toLowerCase()], iconColor: label.toLowerCase() === lead ? '#D97757' : T.muted, lead: label.toLowerCase() === lead, style: `width:${Math.round(4 + Math.min(1, v) * 22)}px;height:4px;border-radius:2px;background:${label.toLowerCase() === lead ? '#D97757' : T.line2}` }));
+    const bars3 = [['Place', score.place], ['Time', score.time], ['Links', score.links]].concat(galleryAvail ? [['Works', score.works]] : []).map(([label, v]) => ({ label, icon: ICON[label === 'Works' ? 'visual' : label.toLowerCase()], iconColor: label.toLowerCase() === lead ? '#D97757' : T.muted, lead: label.toLowerCase() === lead, style: `width:${Math.round(4 + Math.min(1, v) * 22)}px;height:4px;border-radius:2px;background:${label.toLowerCase() === lead ? '#D97757' : T.line2}` }));
+    // Gallery: works grouped by concept, in date order; tile shape from the work's size where known, otherwise by kind
+    const aspectOf = (e) => { const sz = ((e.o.facts || []).find(f => /size|dimensions/i.test(f[0])) || [])[1], m = sz && /([\d.]+)\s*[×x]\s*([\d.]+)/.exec(sz);
+      if (m) return Math.max(0.5, Math.min(2.2, parseFloat(m[2]) / parseFloat(m[1])));
+      return ({ Album: 1, Recording: 1, Print: 1.45, Photograph: 1.4, Film: 0.68, Painting: 0.8 })[e.kind] || 1; };
+    const galleryGroups = !galleryAvail ? [] : Object.keys(C).map(k => ({ k, items: shown.filter(e => isWork(e) && e.c === k).sort(byYear) })).filter(g => g.items.length).map(g => ({
+      label: C[g.k][0], color: C[g.k][1] || col(g.items[0]), count: g.items.length + (g.items.length === 1 ? ' work' : ' works'),
+      dot: `width:8px;height:8px;border-radius:999px;background:${col(g.items[0])}`,
+      items: g.items.map(e => { const a = aspectOf(e), on = (panel === 'entry' && f && e.id === f.id) || s.sel.includes(e.id);
+        return { title: e.title, year: dated(e) ? yl(e.year) : '', kind: e.kind, icon: ik(e.kind), pick: open(e.id),
+          tileStyle: `flex:${a.toFixed(3)} 1 ${Math.round(a * 168)}px;max-width:${Math.round(a * 260)}px;display:flex;flex-direction:column;gap:6px;padding:0;border:none;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer;opacity:${look(e).dim ? 0.35 : 1}`,
+          artStyle: `aspect-ratio:${a.toFixed(3)};width:100%;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:${col(e)};background:linear-gradient(140deg, ${col(e)}33, ${col(e)}0F);border:1px solid ${col(e)}2E;box-shadow:${on ? '0 0 0 2px ' + T.paper + ', 0 0 0 4px #D97757' : 'none'}` }; }) }));
+    const nonWorks = things.length - works.length + scope.filter(e => e.idea).length;
+    const galleryNote = nonWorks ? 'Also in these results: ' + nonWorks + ' entries that are not works (people, concepts, events). They show on the other views.' : '';
     // Timeline
     const Q = D.quantity;
     const q01 = (v) => v == null || !Q ? null : Math.max(0.04, Math.min(1, (v - Q.min) / (Q.max - Q.min)));
@@ -371,7 +393,8 @@ __DEMOS__
       dimLens: 1, tlLarge: false, bars3, tlDetailRows: rowKeys.map(k => C[k][0]),
       kicker: panel === 'compare' ? (view === 'library' ? 'Factbook' : 'Comparing') : panel === 'entry' ? 'Reading' : 'In view',
       caption: panel === 'compare' ? group.length + ' entries' + (group.filter(dated).length > 1 ? ', ' + yl(group.filter(dated)[0].year) + ' to ' + yl(group.filter(dated).slice(-1)[0].year) : '') : panel === 'entry' ? f.title + (dated(f) ? ' · ' + dateLabel(f) : '') : overview.title + ', ' + overview.span,
-      pins, threads, center, ticks, isGlobe: layer === 'globe' || idle || (tlOpen && score.links <= score.place), isGraph: !idle && (layer === 'graph' || (tlOpen && score.links > score.place)), gNodes, gEdges, why: whyLine,
+      pins, threads, center, ticks, isGlobe: (layer === 'globe' || idle || (tlOpen && score.links <= score.place)) && layer !== 'gallery', isGraph: !idle && layer !== 'gallery' && (layer === 'graph' || (tlOpen && score.links > score.place)), gNodes, gEdges, why: whyLine,
+      isGallery: !idle && layer === 'gallery', galleryGroups, galleryNote, galleryAvail: galleryAvail && !idle, layerGallery: pill(layer === 'gallery'), setGallery: go({ layer: autoLayer === 'gallery' ? 'auto' : 'gallery' }), galleryStyle: `position:absolute;z-index:2;left:24px;right:24px;top:${colTop}px;bottom:${tlHeight + 36}px`, icGallery: ICON.visual,
       layerGlobe: pill(layer === 'globe'), layerGraph: pill(layer === 'graph'), layerTimeline: pill(layer === 'timeline'), setGlobe: go({ layer: autoLayer === 'globe' ? 'auto' : 'globe' }), setGraph: go({ layer: autoLayer === 'graph' ? 'auto' : 'graph' }), setTimeline: go({ layer: autoLayer === 'timeline' ? 'auto' : 'timeline' }),
       resetLayer: go({ layer: 'auto' }), layerManual: s.layer !== 'auto',
       hasRoles: !!D.roles && layer === 'globe', roleMade: pill(role === 'made'), roleHeld: pill(role === 'held'), setMade: go({ role: 'made' }), setHeld: go({ role: 'held' }),

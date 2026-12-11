@@ -71,9 +71,21 @@ Panel content is derived, never stored: `settings` → Settings. On home → non
 
 ## 5. Views (the lens)
 
-- **Globe, Graph, Timeline**, switched by an icon group at the top right.
+- **Globe, Graph, Timeline and Gallery**, switched by an icon group at the top right. Gallery's button appears only when Gallery is available (below).
 - The **cog** for view settings is tucked away until the switch is hovered or focused, then slides out. It stays out while its menu is open. The menu shows why this view was chosen, the place, time and links scores, "Let the atlas choose" (after a manual switch), and Made in / Held at where places have roles.
 - **Globe:** orthographic, pins and great-circle arcs, turns to the centre of the selection.
+- **Gallery:** a mosaic for works you look at or listen to (paintings, prints, photographs, albums, recordings, films).
+  - One section per concept (with its colour dot, name and count), works in date order, each with title and year under the picture.
+  - Tile shapes come from the work: album covers square, paintings in their own proportions from their listed size, prints and photographs landscape, film posters portrait.
+  - The selected or open work has a clay ring. Hover lifts a tile, and click opens the entry.
+  - Entries that are not works (people, concepts, events) are not tiled. A line at the end says how many there are and that they show on the other views.
+  - The docked timeline stays below. The area scrolls inside itself.
+- **When Gallery is used (the rule):**
+  - *Available* when the results hold at least four works.
+  - *Leads* (opens by itself) when works are at least 60% of the entries shown (concepts aside), no entry is open, the results are not a measured series, and the query has no cue for another view: where or around (place); when, career, history or evolution (time); influence, related or connected (links).
+  - Query words such as discography, filmography, artworks, paintings, albums, films or catalogue raise its score in the view-settings bars (a fourth bar, "Works").
+  - The reason line says, for example, "Gallery leads · 13 of 17 entries are works to look at or listen to".
+  - Examples: the Miles Davis discography and Van Gogh's works open in Gallery. "Where did Van Gogh paint" would stay on the Globe, and a single open entry keeps the globe or graph around it.
 - **Hover tiles on every point.** Map pins and graph nodes show the same tile as the timeline: kind icon, title, kind, place and date, "Click to open". It sits above the point, flips below near the top edge and is kept inside the main area. Only a click changes the panel.
 - **Graph:**
   - Every node shows its **kind icon** (person, recording, painting, event…), filled in the concept's colour. Concepts are hollow rings with a bulb icon. Colour stays the concept across all views, and the icon gives the type.

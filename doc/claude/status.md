@@ -30,6 +30,16 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 10 (11 Dec): Gallery view
+
+- Gallery is a new view: a mosaic of works grouped by concept, in date order, with tile shapes taken from the work (square covers, a painting's own proportions).
+- **When it is used:** available with four or more works. It leads when works are at least 60% of the results and the query has no place, time or links cue. Words like "discography" or "artworks" raise its score. It never leads while an entry is open or for measured series.
+- The Miles Davis demo now opens in Gallery (new artboard E2). The old "Time leads" artboard shows the same data in the Timeline view, picked by hand.
+- Open questions:
+  - Real images per work (cover art, museum images) and their licences.
+  - Whether non-work entries (people, concepts) deserve a small strip in Gallery rather than a note.
+  - Hitchcock-style filmographies need a film demo dataset.
+
 ### Round 9 (11 Dec): toolbar, context header, graph
 
 - The top toolbar controls (sidebar button, search bar, view switch) are all 44 px high and aligned.
