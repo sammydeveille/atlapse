@@ -222,7 +222,7 @@ __DEMOS__
     // Graph lens data
     const gIds = new Set(shown.map(e => e.id)); if (panel === 'entry') { gIds.add(f.id); f.links.forEach(l => gIds.add(l.id)); }
     shown.filter(e => e.idea).forEach(e => e.links.forEach(l => gIds.add(l.id)));
-    const gNodes = Array.from(gIds).map(byId).map(e => ({ ...(e.idea ? { name: e.title, sub: 'Concept', icon: ik('idea') } : tipOf(e)), id: e.id, title: e.title, color: col(e), idea: !!e.idea, ...look(e),
+    const gNodes = Array.from(gIds).map(byId).map(e => ({ ...(e.idea ? { name: e.title, sub: 'Concept', icon: ik('idea') } : tipOf(e)), id: e.id, title: e.title, year: e.idea ? null : e.year, color: col(e), idea: !!e.idea, ...look(e),
       dim: look(e).dim || (!shown.includes(e) && !(panel === 'entry' && f.links.some(l => l.id === e.id))), on: panel === 'entry' && e.id === f.id, pick: open(e.id) }));
     const gEdges = []; const seen = new Set();
     E.forEach(e => e.links.filter(l => l.dir === 'out').forEach(l => { const k = [e.id, l.id].sort().join('~'); if (seen.has(k) || !gIds.has(e.id) || !gIds.has(l.id)) return; seen.add(k);
@@ -262,7 +262,7 @@ __DEMOS__
     const sugKinds = Array.from(new Set(sugHits.map(h => h.n.kind))).sort((a, b) => (groupsOrder.indexOf(a) + 99) % 99 - (groupsOrder.indexOf(b) + 99) % 99);
     const suggestions = sugKinds.map(kd => ({ icon: ik(kd), kind: kd === 'Person' ? 'People' : kd + (kd.endsWith('s') ? '' : 's'), items: sugHits.filter(h => h.n.kind === kd).map(({ n, k }) => ({ title: n.title,
       sub: [n.year != null ? (n.kind === 'Person' ? 'born ' : '') + yl(n.year) : '', (n.place || '').split(',')[0], k !== s.demo ? DEMOS[k].title : ''].filter(Boolean).join(' · '),
-      pick: () => this.setState({ settings: false, view: 'search', demo: k, focus: n.id, q: '', typing: false, sel: [], concept: 'all', until: null, expand: null, trail: [n.id] }) })) }));
+      pick: () => this.setState({ settings: false, view: 'search', demo: k, focus: n.id, q: '', qShown: n.title, typing: false, sel: [], concept: 'all', until: null, expand: null, trail: [n.id] }) })) }));
     const chipViews = parsed.chips.map(c => ({ icon: c.type === 'Kind' ? ik(c.label) : ICON[{ Place: 'place', Time: 'time', Topic: 'idea', Pattern: 'links' }[c.type]], type: c.type, label: c.label, remove: () => this.setState({ q: s.q.replace(new RegExp(c.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '').replace(/\s+/g, ' ').trim() }) }));
     const showing = pattern ? 'A pattern across ' + patternE.length + ' entries' : entityHit && !s.focus ? 'Opened ' + entityHit.title + ', with ' + (vis.length - 1) + ' connected entries'
       : exSet ? ({ follow: 'Followed from ', around: 'Around ', sametime: 'At the same time as ', similar: 'Similar to ' })[ex.mode] + exFrom.title + ' · ' + vis.length + ' entries'
@@ -349,7 +349,13 @@ __DEMOS__
       suggestions, hasSuggestions: suggestions.length > 0 && s.typing, chips: chipViews, showing, isEmpty, starters, recents, trail, filtersOpen: s.filters, toggleFilters: go({ filters: !s.filters }), kindOpts,
       hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') this.setState({ typing: false, view: view === 'home' ? 'search' : view }); else if (ev.key === 'Escape') this.setState({ typing: false }); },
       expands, clearExpand: go({ expand: null }), hasExpand: !!ex,
-      themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: !!s.settings, showBar: view === 'search' || view === 'home',
+      themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: !!s.settings, showBar: view === 'search' || view === 'home', barCompact: !isHome,
+      showCtx: view === 'library' || view === 'projects',
+      ctxIcon: view === 'library' ? 'M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.3l2.9-.8 3.5 14.4-2.9.8z' : 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+      ctxSection: view === 'library' ? 'Library' : 'Projects',
+      ctxTitle: view === 'library' && s.coll ? coll.title : view === 'projects' && proj ? proj.title : '', ctxHasTitle: (view === 'library' && !!s.coll) || (view === 'projects' && !!proj),
+      ctxMeta: view === 'library' && s.coll ? ({ private: 'Private', team: 'Team', public: 'Public' })[coll.vis] || '' : view === 'projects' && proj ? proj.searches.length + ' searches · ' + proj.factbooks.length + ' factbooks' : '',
+      ctxStyle: 'position:absolute;z-index:30;top:20px;left:' + (s.sidebar ? 24 : 76) + 'px;width:' + barW + ';height:44px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 32px var(--shadow);transition:left .25s ease',
       navSearch: navBtn(view === 'search'), navLibrary: navBtn(view === 'library'),
       cogStyle: `display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:none;border-radius:999px;cursor:pointer;background:${s.settings?T.ink:'transparent'};color:${s.settings?T.paper:T.muted}`,
       goSearch: goHome, goLibrary: go({ ...CLR, ...restore, view: 'library' }), goSettings: go({ settings: !s.settings, lensMenu: false, crumbMenu: false }), settingsOn: !!s.settings,
@@ -360,7 +366,7 @@ __DEMOS__
       tlWrapStyle: `position:absolute;z-index:4;left:24px;right:24px;bottom:20px;height:${tlHeight}px;max-height:calc(100% - ${colTop + 40}px);transition:height .35s ease`, tlDetail: tlOpen, isTimelineDetail: false, showMiniBar: !idle,
       detailStyle: `position:absolute;z-index:3;top:${colTop}px;left:24px;right:24px;bottom:20px`,
       cardMax: `calc(100vh - ${colTop + tlHeight + 44}px)`, bottomPad: idle ? 60 : tlHeight + 36, asideStyle: !panelOpen ? 'position:relative;min-width:0;height:100%;overflow:hidden;border-left:none;display:flex;flex-direction:column' : 'position:relative;min-width:0;height:100%;overflow:hidden;display:flex;flex-direction:column;background:var(--paper);border-left:1px solid var(--line);border-radius:16px 0 0 16px;box-shadow:-12px 0 40px var(--shadow)', compactCard: !listOpen, colStyle: `position:absolute;z-index:5;top:${colTop}px;left:24px;width:${barW}`,
-      topPad: idle ? 60 : colTop, leftPad: idle ? 24 : listOpen ? 568 : 24, cxRatio: idle ? 0.5 : listOpen ? 0.7 : 0.5, spin: idle, homeBottomPad: 60, lensBarStyle: `position:absolute;z-index:6;top:22px;right:24px;display:flex;flex-direction:column;align-items:flex-end;gap:8px`,
+      topPad: idle ? 60 : colTop, leftPad: idle ? 24 : listOpen ? 568 : 24, cxRatio: idle ? 0.5 : listOpen ? 0.7 : 0.5, spin: idle, homeBottomPad: 60, lensBarStyle: `position:absolute;z-index:6;top:20px;right:24px;display:flex;flex-direction:column;align-items:flex-end;gap:8px`,
       lensCog: `display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:none;border-radius:999px;cursor:pointer;background:${s.lensMenu?T.ink:'transparent'};color:${s.lensMenu?T.paper:T.muted}`,
       dimLens: 1, tlLarge: false, bars3, tlDetailRows: rowKeys.map(k => C[k][0]),
       kicker: panel === 'compare' ? (view === 'library' ? 'Factbook' : 'Comparing') : panel === 'entry' ? 'Reading' : 'In view',

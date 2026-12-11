@@ -30,6 +30,15 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 9 (11 Dec): toolbar, context header, graph
+
+- The top toolbar controls (sidebar button, search bar, view switch) are all 44 px high and aligned.
+- The search bar keeps what was searched: a typed query after Enter, a suggestion's name after picking it, a saved search's term.
+- Library and Projects show the open factbook or project in the same top-left box as the search bar.
+- Graph nodes carry kind icons. Concepts are rings.
+- The graph uses one arrangement rule: by date (earliest left, with an axis) when most things are dated, otherwise by links, and a label says which.
+- Known gap: very crowded years (Miles Davis 1957–58) still overlap a little on the graph.
+
 ### Round 8 (11 Dec): previews and polish
 
 - Collapsing the sidebar hides it completely. A button at the top left of the main area reopens it, and the search bar moves right to make room.

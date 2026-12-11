@@ -20,7 +20,7 @@ Desktop only, no page scroll, minimum width 1200 px. Three columns:
 | Column | Width | Shape |
 | --- | --- | --- |
 | Sidebar | 232 px open; collapsing hides it completely (as in Claude), and a sidebar button at the top left of the main area brings it back | Rounded 16 px on its right edge only |
-| Main area | The rest | Lens (globe or graph) as the background; search bar top left; view switch top right; timeline docked at the bottom |
+| Main area | The rest | Lens (globe or graph) as the background; a top toolbar (sidebar button when collapsed, search bar or context box top left, view switch top right), all 44 px high and aligned; timeline docked at the bottom |
 | Right panel | Hidden, narrow 400 px, wide (1 fr) or present (1.8 fr) | Rounded 16 px on its left edge only. Width changes animate |
 
 ## 3. Navigation and state
@@ -40,7 +40,8 @@ Clicking the Atlas logo or Search goes to the **home screen**: the globe turns s
 1. **Changing section clears the context** (query, selection, open entry, trail, filters, breadcrumb menu) and hides the panel until something is picked. Library and Projects show a one-line hint over the turning globe.
 2. **Settings never clears the context.** It opens in the panel over whatever is in progress and closes back to it. Clicking the cog again, or the panel's ×, closes it. Picking anything else (a recent search, a factbook, a project, a suggestion, a point) closes Settings and goes there.
 3. **The right panel is the reading space.** Search results, a project's contents, a factbook, an entry, a comparison, a pattern and Settings all open there. Nothing is listed in a box over the map.
-4. **Recent searches and project searches** reopen with their term back in the search bar. The term is displayed, not re-run as a filter, and typing replaces it.
+4. **The search bar always shows what you searched for.** A typed query stays after Enter. Picking a suggestion shows its name. Recent searches and project searches reopen with their term. A resumed or picked term is displayed, not re-run as a filter, and typing replaces it.
+7. **One top-left box in every section.** In Search it is the search bar. In Library and Projects the same box (same place, size and style) shows the section and what is open, for example *Library › Writing was invented more than once · Public*, or *Projects › Year 10 history · 2 searches · 1 factbook*.
 5. **Panel width is a session preference.** The default is narrow. Once the reader changes it, the choice stays for the rest of the session: breadcrumbs, opening entries, changing section and closing the panel never reset it.
 6. **The ×** clears the context and returns to the section's resting state: home for Search, nothing picked for Library and Projects. When Settings is open, it only closes Settings.
 
@@ -74,7 +75,11 @@ Panel content is derived, never stored: `settings` → Settings. On home → non
 - The **cog** for view settings is tucked away until the switch is hovered or focused, then slides out. It stays out while its menu is open. The menu shows why this view was chosen, the place, time and links scores, "Let the atlas choose" (after a manual switch), and Made in / Held at where places have roles.
 - **Globe:** orthographic, pins and great-circle arcs, turns to the centre of the selection.
 - **Hover tiles on every point.** Map pins and graph nodes show the same tile as the timeline: kind icon, title, kind, place and date, "Click to open". It sits above the point, flips below near the top edge and is kept inside the main area. Only a click changes the panel.
-- **Graph:** force layout. Sourced links solid, attributed dashed, computed dotted. Links to the open entry are lit and labelled.
+- **Graph:**
+  - Every node shows its **kind icon** (person, recording, painting, event…), filled in the concept's colour. Concepts are hollow rings with a bulb icon. Colour stays the concept across all views, and the icon gives the type.
+  - **One arrangement rule.** When at least 60% of the things shown (concepts aside) have a date, spread over three or more different years, nodes are placed **by date, earliest on the left**, with a date axis under the graph. Crowded years spread up and down.
+  - Otherwise the layout is **by links** alone. A small label under the graph always says which ("Arranged by date, earliest on the left" or "Arranged by links").
+  - Sourced links solid, attributed dashed, computed dotted. Links to the open entry are lit and labelled.
 
 ### Timeline
 
