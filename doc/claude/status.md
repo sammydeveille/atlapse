@@ -30,6 +30,12 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 15 (11 Dec): landing vs. Search top level
+
+- The centred landing is only for first arrival (before any search) and for the Atlas logo.
+- After a first search, Search's top level keeps the bar at the top, empty, with the globe turning behind, consistent with Library and Projects. This applies whether you reach it from the sidebar or from "Search ›".
+- New artboard: "Search, top level after a first search".
+
 ### Round 14 (11 Dec): full-width top box, visibility filter
 
 - The search box, and the Library and Projects box, take the whole width of the main area and shrink when the panel or the view switch is shown.
