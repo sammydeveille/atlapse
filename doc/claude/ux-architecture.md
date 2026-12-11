@@ -76,11 +76,32 @@ Panel content is derived, never stored: `settings` → Settings. On home → non
 
 ## 4. Search bar
 
+- **Submitting a search never jumps straight into a view.** Pressing Enter on a term opens the **search overview** first (see "Search overview" below). Picking a single suggestion or a recent search still goes straight to it.
+
 - **Spans the main area's width.** It runs from the left edge (or the sidebar button) to the right edge. When the view switch is shown, it stops 12 px before it. While the switch's cog is out (hover, focus or open menu), the box eases back by the cog's width so the two never overlap. It shrinks smoothly when the panel opens or the view switch appears. The Library and Projects box follows the same rule. On the home screen the bar is centred, up to 680 px.
 - Free text is read back as editable chips (Time, Kind, Place, Topic, Pattern) under "Understood as".
 - Suggestions drop down at exactly the bar's width, across all collections, **grouped by the five types** (People, Events, Works and objects, Places, Ideas). Each group has a small heading with the type glyph, and each row starts with its type's badge (initials circle, date badge, framed card, pin, dashed ring), with title and a muted detail line. It is the same visual grammar as the results panel, smaller.
 - **Recent searches** come first in that dropdown, shown only once the field is in use: focusing the empty field lists the five most recent with when they were run, and typing narrows them to matches (up to three) above the other suggestions. Picking one reopens it with its term in the bar.
 - One filter button holds everything optional: kind, concept, show computed links, and sources (manual list in phase 1; automatic picks with the list as fallback later).
+
+### Search overview
+
+After Enter, the main area shows every match across the collections, **sorted into the five types**, before any map, graph, timeline or panel opens.
+
+- It is a vertical gallery, like the Library's.
+- **Header line:** "10 results for “paris” in 7 collections. Pick a section to explore it on the map, graph, timeline or gallery."
+- **One section per type,** with a title, a count, and an **Explore** button on the right (for example "Explore 4 events →").
+- **Tiles in their type's shape, large:**
+  - People: a circle with initials.
+  - Events: a card with the year in serif and a top edge in the concept's colour.
+  - Works and objects: a framed card with a colour strip.
+  - Places: a tinted tile with a pin.
+  - Ideas: a dashed ring.
+  Each tile has its title, and a line with the date, place and collection.
+- **Explore (a section):** narrows the search to that type and opens the detailed state (views, timeline control and panel). The panel's breadcrumbs start with the term, then the section (*“paris” › Events*). Clicking the term returns to the overview.
+- **A tile:** opens that entry directly in the detailed state, with the same way back.
+- The bar reads "Search › term". "Search" goes up to Search's top level.
+- Mockup limitation: the stub data is split into separate collections, so Explore opens the collection with the most matches of that type. The real back end will explore all matches together.
 
 ## 5. Views (the lens)
 
@@ -113,16 +134,23 @@ Panel content is derived, never stored: `settings` → Settings. On home → non
 
 ### Timeline
 
-One component that is either docked or expanded.
+**Terminology.** The bar at the bottom is the **timeline control**. The card it grows into, chosen with the Timeline button, is the **Timeline view**. They are one component in two states.
 
-- **Docked (default):** a rounded bar at the bottom of the main area, 64 px high. It has no caption, so the track uses nearly the full width. It shows dots on one line, era ticks, the end handle, and the end date on the right.
-- **Expanded (the Timeline view):** choosing Timeline grows the same card upward from the dock (height animates). The globe or graph stays visible behind it.
+- **Timeline control (default):** a rounded bar at the bottom of the main area, 64 px high.
+  - **One single line**, with no rows and no caption, so the track uses nearly the full width. It shows era ticks, the end handle, and the end date on the right.
+  - **Few results (12 or fewer):** each result is a point, in its type's shape and its concept's colour.
+  - **Many results (more than 12):** points closer than 22 px are **bracketed into a region**: a rounded outline spanning them, with the count inside (for example "7"). Isolated points stay points.
+  - Hovering a region shows "7 entries · 1957–1959" and "Click to see them in the Timeline view". Clicking it opens the Timeline view.
+- **Timeline view:** choosing Timeline grows the same card upward from the dock (height animates). The globe or graph stays visible behind it.
   - Its height is only what the rows need: 90 px + 56 px per row, or 290 px for a measurement chart, capped below the search bar.
-  - Header line: caption on the left, end date on the right.
-  - Each row (one per concept) has its name in a left gutter, level with its line.
-  - Points are small round **kind icons** in the concept's colour, with no text labels. Icons that would overlap step just above or below their line.
+  - Header line: caption on the left, then the **row layout switch**, then the end date.
+  - **Row layouts ("dimensions"):** One row (everything together), By concept (one row per concept), or By type (People, Events, Works and objects, Places, Ideas).
+    - Only the layouts that apply are offered: By concept needs two or more concepts with dates, and By type needs two or more types.
+    - The default is By concept when it applies, otherwise By type, otherwise One row.
+  - Each row has its name in a left gutter, level with its line.
+  - Points are small **kind icons** in their type's shape and their concept's colour, with no text labels. Icons that would overlap step just above or below their line.
   - The range is fitted to the data shown. Measurements show as bars on their row, and series as a line chart.
-- **Hover preview (both states):** hovering or focusing a point shows a small tile above it with the kind icon, title, kind, place and date, any measured value, and "Click to open". The tile is kept inside the card's edges near the left and right ends.
+- **Hover preview (both states):** hovering or focusing a point shows a small tile above it with the kind icon, title, kind, place and date, and any measured value. Near the left and right ends, the tile is kept inside the card.
 - **Click** opens the entry in the panel.
 - Dates outside the range are not drawn.
 

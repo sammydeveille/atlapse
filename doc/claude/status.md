@@ -30,6 +30,15 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 18 (11 Dec): search overview, timeline control and view
+
+- **Terminology:** the "timeline control" is the bar at the bottom, and the "Timeline view" is the expanded card.
+- **Timeline control:** a single line. With more than 12 results, close points are bracketed into regions with a count. Hovering a region shows its span, and clicking it opens the Timeline view.
+- **Timeline view:** a row layout switch (One row, By concept, By type), offering only the layouts that the results support.
+- **Search overview:** Enter no longer jumps into a view. Results are first sorted into the five types in a vertical gallery, with an Explore button per section. Explore or a tile opens the detailed state, and the breadcrumbs lead back to the overview.
+- **Assumption to confirm:** the voice note asked for a way to "swap between the one, the two and the three" in the Timeline view. This was read as the three row layouts. If it meant something else (for example the three views), revisit.
+- New artboard: "Search overview: “paris”".
+
 ### Round 17 (11 Dec): types and shapes
 
 - Every kind maps to five types: People, Events, Works and objects, Places, Ideas.
