@@ -38,7 +38,7 @@ Search, Library, Projects, and Settings at the bottom (a cog).
 - **Landing (home):** shown before the first search of a session, and whenever the Atlas logo is clicked (start over).
 - **Search top level:** once the user has searched, clicking **Search** (in the sidebar or the search bar's "Search ›") never goes back to the landing. It keeps the bar at the top, empty and full width, with the globe turning behind and no panel, view switch or timeline. This matches the top level of Library and Projects. Typing and Enter search from there.
 
-The landing screen: the globe turns slowly, the panel and timeline are hidden, and the search bar sits in the middle under "What are you curious about?". There are no points, starter topics or sources control.
+The landing screen: the globe turns slowly, the panel and timeline are hidden, and the search bar sits in the middle under "What are you curious about?" (no subtitle: the bar's placeholder already says what can be searched). There are no points, starter topics or sources control.
 
 ### Rules
 
