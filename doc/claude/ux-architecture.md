@@ -147,7 +147,7 @@ The calls to action are anchored at the bottom right of the panel, always in the
 
 ### Results
 
-- **Grouped by type**, with small headings (for example "People 2", "Works and objects 13", "Ideas 2"), in date order within each group.
+- **Grouped by type**, each group headed like a Gallery section: the type's glyph (dot, diamond, square, pin, ring), a serif title and a count (for example "■ Works and objects 13"). Results are in date order within each group.
 - **A type filter** sits on top: All, People, Events, Works, Places, Ideas, each with its count. It appears when there are two or more types.
 - **Each row:**
   - The type's shape (see §7), with the title.
@@ -208,8 +208,8 @@ Every kind of thing maps to one of **five types**:
 | Type | In lists | On map, graph, timeline |
 | --- | --- | --- |
 | People | Round avatar with initials (portrait later) | Circle |
-| Events | Date badge (year, BCE when needed) | Diamond |
-| Works and objects | Square thumbnail (cover or image later) | Square |
+| Events | Date badge: the year ("72k" for deep time, BCE under it when needed), with a top edge in the concept's colour | Diamond |
+| Works and objects | Framed square card with a strip in the concept's colour, the kind icon inside (cover or image later) | Square |
 | Places | Pin | Pin |
 | Ideas | Hollow dashed ring with a bulb | Hollow ring |
 
