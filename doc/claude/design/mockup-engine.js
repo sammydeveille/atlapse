@@ -299,9 +299,12 @@ __DEMOS__
     const sugHits = !s.typing || !sugWords.length ? [] : ALL.filter(({ n, k }) => { const fl = DEMOS[k].facets[n.c] || ''; const h = ' ' + (n.title + ' ' + n.place + ' ' + fl).toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, ' '); return sugWords.every(w => h.includes(' ' + w)); }).slice(0, 9);
     const groupsOrder = ['Person', 'Group', 'Movement', 'Concept', 'Idea', 'Model', 'Event', 'Painting', 'Print', 'Recording', 'Paper', 'Invention'];
     const sugKinds = Array.from(new Set(sugHits.map(h => h.n.kind))).sort((a, b) => (groupsOrder.indexOf(a) + 99) % 99 - (groupsOrder.indexOf(b) + 99) % 99);
-    const suggestions = sugKinds.map(kd => ({ icon: ik(kd), kind: kd === 'Person' ? 'People' : kd + (kd.endsWith('s') ? '' : 's'), items: sugHits.filter(h => h.n.kind === kd).map(({ n, k }) => ({ title: n.title,
-      sub: [n.year != null ? (n.kind === 'Person' ? 'born ' : '') + yl(n.year) : '', (n.place || '').split(',')[0], k !== s.demo ? DEMOS[k].title : ''].filter(Boolean).join(' · '),
-      pick: () => this.setState({ hasSearched: true, settings: false, view: 'search', demo: k, focus: n.id, q: '', qShown: n.title, typing: false, sel: [], concept: 'all', until: null, expand: null, trail: [n.id] }) })) }));
+    // Suggestions use the same five types and shapes as the results: grouped by type, each row led by its type's badge
+    const sugItem = ({ n, k }) => { const ty = typeOf(n), fk = Object.keys(DEMOS[k].facets), color = PAL[fk.indexOf(n.c) % PAL.length] || T.muted;
+      return { type: ty, color, initials: initials(n.title), yearBig: n.year != null ? (Math.abs(n.year) >= 10000 ? Math.round(Math.abs(n.year) / 1000) + 'k' : String(Math.abs(n.year))) : '', era: n.year != null && n.year < 0 ? 'BCE' : '', icon: ik(n.kind), title: n.title,
+        sub: [ty === 'event' ? '' : n.year != null ? (n.kind === 'Person' ? 'born ' : '') + yl(n.year) : '', (n.place || '').split(',')[0], k !== s.demo ? DEMOS[k].title : ''].filter(Boolean).join(' · '),
+        pick: () => this.setState({ hasSearched: true, settings: false, view: 'search', demo: k, focus: n.id, q: '', qShown: n.title, typing: false, sel: [], concept: 'all', until: null, expand: null, trail: [n.id] }) }; };
+    const suggestions = TYPES.map(([tk, label]) => ({ type: tk, kind: label, items: sugHits.filter(h => typeOf(h.n) === tk).map(sugItem) })).filter(g => g.items.length);
     const chipViews = parsed.chips.map(c => ({ icon: c.type === 'Kind' ? ik(c.label) : ICON[{ Place: 'place', Time: 'time', Topic: 'idea', Pattern: 'links' }[c.type]], type: c.type, label: c.label, remove: () => this.setState({ q: s.q.replace(new RegExp(c.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '').replace(/\s+/g, ' ').trim() }) }));
     const showing = pattern ? 'A pattern across ' + patternE.length + ' entries' : entityHit && !s.focus ? 'Opened ' + entityHit.title + ', with ' + (vis.length - 1) + ' connected entries'
       : exSet ? ({ follow: 'Followed from ', around: 'Around ', sametime: 'At the same time as ', similar: 'Similar to ' })[ex.mode] + exFrom.title + ' · ' + vis.length + ' entries'
@@ -343,8 +346,8 @@ __DEMOS__
     const resume = (k, st, term) => () => this.setState(Object.assign({ hasSearched: true, settings: false, view: 'search', demo: k, q: '', qShown: st.q ? '' : (term || ''), sel: [], focus: null, concept: 'all', until: null, expand: null, trail: [], typing: false }, st));
     // Recent searches live in the search bar's dropdown, not the sidebar: they appear as soon as the field is in use, and narrow as you type
     const recentHits = !s.typing ? [] : SESS.filter(([k, label]) => sugWords.every(w => (' ' + label.toLowerCase()).includes(' ' + w) || label.toLowerCase().includes(w))).slice(0, sugWords.length ? 3 : 5);
-    const suggestionsAll = (recentHits.length ? [{ icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', kind: 'Recent searches',
-      items: recentHits.map(([k, label, st, when]) => ({ title: label, sub: when, pick: resume(k, st, termOf(label)) })) }] : []).concat(suggestions);
+    const suggestionsAll = (recentHits.length ? [{ type: 'recent', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', kind: 'Recent searches',
+      items: recentHits.map(([k, label, st, when]) => ({ type: 'recent', color: T.muted, icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', title: label, sub: when, pick: resume(k, st, termOf(label)) })) }] : []).concat(suggestions);
     const recentsSide = SESS.map(([k, label, st, when]) => ({ label, when, dots: thumb(k), on: k === s.demo && view === 'search', pick: resume(k, st, termOf(label)) }));
     const continuity = { text: 'You left off at Katsushika Hokusai', sub: 'Van Gogh › Japonisme › Hokusai', pick: resume('vangogh', SESS[0][2]) };
     const fresh = { text: '3 new connections in Van Gogh and Japonisme since your last visit', pick: resume('vangogh', { focus: 'japon' }) };

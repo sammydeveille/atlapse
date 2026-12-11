@@ -37,6 +37,7 @@ Last updated: 11 December 2026.
 - One shape per type, the same in lists and on the map, graph and timeline: people round, events date badge or diamond, works square, places pin, ideas hollow ring. Colour stays the concept.
 - Follow-up: the landing dropped its subtitle, which repeated the search placeholder.
 - Follow-up: the result rows were too close to the old design for works, so they were made unmistakable. Works are framed cards with a colour strip, events have bigger date badges, and groups have Gallery-style headings with a type glyph.
+- Follow-up: the search dropdown now uses the same five types and shapes (it was still grouped by kind with uppercase headings).
 
 ### Round 16 (11 Dec): recent searches in the search dropdown
 

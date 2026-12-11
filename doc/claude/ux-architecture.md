@@ -78,7 +78,7 @@ Panel content is derived, never stored: `settings` → Settings. On home → non
 
 - **Spans the main area's width.** It runs from the left edge (or the sidebar button) to the right edge. When the view switch is shown, it stops 12 px before it. While the switch's cog is out (hover, focus or open menu), the box eases back by the cog's width so the two never overlap. It shrinks smoothly when the panel opens or the view switch appears. The Library and Projects box follows the same rule. On the home screen the bar is centred, up to 680 px.
 - Free text is read back as editable chips (Time, Kind, Place, Topic, Pattern) under "Understood as".
-- Suggestions drop down at exactly the bar's width, grouped by kind, across all collections.
+- Suggestions drop down at exactly the bar's width, across all collections, **grouped by the five types** (People, Events, Works and objects, Places, Ideas). Each group has a small heading with the type glyph, and each row starts with its type's badge (initials circle, date badge, framed card, pin, dashed ring), with title and a muted detail line. It is the same visual grammar as the results panel, smaller.
 - **Recent searches** come first in that dropdown, shown only once the field is in use: focusing the empty field lists the five most recent with when they were run, and typing narrows them to matches (up to three) above the other suggestions. Picking one reopens it with its term in the bar.
 - One filter button holds everything optional: kind, concept, show computed links, and sources (manual list in phase 1; automatic picks with the list as fallback later).
 
