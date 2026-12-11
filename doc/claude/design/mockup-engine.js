@@ -55,7 +55,8 @@ __DEMOS__
     const byYear = (a, b) => (a.year ?? 1e9) - (b.year ?? 1e9);
     const line = (list) => list.filter(geo).map(e => ({ lon: lonOf(e), lat: latOf(e) }));
     const go = (patch) => () => this.setState(patch);
-    const open = (id) => () => this.setState({ settings: false, crumbMenu: false, view: s.view === 'library' ? 'library' : 'search', atList: false, focus: id, typing: false, trail: (s.trail[s.trail.length - 1] === id ? s.trail : s.trail.concat(id)).slice(-6) });
+    // Opening an entry keeps the view you are in (gallery stays gallery, graph stays graph); the atlas only re-picks when nothing is open
+    const open = (id) => () => this.setState({ keepLayer: this.curLayer || null, settings: false, crumbMenu: false, view: s.view === 'library' ? 'library' : 'search', atList: false, focus: id, typing: false, trail: (s.trail[s.trail.length - 1] === id ? s.trail : s.trail.concat(id)).slice(-6) });
     const toggle = (id) => () => this.setState({ sel: s.sel.includes(id) ? s.sel.filter(x => x !== id) : s.sel.concat(id), focus: null });
     const until = s.until ?? D.range[1];
 
@@ -163,13 +164,15 @@ __DEMOS__
     if (D.series) lead = 'time';
     if (galleryLeads) lead = 'works';
     const autoLayer = lead === 'works' ? 'gallery' : lead === 'links' ? 'graph' : lead === 'place' ? 'globe' : 'timeline';
-    const layer = s.layer === 'auto' ? autoLayer : s.layer;
+    const kept = s.layer === 'auto' && panel === 'entry' && s.keepLayer && s.keepLayer !== autoLayer ? s.keepLayer : null;
+    const layer = s.layer === 'auto' ? (kept || autoLayer) : s.layer;
+    this.curLayer = layer;
     const rowsMode = !!D.rows || lead === 'time';
     const chartMode = !!D.series;
     const timeLeads = lead === 'time' && !chartMode;
     const sd = scope.filter(dated).map(e => e.year), yrs = sd.length > 1 ? Math.max(...sd) - Math.min(...sd) : 0;
     const why = chartMode ? 'Timeline leads · measured values over time' : lead === 'works' ? 'Gallery leads · ' + works.length + ' of ' + shown.length + ' entries are works to look at or listen to' : lead === 'links' ? 'Graph leads · ' + (geoShare < 0.5 ? 'most of this has no place' : 'densely linked') : lead === 'time' ? 'Timeline leads · ' + (effP < 2.5 ? 'mostly one place, ' : '') + fmt(yrs) + ' years' : 'Globe leads · spread over ' + placeClusters.length + (placeClusters.length === 1 ? ' place' : ' places');
-    const whyLine = panel === 'entry' && view === 'search' ? (lead === 'place' ? 'Globe · centred on ' + short(f) : 'Graph · ' + f.title + ' has no single place') : why;
+    const whyLine = kept ? ({ gallery: 'Gallery', graph: 'Graph', globe: 'Globe', timeline: 'Timeline' })[kept] + ' · kept while you read ' + f.title : panel === 'entry' && view === 'search' ? (lead === 'place' ? 'Globe · centred on ' + short(f) : 'Graph · ' + f.title + ' has no single place') : why;
     const bars3 = [['Place', score.place], ['Time', score.time], ['Links', score.links]].concat(galleryAvail ? [['Works', score.works]] : []).map(([label, v]) => ({ label, icon: ICON[label === 'Works' ? 'visual' : label.toLowerCase()], iconColor: label.toLowerCase() === lead ? '#D97757' : T.muted, lead: label.toLowerCase() === lead, style: `width:${Math.round(4 + Math.min(1, v) * 22)}px;height:4px;border-radius:2px;background:${label.toLowerCase() === lead ? '#D97757' : T.line2}` }));
     // Gallery: works grouped by concept, in date order; tile shape from the work's size where known, otherwise by kind
     const aspectOf = (e) => { const sz = ((e.o.facts || []).find(f => /size|dimensions/i.test(f[0])) || [])[1], m = sz && /([\d.]+)\s*[×x]\s*([\d.]+)/.exec(sz);
@@ -339,7 +342,7 @@ __DEMOS__
     function p_items(p) { return p.searches.map(([k, label, st]) => ({ title: label, vis: 'search', meta: 'Search · ' + DEMOS[k].title, colors: [PAL[0]], pick: resume(k, Object.assign({}, st, { origin: { id: p.id, title: p.title } }), termOf(label)) }))
       .concat(p.factbooks.map(([k, id]) => { const fb = DEMOS[k].factbook; return { title: fb.title, vis: fb.vis, meta: 'Factbook · ' + fb.ids.length + ' entries', colors: [PAL[1]], pick: go({ settings: false, view: 'library', demo: k, coll: id, sel: [], focus: null, q: '', concept: 'all', until: null, expand: null, trail: [] }) }; })); }
 
-    const CLR = { settings: false, crumbMenu: false, qShown: '', lensMenu: false, proj: null, origin: null, atList: false, q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, srcOpen: false, filters: false, layer: 'auto', kinds: [], coll: null };
+    const CLR = { keepLayer: null, settings: false, crumbMenu: false, qShown: '', lensMenu: false, proj: null, origin: null, atList: false, q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, srcOpen: false, filters: false, layer: 'auto', kinds: [], coll: null };
     const restore = {};
     const goHome = go({ ...CLR, ...restore, view: 'home' });
     // Breadcrumbs: where this panel sits in the tree, and the way back up
@@ -394,9 +397,9 @@ __DEMOS__
       kicker: panel === 'compare' ? (view === 'library' ? 'Factbook' : 'Comparing') : panel === 'entry' ? 'Reading' : 'In view',
       caption: panel === 'compare' ? group.length + ' entries' + (group.filter(dated).length > 1 ? ', ' + yl(group.filter(dated)[0].year) + ' to ' + yl(group.filter(dated).slice(-1)[0].year) : '') : panel === 'entry' ? f.title + (dated(f) ? ' · ' + dateLabel(f) : '') : overview.title + ', ' + overview.span,
       pins, threads, center, ticks, isGlobe: (layer === 'globe' || idle || (tlOpen && score.links <= score.place)) && layer !== 'gallery', isGraph: !idle && layer !== 'gallery' && (layer === 'graph' || (tlOpen && score.links > score.place)), gNodes, gEdges, why: whyLine,
-      isGallery: !idle && layer === 'gallery', galleryGroups, galleryNote, galleryAvail: galleryAvail && !idle, layerGallery: pill(layer === 'gallery'), setGallery: go({ layer: autoLayer === 'gallery' ? 'auto' : 'gallery' }), galleryStyle: `position:absolute;z-index:2;left:24px;right:24px;top:${colTop}px;bottom:${tlHeight + 36}px`, icGallery: ICON.visual,
-      layerGlobe: pill(layer === 'globe'), layerGraph: pill(layer === 'graph'), layerTimeline: pill(layer === 'timeline'), setGlobe: go({ layer: autoLayer === 'globe' ? 'auto' : 'globe' }), setGraph: go({ layer: autoLayer === 'graph' ? 'auto' : 'graph' }), setTimeline: go({ layer: autoLayer === 'timeline' ? 'auto' : 'timeline' }),
-      resetLayer: go({ layer: 'auto' }), layerManual: s.layer !== 'auto',
+      isGallery: !idle && layer === 'gallery', galleryGroups, galleryNote, galleryAvail: galleryAvail && !idle, layerGallery: pill(layer === 'gallery'), setGallery: go({ keepLayer: null, layer: autoLayer === 'gallery' ? 'auto' : 'gallery' }), galleryStyle: `position:absolute;z-index:2;left:24px;right:24px;top:${colTop}px;bottom:${tlHeight + 36}px`, icGallery: ICON.visual,
+      layerGlobe: pill(layer === 'globe'), layerGraph: pill(layer === 'graph'), layerTimeline: pill(layer === 'timeline'), setGlobe: go({ keepLayer: null, layer: autoLayer === 'globe' ? 'auto' : 'globe' }), setGraph: go({ keepLayer: null, layer: autoLayer === 'graph' ? 'auto' : 'graph' }), setTimeline: go({ keepLayer: null, layer: autoLayer === 'timeline' ? 'auto' : 'timeline' }),
+      resetLayer: go({ keepLayer: null, layer: 'auto' }), layerManual: s.layer !== 'auto',
       hasRoles: !!D.roles && layer === 'globe', roleMade: pill(role === 'made'), roleHeld: pill(role === 'held'), setMade: go({ role: 'made' }), setHeld: go({ role: 'held' }),
       results, concepts, tray, collections,
       onClear: go({ sel: [], focus: null }),
