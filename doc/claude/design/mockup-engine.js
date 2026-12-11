@@ -30,6 +30,9 @@
       Painting: 'visual', Print: 'visual', Photograph: 'visual', Recording: 'audio', Album: 'audio', Film: 'visual', Document: 'text', Paper: 'text', Note: 'text', Conjecture: 'text', Work: 'text',
       Idea: 'idea', Concept: 'idea', Movement: 'idea', Model: 'model', Station: 'place', 'Ice core': 'measure', Invention: 'object', Technique: 'object', Camera: 'object' };
     const ik = (kind) => ICON[KIND_ICON[kind] || 'event'];
+    // Five types everyone understands; every kind maps to one. Shape carries the type everywhere, colour carries the concept.
+    const TYPES = [['person', 'People', 'Person'], ['event', 'Events', 'Event'], ['work', 'Works and objects', 'Work'], ['place', 'Places', 'Place'], ['idea', 'Ideas', 'Idea']];
+    const typeOf = (e) => e.idea ? 'idea' : ({ person: 'person', group: 'person', event: 'event', place: 'place', idea: 'idea', model: 'idea' })[KIND_ICON[e.kind]] || 'work';
     const kindWord = { event: 'events', person: 'people', group: 'groups', visual: 'images', audio: 'recordings', text: 'texts', idea: 'ideas', model: 'models', place: 'places', measure: 'measurements', object: 'objects and techniques' };
     const PAL = dark ? ['#6A9BCC', '#D97757', '#BCD1CA', '#C46686', '#9FB27F'] : ['#2E6FA8', '#B5532E', '#2E7D74', '#A64D87', '#5E7A3E'];
 __DEMOS__
@@ -124,7 +127,7 @@ __DEMOS__
       ring: view === 'search' && s.sel.includes(e.id),
       dim: (panel === 'compare' && !group.includes(e)) || (panel === 'entry' && e.id !== f.id && !f.links.some(l => l.id === e.id) && e.c !== f.c),
       label: (panel === 'compare' && group.includes(e)) || (view === 'search' && s.sel.includes(e.id) && panel !== 'entry') });
-    const tipOf = (e) => ({ name: e.title, sub: [e.kind, short(e), dated(e) ? dateLabel(e) : ''].filter(Boolean).join(' · '), icon: ik(e.kind) });
+    const tipOf = (e) => ({ type: typeOf(e), name: e.title, sub: [e.kind, short(e), dated(e) ? dateLabel(e) : ''].filter(Boolean).join(' · '), icon: ik(e.kind) });
     const pins = idle ? [] : shown.filter(geo).map(e => ({ ...tipOf(e), title: e.title, place: short(e), lon: lonOf(e), lat: latOf(e), color: col(e), ...look(e), pick: open(e.id) }));
     let threads;
     if (panel === 'compare') threads = [{ color: '#D97757', coords: line(group), w: 2.5, dash: '0', op: 1 }];
@@ -191,7 +194,7 @@ __DEMOS__
     const Q = D.quantity;
     const q01 = (v) => v == null || !Q ? null : Math.max(0.04, Math.min(1, (v - Q.min) / (Q.max - Q.min)));
     const rowKeys = fkeys.filter(k => shown.some(e => e.c === k && dated(e)));
-    const ticks = shown.filter(dated).map(e => ({ title: e.title + ', ' + dateLabel(e) + (e.o.q != null && Q ? ' · ' + e.o.q + ' ' + Q.unit : ''), name: e.title, sub: [e.kind, short(e), dateLabel(e)].filter(Boolean).join(' · '), icon: ik(e.kind), year: e.year, color: col(e), ...look(e),
+    const ticks = shown.filter(dated).map(e => ({ title: e.title + ', ' + dateLabel(e) + (e.o.q != null && Q ? ' · ' + e.o.q + ' ' + Q.unit : ''), type: typeOf(e), name: e.title, sub: [e.kind, short(e), dateLabel(e)].filter(Boolean).join(' · '), icon: ik(e.kind), year: e.year, color: col(e), ...look(e),
       on: look(e).on || (panel === 'compare' && group.includes(e)), row: Math.max(0, rowKeys.indexOf(e.c)), q: q01(e.o.q), qLabel: e.o.q != null && Q ? e.o.q + (Q.unit === '%' ? '%' : ' ' + Q.unit) : '', pick: open(e.id) }));
     const series = (D.series || []).map(sr => ({ color: C[sr.facet] ? C[sr.facet][1] : T.ink, pts: sr.pts.map(([year, v]) => ({ year, v: q01(v) })) }));
     // One timeline: docked at the bottom as a bar, grown upward to the height its rows need when it is the view
@@ -199,7 +202,9 @@ __DEMOS__
     const tlHeight = !tlOpen ? 64 : chartMode ? 290 : 90 + 56 * Math.max(1, rowKeys.length);
 
     // Lists and panel content
-    const results = vis.slice().sort(byYear).map(e => ({ icon: ik(e.kind), title: e.title, place: e.idea ? e.links.length + ' links' : [short(e), dateLabel(e)].filter(Boolean).join(' · '), yearLabel: '', color: col(e), on: panel === 'entry' && e.id === focusId, inTray: s.sel.includes(e.id), pick: open(e.id), toggle: toggle(e.id), dim: false }));
+    const initials = (t) => t.replace(/[^A-Za-zÀ-ÿ ]/g, ' ').split(/\s+/).filter(w => w && w[0] === w[0].toUpperCase()).map(w => w[0]).slice(0, 2).join('') || t.slice(0, 2);
+    const subOf = (e, ty) => ty === 'person' ? [dateLabel(e), short(e)] : ty === 'event' ? [short(e)] : ty === 'idea' ? [((e.text || '').split(/\. /)[0] || e.links.length + ' links')] : [e.kind, short(e), dateLabel(e)];
+    const results = vis.slice().sort(byYear).map(e => ({ concept: (C[e.c] || [])[0] || '', type: typeOf(e), initials: initials(e.title), yearBig: dated(e) ? String(Math.abs(e.year)) : '', era: dated(e) && e.year < 0 ? 'BCE' : '', sub: subOf(e, typeOf(e)).filter(Boolean).join(' · '), icon: ik(e.kind), title: e.title, place: e.idea ? e.links.length + ' links' : [short(e), dateLabel(e)].filter(Boolean).join(' · '), yearLabel: '', color: col(e), on: panel === 'entry' && e.id === focusId, inTray: s.sel.includes(e.id), pick: open(e.id), toggle: toggle(e.id), dim: false }));
     const concepts = [['all', 'All', T.ink]].concat(fkeys.map(k => [k, C[k][0], C[k][1]])).map(([k, label, color]) => ({ label, color, on: s.concept === k, pick: go({ concept: k }) }));
     const tray = selE.map(e => ({ title: e.title, color: col(e), remove: toggle(e.id) }));
     const vd = vis.filter(dated);
@@ -248,7 +253,7 @@ __DEMOS__
     // Graph lens data
     const gIds = new Set(shown.map(e => e.id)); if (panel === 'entry') { gIds.add(f.id); f.links.forEach(l => gIds.add(l.id)); }
     shown.filter(e => e.idea).forEach(e => e.links.forEach(l => gIds.add(l.id)));
-    const gNodes = Array.from(gIds).map(byId).map(e => ({ ...(e.idea ? { name: e.title, sub: 'Concept', icon: ik('idea') } : tipOf(e)), id: e.id, title: e.title, year: e.idea ? null : e.year, color: col(e), idea: !!e.idea, ...look(e),
+    const gNodes = Array.from(gIds).map(byId).map(e => ({ ...(e.idea ? { type: 'idea', name: e.title, sub: 'Concept', icon: ICON.idea } : tipOf(e)), id: e.id, title: e.title, year: e.idea ? null : e.year, color: col(e), idea: !!e.idea, ...look(e),
       dim: look(e).dim || (!shown.includes(e) && !(panel === 'entry' && f.links.some(l => l.id === e.id))), on: panel === 'entry' && e.id === f.id, pick: open(e.id) }));
     const gEdges = []; const seen = new Set();
     E.forEach(e => e.links.filter(l => l.dir === 'out').forEach(l => { const k = [e.id, l.id].sort().join('~'); if (seen.has(k) || !gIds.has(e.id) || !gIds.has(l.id)) return; seen.add(k);
@@ -286,6 +291,10 @@ __DEMOS__
     const hideCard = false;
     // ---- Search card: empty state, suggestions, chips, showing line, trail, filters
     const ALL = []; Object.keys(DEMOS).forEach(k => { const b = k === s.demo ? { E } : build(DEMOS[k]); b.E.forEach(n => ALL.push({ n, k })); });
+    // Results grouped by type, in date order within each; a row of type chips filters them
+    const rtype = s.rtype || 'all', typeCount = (k) => results.filter(r => r.type === k).length;
+    const resultGroups = TYPES.filter(([k]) => typeCount(k) && (rtype === 'all' || rtype === k)).map(([k, label]) => ({ label, count: String(typeCount(k)), rows: results.filter(r => r.type === k) }));
+    const typeRow = [['all', 'All', results.length]].concat(TYPES.filter(([k]) => typeCount(k)).map(([k, label]) => [k, label.split(' ')[0], typeCount(k)])).map(([k, label, n]) => ({ label, count: String(n), on: rtype === k, pick: go({ rtype: k }) }));
     const sugWords = s.q.toLowerCase().split(' ').filter(Boolean);
     const sugHits = !s.typing || !sugWords.length ? [] : ALL.filter(({ n, k }) => { const fl = DEMOS[k].facets[n.c] || ''; const h = ' ' + (n.title + ' ' + n.place + ' ' + fl).toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, ' '); return sugWords.every(w => h.includes(' ' + w)); }).slice(0, 9);
     const groupsOrder = ['Person', 'Group', 'Movement', 'Concept', 'Idea', 'Model', 'Event', 'Painting', 'Print', 'Recording', 'Paper', 'Invention'];
@@ -377,7 +386,7 @@ __DEMOS__
     function p_items(p) { return p.searches.map(([k, label, st]) => ({ title: label, vis: 'search', meta: 'Search · ' + DEMOS[k].title, colors: [PAL[0]], pick: resume(k, Object.assign({}, st, { origin: { id: p.id, title: p.title } }), termOf(label)) }))
       .concat(p.factbooks.map(([k, id]) => { const fb = DEMOS[k].factbook; return { title: fb.title, vis: fb.vis, meta: 'Factbook · ' + fb.ids.length + ' entries', colors: [PAL[1]], pick: go({ settings: false, view: 'library', demo: k, coll: id, sel: [], focus: null, q: '', concept: 'all', until: null, expand: null, trail: [] }) }; })); }
 
-    const CLR = { topVis: 'all', topQ: '', keepLayer: null, settings: false, crumbMenu: false, qShown: '', lensMenu: false, proj: null, origin: null, atList: false, q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, srcOpen: false, filters: false, layer: 'auto', kinds: [], coll: null };
+    const CLR = { rtype: 'all', topVis: 'all', topQ: '', keepLayer: null, settings: false, crumbMenu: false, qShown: '', lensMenu: false, proj: null, origin: null, atList: false, q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, srcOpen: false, filters: false, layer: 'auto', kinds: [], coll: null };
     const restore = {};
     const goHome = go({ ...CLR, ...restore, view: 'home' });
     // Breadcrumbs: where this panel sits in the tree, and the way back up
@@ -406,7 +415,7 @@ __DEMOS__
       viewName: view, routingName: routing === 'auto' ? 'Automatic' : 'Manual', onRouting: (v) => this.setState({ routing: v === 'Automatic' ? 'auto' : 'manual', srcSel: null }),
       sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: true, sidebarHidden: !s.sidebar, sbWrapStyle: `position:relative;min-width:0;height:100%;overflow:hidden;visibility:${s.sidebar?'visible':'hidden'}`, settingsOn: !!s.settings, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, ...restore, view: 'projects' }), libraryItems: collections, projectItems: projects,
       navProjects: { current: view === 'projects' ? 'page' : 'false' }, newSearch: resume(s.demo, {}),
-      suggestions: suggestionsAll, hasSuggestions: suggestionsAll.length > 0 && s.typing, chips: chipViews, showing, isEmpty, starters, recents, trail, filtersOpen: s.filters, toggleFilters: go({ filters: !s.filters }), kindOpts,
+      resultGroups, typeRow: typeRow.length > 2 ? typeRow : [], suggestions: suggestionsAll, hasSuggestions: suggestionsAll.length > 0 && s.typing, chips: chipViews, showing, isEmpty, starters, recents, trail, filtersOpen: s.filters, toggleFilters: go({ filters: !s.filters }), kindOpts,
       hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') this.setState({ typing: false, hasSearched: true, view: view === 'home' || view === 'start' ? 'search' : view }); else if (ev.key === 'Escape') this.setState({ typing: false }); },
       expands, clearExpand: go({ expand: null }), hasExpand: !!ex,
       themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: !!s.settings, showBar: view === 'search' || view === 'home' || view === 'start', barCrumb: view === 'search' ? (s.hasSearched || view === 'search' ? go({ ...CLR, view: 'start', hasSearched: true }) : goHome) : null, barCompact: !isHome,

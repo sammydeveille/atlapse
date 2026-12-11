@@ -147,7 +147,14 @@ The calls to action are anchored at the bottom right of the panel, always in the
 
 ### Results
 
-A summary row of kinds with counts, then the list (kind icon, title, place and date, + to compare), the comparison tray and "searched" sources.
+- **Grouped by type**, with small headings (for example "People 2", "Works and objects 13", "Ideas 2"), in date order within each group.
+- **A type filter** sits on top: All, People, Events, Works, Places, Ideas, each with its count. It appears when there are two or more types.
+- **Each row:**
+  - The type's shape (see §7), with the title.
+  - One muted line written for that type: people get their dates and place; events their place (the year is in the badge); works and places their kind, place and date; ideas a one-line definition.
+  - The concept as a small coloured dot at the right.
+  - "+ to compare" appears on hover, or stays visible once picked.
+- The comparison tray and "searched" sources stay as before.
 
 ### Entry (the search result view)
 
@@ -185,6 +192,27 @@ One-line rows (icon, title, value), in three groups:
 - **Account.**
 
 ## 7. Visual language
+
+### Types and shapes
+
+Every kind of thing maps to one of **five types**:
+
+- **People:** people and groups.
+- **Events:** events, plebiscites, eruptions, milestones.
+- **Works and objects:** paintings, prints, photographs, albums, recordings, documents, inventions, samples.
+- **Places**
+- **Ideas:** concepts, movements, models.
+
+**Shape carries the type, colour carries the concept**, everywhere the same:
+
+| Type | In lists | On map, graph, timeline |
+| --- | --- | --- |
+| People | Round avatar with initials (portrait later) | Circle |
+| Events | Date badge (year, BCE when needed) | Diamond |
+| Works and objects | Square thumbnail (cover or image later) | Square |
+| Places | Pin | Pin |
+| Ideas | Hollow dashed ring with a bulb | Hollow ring |
+
 
 - **Colour:** the Anthropic / Claude palette.
   - Light: Ivory `#FAF9F5` panels, white `#FFFFFF` cards, warm grey `#F0EEE6` behind the lens, Slate `#141413` text.

@@ -30,6 +30,12 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 17 (11 Dec): types and shapes
+
+- Every kind maps to five types: People, Events, Works and objects, Places, Ideas.
+- Search results are grouped by type, with a type filter, type-specific second lines, the concept as a small dot, and "+" on hover.
+- One shape per type, the same in lists and on the map, graph and timeline: people round, events date badge or diamond, works square, places pin, ideas hollow ring. Colour stays the concept.
+
 ### Round 16 (11 Dec): recent searches in the search dropdown
 
 - Recent searches left the sidebar. They now appear in the search bar's dropdown, only while the field is in use.
