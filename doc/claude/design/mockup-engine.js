@@ -123,7 +123,8 @@ __DEMOS__
       ring: view === 'search' && s.sel.includes(e.id),
       dim: (panel === 'compare' && !group.includes(e)) || (panel === 'entry' && e.id !== f.id && !f.links.some(l => l.id === e.id) && e.c !== f.c),
       label: (panel === 'compare' && group.includes(e)) || (view === 'search' && s.sel.includes(e.id) && panel !== 'entry') });
-    const pins = idle ? [] : shown.filter(geo).map(e => ({ title: e.title, place: short(e), lon: lonOf(e), lat: latOf(e), color: col(e), ...look(e), pick: open(e.id) }));
+    const tipOf = (e) => ({ name: e.title, sub: [e.kind, short(e), dated(e) ? dateLabel(e) : ''].filter(Boolean).join(' · '), icon: ik(e.kind) });
+    const pins = idle ? [] : shown.filter(geo).map(e => ({ ...tipOf(e), title: e.title, place: short(e), lon: lonOf(e), lat: latOf(e), color: col(e), ...look(e), pick: open(e.id) }));
     let threads;
     if (panel === 'compare') threads = [{ color: '#D97757', coords: line(group), w: 2.5, dash: '0', op: 1 }];
     else if (panel === 'entry') threads = [{ color: col(f), coords: line(vis.filter(e => e.c === f.c && dated(e) && e.kind !== 'Person').sort(byYear)) }];
@@ -208,7 +209,7 @@ __DEMOS__
       const qs = group.filter(e => e.o.q != null);
       compare = { kicker: view === 'library' ? 'Factbook' : 'Comparing ' + group.length, title: view === 'library' ? coll.title : group.length + ' entries', subtitle: cs.join(' · '),
         stats: [{ k: 'Time span', v: gd.length > 1 ? fmt(last.year - first.year) + ' yrs' : '–' }, { k: 'Widest apart', v: gg.length > 1 ? fmt(maxKm) + ' km' : '–' }, Q && qs.length > 1 ? { k: Q.label, v: Math.min(...qs.map(e => e.o.q)) + ' to ' + Math.max(...qs.map(e => e.o.q)) + (Q.unit === '%' ? '%' : ' ' + Q.unit) } : { k: 'Direct links', v: String(group.reduce((n, a) => n + group.filter(b => b !== a && linkBetween(a, b) && linkBetween(a, b).dir === 'out').length, 0)) }],
-        items: group.map((e, i) => ({ icon: ik(e.kind), title: e.title, place: [short(e), e.kind === 'Person' ? dateLabel(e) : ''].filter(Boolean).join(' · '), date: dated(e) ? yl(e.year) : '–', interval: i && dated(e) && dated(group[i - 1]) ? (e.year - group[i - 1].year ? '+' + fmt(e.year - group[i - 1].year) + (Math.abs(e.year - group[i - 1].year) === 1 ? ' yr' : ' yrs') : 'same year') : '', gapTip: i ? gapOf(group[i - 1], e) : '', yearLabel: e.o.q != null && Q ? e.o.q + (Q.unit === '%' ? '%' : ' ' + Q.unit) : '', color: col(e), pick: open(e.id), gap: i ? gapOf(group[i - 1], e) : '' })),
+        items: group.map((e, i) => ({ icon: ik(e.kind), title: e.title, place: [short(e), e.kind === 'Person' ? dateLabel(e) : ''].filter(Boolean).join(' · '), date: dated(e) ? yl(e.year) : '–', node: `justify-self:center;width:10px;height:10px;border-radius:999px;background:${col(e)};box-shadow:0 0 0 3px ${T.paper}`, interval: i && dated(e) && dated(group[i - 1]) ? (e.year - group[i - 1].year ? '+' + fmt(e.year - group[i - 1].year) + (Math.abs(e.year - group[i - 1].year) === 1 ? ' yr' : ' yrs') : 'same year') : '', gapTip: i ? gapOf(group[i - 1], e) : '', yearLabel: e.o.q != null && Q ? e.o.q + (Q.unit === '%' ? '%' : ' ' + Q.unit) : '', color: col(e), pick: open(e.id), gap: i ? gapOf(group[i - 1], e) : '' })),
         reading: gd.length >= 2 ? 'From ' + first.title + (geo(first) ? ' in ' + short(first) : '') + ' to ' + last.title + (geo(last) ? ' in ' + short(last) : '') + ': ' + fmt(last.year - first.year) + ' years' + (geo(first) && geo(last) ? ' and ' + fmt(km(first, last)) + ' km apart.' : '.') + ' Links shown as computed are made by the system. Sourced and attributed links say who says so.' : 'These are linked as ideas more than as places or dates. The graph shows how.' };
       if (view === 'library') compare = { ...compare, desc: coll.desc,
         vis: [['private', 'Private'], ['team', 'Team'], ['public', 'Public']].map(([k, label]) => ({ label, on: coll.vis === k, pick: go({ vis: { ...s.vis, [coll.id]: k } }) })) };
@@ -221,7 +222,7 @@ __DEMOS__
     // Graph lens data
     const gIds = new Set(shown.map(e => e.id)); if (panel === 'entry') { gIds.add(f.id); f.links.forEach(l => gIds.add(l.id)); }
     shown.filter(e => e.idea).forEach(e => e.links.forEach(l => gIds.add(l.id)));
-    const gNodes = Array.from(gIds).map(byId).map(e => ({ id: e.id, title: e.title, color: col(e), idea: !!e.idea, ...look(e),
+    const gNodes = Array.from(gIds).map(byId).map(e => ({ ...(e.idea ? { name: e.title, sub: 'Concept', icon: ik('idea') } : tipOf(e)), id: e.id, title: e.title, color: col(e), idea: !!e.idea, ...look(e),
       dim: look(e).dim || (!shown.includes(e) && !(panel === 'entry' && f.links.some(l => l.id === e.id))), on: panel === 'entry' && e.id === f.id, pick: open(e.id) }));
     const gEdges = []; const seen = new Set();
     E.forEach(e => e.links.filter(l => l.dir === 'out').forEach(l => { const k = [e.id, l.id].sort().join('~'); if (seen.has(k) || !gIds.has(e.id) || !gIds.has(l.id)) return; seen.add(k);
@@ -236,7 +237,8 @@ __DEMOS__
 
         // Panel width: narrow by default; once the reader changes it, it stays for the session (navigation never resets it)
     const width = s.width || 'narrow';
-    const sbW = s.sidebar ? 232 : 64;
+    // Collapsing hides the sidebar completely; a button at the top left of the main area brings it back
+    const sbW = s.sidebar ? 232 : 0;
     const isHome = view === 'home';
     const cols = sbW + 'px minmax(0, 1fr) ' + (!panelOpen ? '0px' : width === 'present' ? 'minmax(0, 1.8fr)' : width === 'wide' ? 'minmax(0, 1fr)' : '400px');
     // Main area layout: search bar on top, results column under it (open in overview), lens behind, timeline at the bottom
@@ -340,9 +342,9 @@ __DEMOS__
     return { panelIsSettings: panel === 'settings', closePanel: s.settings ? go({ settings: false }) : view === 'library' ? go({ coll: null, focus: null, sel: [], trail: [], expand: null }) : view === 'projects' ? go({ proj: null }) : goHome,
       crumbs: crumbViews, hasCrumbs: crumbs.length > 0, hasCrumbMenu: deep, crumbMenu, crumbMenuOpen: deep && !!s.crumbMenu, toggleCrumbMenu: go({ crumbMenu: !s.crumbMenu }), crumbMenuTitle: deep ? 'Up to ' + crumbs[crumbs.length - 2].label : '', crumbBack: crumbBack || (() => {}), hasCrumbBack: !!crumbBack, panelIsResults: panel === 'results', panelIsProject: panel === 'project', panelIsDetail: panel === 'entry' || panel === 'compare',
       isHome, goHome, homeStarters: starters, notHome: !idle, showColumn: false, idleHint: view === 'library' && !s.coll ? 'Choose a factbook in the library' : view === 'projects' && !s.proj ? 'Choose a project' : '', hasIdleHint: (view === 'library' && !s.coll) || (view === 'projects' && !s.proj), isProjectOpen: view === 'projects' && !!proj, projectTitle: proj ? proj.title : '', projectContents, lensMenuOpen: !!s.lensMenu, toggleLensMenu: go({ lensMenu: !s.lensMenu }),
-      barWrapStyle: isHome ? 'position:absolute;z-index:30;top:46%;left:50%;width:min(680px, calc(100% - 96px));transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:18px;align-items:stretch;transition:top .4s ease' : 'position:absolute;z-index:30;top:20px;left:24px;width:' + barW + ';transform:none;transition:top .4s ease',
+      barWrapStyle: isHome ? 'position:absolute;z-index:30;top:46%;left:50%;width:min(680px, calc(100% - 96px));transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:18px;align-items:stretch;transition:top .4s ease' : 'position:absolute;z-index:30;top:20px;left:' + (s.sidebar ? 24 : 76) + 'px;width:' + barW + ';transform:none;transition:top .4s ease,left .25s ease',
       viewName: view, routingName: routing === 'auto' ? 'Automatic' : 'Manual', onRouting: (v) => this.setState({ routing: v === 'Automatic' ? 'auto' : 'manual', srcSel: null }),
-      sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: s.sidebar, settingsOn: !!s.settings, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, ...restore, view: 'projects' }), libraryItems: collections, projectItems: projects,
+      sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: true, sidebarHidden: !s.sidebar, sbWrapStyle: `position:relative;min-width:0;height:100%;overflow:hidden;visibility:${s.sidebar?'visible':'hidden'}`, settingsOn: !!s.settings, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, ...restore, view: 'projects' }), libraryItems: collections, projectItems: projects,
       navProjects: { current: view === 'projects' ? 'page' : 'false' }, newSearch: resume(s.demo, {}),
       suggestions, hasSuggestions: suggestions.length > 0 && s.typing, chips: chipViews, showing, isEmpty, starters, recents, trail, filtersOpen: s.filters, toggleFilters: go({ filters: !s.filters }), kindOpts,
       hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') this.setState({ typing: false, view: view === 'home' ? 'search' : view }); else if (ev.key === 'Escape') this.setState({ typing: false }); },
@@ -375,7 +377,7 @@ __DEMOS__
       saved, onSave: null, saveText: null,
       hasFooter: (view === 'search' && ['results', 'entry', 'compare'].includes(panel)) || (view === 'library' && panel === 'compare'), footSave: view === 'search' && ['results', 'entry', 'compare'].includes(panel), footFactbook: view === 'library' && panel === 'compare',
       footSaveDo: onSave || (() => {}), footSaveLabel: panel === 'entry' ? (saved ? 'Saved' : 'Save') : panel === 'results' ? 'Save as factbook' : 'Save comparison as factbook',
-      footSaveStyle: `flex:1;height:44px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;border:${saved?'1px solid #D97757':'none'};background:${saved?'transparent':'#D97757'};color:${saved?T.accentText:'#141413'}`,
+      footSaveStyle: `flex:0 0 auto;height:38px;padding:0 16px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;border:${saved?'1px solid #D97757':'none'};background:${saved?'transparent':'#D97757'};color:${saved?T.accentText:'#141413'}`,
       focusInTray: s.sel.includes(f.id), onToggleFocus: () => this.setState({ sel: s.sel.includes(f.id) ? s.sel.filter(x => x !== f.id) : s.sel.concat(f.id), focus: s.sel.length >= 1 && !s.sel.includes(f.id) ? null : s.focus }) };
   }
 }

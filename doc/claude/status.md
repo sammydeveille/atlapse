@@ -1,6 +1,6 @@
 # AtLapse: status and next steps
 
-Last updated: 10 December 2026.
+Last updated: 11 December 2026.
 
 ## Where we are
 
@@ -29,6 +29,14 @@ Last updated: 10 December 2026.
    - Port components in the order of the WS1 table.
 
 ## Feedback log
+
+### Round 8 (11 Dec): previews and polish
+
+- Collapsing the sidebar hides it completely. A button at the top left of the main area reopens it, and the search bar moves right to make room.
+- Hover tiles now work on map pins and graph nodes as well as the timeline, so you can preview a point without changing the panel.
+- The panel footer buttons are sized to their content (icon and title) and anchored at the bottom right.
+- Panel header: the width switch is flush with the right edge, and the × takes no room until the header is hovered.
+- Factbook: a vertical line joins the dates, with a coloured dot on each entry.
 
 ### Round 7 (10 Dec): timeline, panel header, entry, factbook, settings
 

@@ -9,6 +9,7 @@ Snapshot of the agreed interface, 10 December 2026. This is the source of truth 
 - **The user never picks a mode.** The panel follows the selection: nothing picked shows the results, one entry shows that entry, two or more show a comparison, and a pattern query shows the pattern.
 - **No causality asserted.** Links made by the system (near in time, near in place, similar) are labelled as computed. Influence appears only as a claim that cites a source (sourced) or names who makes it (attributed).
 - **Content first, metadata on request.** Readers see the subject and the text first. Technical detail sits behind progressive disclosure.
+- **Preview without committing.** Hovering any point (map, graph or timeline) shows a small tile; only a click changes the panel.
 - **Quiet chrome.** Secondary controls (view settings cog, panel width, close) stay hidden until the pointer is over their area.
 - **Curiosity, not gamification.** No points or badges.
 
@@ -18,7 +19,7 @@ Desktop only, no page scroll, minimum width 1200 px. Three columns:
 
 | Column | Width | Shape |
 | --- | --- | --- |
-| Sidebar | 232 px open, 64 px collapsed | Rounded 16 px on its right edge only |
+| Sidebar | 232 px open; collapsing hides it completely (as in Claude), and a sidebar button at the top left of the main area brings it back | Rounded 16 px on its right edge only |
 | Main area | The rest | Lens (globe or graph) as the background; search bar top left; view switch top right; timeline docked at the bottom |
 | Right panel | Hidden, narrow 400 px, wide (1 fr) or present (1.8 fr) | Rounded 16 px on its left edge only. Width changes animate |
 
@@ -72,6 +73,7 @@ Panel content is derived, never stored: `settings` → Settings. On home → non
 - **Globe, Graph, Timeline**, switched by an icon group at the top right.
 - The **cog** for view settings is tucked away until the switch is hovered or focused, then slides out. It stays out while its menu is open. The menu shows why this view was chosen, the place, time and links scores, "Let the atlas choose" (after a manual switch), and Made in / Held at where places have roles.
 - **Globe:** orthographic, pins and great-circle arcs, turns to the centre of the selection.
+- **Hover tiles on every point.** Map pins and graph nodes show the same tile as the timeline: kind icon, title, kind, place and date, "Click to open". It sits above the point, flips below near the top edge and is kept inside the main area. Only a click changes the panel.
 - **Graph:** force layout. Sourced links solid, attributed dashed, computed dotted. Links to the open entry are lit and labelled.
 
 ### Timeline
@@ -96,12 +98,12 @@ One component that is either docked or expanded.
 - **Breadcrumbs** show where you are in the tree: for example *Year 10 history › Age of Revolutions › Comparing 3 › Lafayette*.
   - Up to two levels, all crumbs show.
   - Deeper paths show **… › current**. Clicking **…** opens a menu of all parent levels, indented by depth, and each one jumps there.
-- **Width switch** (narrow, wide, present) sits right of the crumbs. It shows only the current choice and expands to all three on hover.
-- **Close ×** is at the far right, hidden until the header is hovered (the same behaviour as the view cog).
+- **Width switch** (narrow, wide, present) sits flush with the right edge of the header. It shows only the current choice and expands to all three on hover.
+- **Close ×** takes no room until the header is hovered, then slides in at the far right (the same behaviour as the view cog).
 
 ### Footer (calls to action)
 
-The calls to action are always at the bottom of the panel, in the same place:
+The calls to action are anchored at the bottom right of the panel, always in the same place. Each button is sized to its content (icon and title), not stretched across the width.
 
 - Search results: **Save as factbook**
 - An entry: **Save** (shows **Saved** once saved)
@@ -133,7 +135,9 @@ Read more and More detail reset when another entry opens.
 
 - Factbook header: the kicker "Factbook". The visibility (Private, Team, Public) is shown as small text next to a **cog**, and the visibility choice sits in the cog's popover, not as the first control. Then title, subtitle and description.
 - Stats: time span, widest apart, direct links (or the measured range).
-- **Dated list:** each item leads with its date in a fixed column, with the interval from the previous item under it ("+100 yrs", "same year"). Then the item card (kind icon, title, place). Distance and link details are in the date's tooltip.
+- **Dated list:** each item leads with its date in a fixed column, with the interval from the previous item under it ("+100 yrs", "same year").
+  - A vertical line joins the dates, with a dot in the item's concept colour on each entry, to show the chronological order.
+  - Then the item card (kind icon, title, place). Distance and link details are in the date's tooltip.
 - A one-paragraph reading of the span, and a reminder that computed links are made by the system.
 - A pattern uses the same layout, titled by the pattern.
 
