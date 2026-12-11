@@ -426,7 +426,7 @@ __DEMOS__
       dimLens: 1, tlLarge: false, bars3, tlDetailRows: rowKeys.map(k => C[k][0]),
       kicker: panel === 'compare' ? (view === 'library' ? 'Factbook' : 'Comparing') : panel === 'entry' ? 'Reading' : 'In view',
       caption: panel === 'compare' ? group.length + ' entries' + (group.filter(dated).length > 1 ? ', ' + yl(group.filter(dated)[0].year) + ' to ' + yl(group.filter(dated).slice(-1)[0].year) : '') : panel === 'entry' ? f.title + (dated(f) ? ' · ' + dateLabel(f) : '') : overview.title + ', ' + overview.span,
-      pins, threads, center, ticks, isGlobe: !topGallery && (layer === 'globe' || idle || (tlOpen && score.links <= score.place)) && layer !== 'gallery', isGraph: !idle && layer !== 'gallery' && (layer === 'graph' || (tlOpen && score.links > score.place)), gNodes, gEdges, why: whyLine,
+      pins, threads, center, ticks, isGlobe: !topGallery && (idle || ((layer === 'globe' || (tlOpen && score.links <= score.place)) && layer !== 'gallery')), isGraph: !idle && layer !== 'gallery' && (layer === 'graph' || (tlOpen && score.links > score.place)), gNodes, gEdges, why: whyLine,
       lensOpts: (() => {
         // The view switch orders itself: the view the atlas recommends first, then the others by how well they fit these results
         const opts = [

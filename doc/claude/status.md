@@ -36,6 +36,7 @@ Last updated: 11 December 2026.
 - The Library and Projects galleries show all items in one group by default. A filter (All, Private, Team, Public) replaces the three sections, and each caption starts with its visibility.
 - Follow-up: every filter and search state uses the same title-and-number heading ("Private factbooks 4"). The separate "N of M" line is gone.
 - Follow-up: in "Library › title" and "Projects › title", the section name is a link back up to the gallery.
+- Follow-up: the search bar reads "Search › query" past the start screen, and "Search" goes back up to it. Also fixed: the start screen showed no globe when the last dataset was one that opens in Gallery.
 
 ### Round 13 (11 Dec): Library and Projects search, quieter sidebar
 
