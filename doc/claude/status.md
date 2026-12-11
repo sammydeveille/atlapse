@@ -37,6 +37,7 @@ Last updated: 11 December 2026.
 - Follow-up: every filter and search state uses the same title-and-number heading ("Private factbooks 4"). The separate "N of M" line is gone.
 - Follow-up: in "Library › title" and "Projects › title", the section name is a link back up to the gallery.
 - Follow-up: the search bar reads "Search › query" past the start screen, and "Search" goes back up to it. Also fixed: the start screen showed no globe when the last dataset was one that opens in Gallery.
+- Follow-up: the top-left box now runs up to 12 px from the view switch, and eases back only while the switch's cog is out.
 
 ### Round 13 (11 Dec): Library and Projects search, quieter sidebar
 

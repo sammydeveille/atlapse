@@ -273,8 +273,9 @@ __DEMOS__
     const colTop = 20 + (parsed.chips.length ? 96 : 60) + 12;
     const barW = 'min(520px, calc(100% - 220px))';
     // The top-left box (search, or Library and Projects) fills the main area's width; it stops short of the view switch when that is shown
-    const nLens = 3 + (galleryAvail && !idle ? 1 : 0), lensRoom = !idle ? 24 + nLens * 42 + 12 + 48 + 12 : 24;
-    const boxSpan = 'left:' + (s.sidebar ? 24 : 76) + 'px;right:' + lensRoom + 'px';
+    // it stops 12 px short of the view switch; while the switch's cog is out (hover or open menu) the box eases back to make room
+    const nLens = 3 + (galleryAvail && !idle ? 1 : 0), lensRoom = !idle ? 24 + nLens * 40 + (nLens - 1) * 2 + 12 + 12 : 24;
+    const boxSpan = 'left:' + (s.sidebar ? 24 : 76) + 'px;--lr:' + lensRoom + 'px;right:var(--lr)';
     const listOpen = false;
     const widths = [['narrow', 'Narrow'], ['wide', 'Wide'], ['present', 'Present']].map(([k, label]) => ({ label, icon: ICON[k], on: width === k, pick: go({ width: k }) }));
 

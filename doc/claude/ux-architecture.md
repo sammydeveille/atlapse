@@ -70,7 +70,7 @@ Panel content is derived, never stored: `settings` → Settings. On home → non
 
 ## 4. Search bar
 
-- **Spans the main area's width.** It runs from the left edge (or the sidebar button) to the right edge, stopping short of the view switch and its tucked cog when they are shown. It shrinks smoothly when the panel opens or the view switch appears. The Library and Projects box follows the same rule. On the home screen the bar is centred, up to 680 px.
+- **Spans the main area's width.** It runs from the left edge (or the sidebar button) to the right edge. When the view switch is shown, it stops 12 px before it. While the switch's cog is out (hover, focus or open menu), the box eases back by the cog's width so the two never overlap. It shrinks smoothly when the panel opens or the view switch appears. The Library and Projects box follows the same rule. On the home screen the bar is centred, up to 680 px.
 - Free text is read back as editable chips (Time, Kind, Place, Topic, Pattern) under "Understood as".
 - Suggestions drop down at exactly the bar's width, grouped by kind, across all collections.
 - One filter button holds everything optional: kind, concept, show computed links, and sources (manual list in phase 1; automatic picks with the list as fallback later).
