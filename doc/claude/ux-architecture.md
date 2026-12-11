@@ -37,7 +37,11 @@ Clicking the Atlas logo or Search goes to the **home screen**: the globe turns s
 
 ### Rules
 
-1. **Changing section clears the context** (query, selection, open entry, trail, filters, breadcrumb menu) and hides the panel until something is picked. Library and Projects show a one-line hint over the turning globe.
+1. **Changing section clears the context** (query, selection, open entry, trail, filters, breadcrumb menu) and hides the panel until something is picked.
+   - **Library and Projects open on a gallery of their items** (the Gallery shelf, §5), with no panel, view switch or timeline.
+   - Sections are grouped by who can see them: Private (only you), Team (shared with your team), Public (anyone with the link).
+   - Factbook tiles show a small strip of coloured dots placed by date, a mini timeline of their entries, with title and "dataset · N entries" underneath. Project tiles show "N searches · N factbooks".
+   - Clicking a tile opens it as before: a factbook shows on the lens with its panel, and a project lists its contents in the panel.
 2. **Settings never clears the context.** It opens in the panel over whatever is in progress and closes back to it. Clicking the cog again, or the panel's ×, closes it. Picking anything else (a recent search, a factbook, a project, a suggestion, a point) closes Settings and goes there.
 3. **The right panel is the reading space.** Search results, a project's contents, a factbook, an entry, a comparison, a pattern and Settings all open there. Nothing is listed in a box over the map.
 4. **The search bar always shows what you searched for.** A typed query stays after Enter. Picking a suggestion shows its name. Recent searches and project searches reopen with their term. A resumed or picked term is displayed, not re-run as a filter, and typing replaces it.

@@ -3,7 +3,7 @@
   // The lens follows the shape of the data: globe when most has a place, graph when not. Timeline rows when time leads, a chart for series.
   constructor(p) { super(p);
     const demo = p.demo || 'writing';
-    const P = { search: {}, read: { focus: 'jikji', concept: 'printing' }, compare: { sel: ['uruk', 'anyang', 'byblos', 'oaxaca'] }, graph: { q: 'idea' }, library: { view: 'library', coll: 'twice' }, settings: { settings: true },
+    const P = { search: {}, read: { focus: 'jikji', concept: 'printing' }, compare: { sel: ['uruk', 'anyang', 'byblos', 'oaxaca'] }, graph: { q: 'idea' }, library: { view: 'library', coll: 'twice' }, libraryTop: { view: 'library' }, projectsTop: { view: 'projects' }, settings: { settings: true },
       revolutions: { sel: ['doi', 'ddhc', 'caiman'] }, fermat: { focus: 'flt' }, vangogh: { focus: 'starry' }, vangoghHeld: { focus: 'starry', role: 'held' }, plebiscites: { focus: 'p1804' },
       waves: { focus: 'weq' }, wavesModel: { focus: 'sw' }, wavesGlobe: { sel: ['indian', 'tohoku'] }, volcanoes: {}, photo: { focus: 'muybridge' }, blues: { sel: ['rjrec', 'rollin', 'stoneslp'] }, dialectics: { focus: 'tas' }, co2: {}, present: { sel: ['doi', 'ddhc', 'caiman'], width: 'present' },
       empty: {}, typeEntity: { demo: 'vangogh', q: 'van g', typing: true }, typeParse: { demo: 'vangogh', q: 'paintings in Arles 1880s', typing: true },
@@ -242,7 +242,8 @@ __DEMOS__
     if (pattern && group === patternE && compare.items.length) compare = { ...compare, kicker: 'Pattern · ' + pattern.pairs.length + ' occurrences', title: pattern.title, subtitle: 'Found by matching kinds and dates, not by asserting a cause', reading: pattern.text };
     const collections = COLL.map(c => { const d = DEMOS[c.demo], b = c.demo === s.demo ? { E, idx } : build(d), l = c.ids.map(id => b.idx[id]).filter(Boolean).sort(byYear), ld = l.filter(dated);
       return { title: c.title, vis: c.vis, on: s.view === 'library' && !!s.coll && c === coll, pick: go({ settings: false, view: 'library', demo: c.demo, coll: c.id, sel: [], focus: null, q: '', concept: 'all', until: null, expand: null, trail: [] }),
-        colors: Array.from(new Set(l.map(e => PAL[Object.keys(d.facets).indexOf(e.c)] || T.muted))), meta: d.title + ' · ' + l.length + ' entries' }; });
+        colors: Array.from(new Set(l.map(e => PAL[Object.keys(d.facets).indexOf(e.c)] || T.muted))), meta: d.title + ' · ' + l.length + ' entries', count: l.length,
+        marks: ld.map(e => ({ y: e.year, color: PAL[Object.keys(d.facets).indexOf(e.c)] || T.muted })) }; });
 
     // Graph lens data
     const gIds = new Set(shown.map(e => e.id)); if (panel === 'entry') { gIds.add(f.id); f.links.forEach(l => gIds.add(l.id)); }
@@ -339,6 +340,21 @@ __DEMOS__
     const proj = PROJ.find(p => p.id === s.proj) || null;
     const projects = PROJ.map(p => ({ title: p.title, vis: p.vis, colors: p.colors, meta: p.searches.length + ' searches · ' + p.factbooks.length + ' factbook', on: !!proj && proj.id === p.id, pick: go({ settings: false, view: 'projects', proj: p.id }) }));
     const projectContents = !proj ? [] : p_items(proj);
+    // Library and Projects open on a gallery of their items, grouped by who can see them; a click opens the item as before
+    const topGallery = (view === 'library' && !s.coll) || (view === 'projects' && !s.proj);
+    const VIS = [['private', 'Private', 'Only you'], ['team', 'Team', 'Shared with your team'], ['public', 'Public', 'Anyone with the link']];
+    const tileArt = (colors, a) => { const c1 = colors[0] || T.muted, c2 = colors[1] || c1;
+      return `position:relative;aspect-ratio:${a};width:100%;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:${c1};background:linear-gradient(140deg, ${c1}38, ${c2}14);border:1px solid ${c1}2E`; };
+    const marksOf = (marks) => { if (!marks || marks.length < 2) return []; const ys = marks.map(m => m.y), lo = Math.min(...ys), hi = Math.max(...ys);
+      return marks.map((m, i) => ({ style: `position:absolute;left:${(10 + 80 * (hi > lo ? (m.y - lo) / (hi - lo) : 0.5)).toFixed(1)}%;bottom:${18 + (i % 3) * 7}px;width:8px;height:8px;border-radius:999px;transform:translateX(-50%);background:${m.color};box-shadow:0 0 0 2px ${T.paper}` })); };
+    const lineMark = `position:absolute;left:10%;right:10%;bottom:21px;height:1px;background:${T.line2}`;
+    const groupBy = (list, noun) => VIS.map(([k, label, hint]) => ({ label, items: list.filter(x => x.vis === k) , hint })).filter(g => g.items.length).map(g => ({
+      label: g.label, count: g.items.length + ' ' + noun + (g.items.length === 1 ? '' : 's') + ' · ' + g.hint, dot: `width:8px;height:8px;border-radius:999px;background:${g.label === 'Private' ? T.muted : g.label === 'Team' ? PAL[0] : PAL[2]}`, items: g.items }));
+    const libTiles = collections.map(c => ({ a: 1.3, title: c.title, year: c.meta, kind: 'Factbook', icon: 'M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.3l2.9-.8 3.5 14.4-2.9.8z', vis: c.vis, pick: c.pick,
+      artStyle: tileArt(c.colors, 1.3), marks: marksOf(c.marks), hasMarks: (c.marks || []).length >= 2, lineMark }));
+    const projTiles = projects.map(p => ({ a: 1.3, title: p.title, year: p.meta, kind: 'Project', icon: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', vis: p.vis, pick: p.pick,
+      artStyle: tileArt(p.colors, 1.3), marks: [], hasMarks: false, lineMark }));
+    const topGroups = !topGallery ? [] : view === 'library' ? groupBy(libTiles, 'factbook') : groupBy(projTiles, 'project');
     function p_items(p) { return p.searches.map(([k, label, st]) => ({ title: label, vis: 'search', meta: 'Search · ' + DEMOS[k].title, colors: [PAL[0]], pick: resume(k, Object.assign({}, st, { origin: { id: p.id, title: p.title } }), termOf(label)) }))
       .concat(p.factbooks.map(([k, id]) => { const fb = DEMOS[k].factbook; return { title: fb.title, vis: fb.vis, meta: 'Factbook · ' + fb.ids.length + ' entries', colors: [PAL[1]], pick: go({ settings: false, view: 'library', demo: k, coll: id, sel: [], focus: null, q: '', concept: 'all', until: null, expand: null, trail: [] }) }; })); }
 
@@ -366,7 +382,7 @@ __DEMOS__
     const crumbBack = crumbs.length > 1 ? crumbs[crumbs.length - 2].pick : null;
     return { panelIsSettings: panel === 'settings', closePanel: s.settings ? go({ settings: false }) : view === 'library' ? go({ coll: null, focus: null, sel: [], trail: [], expand: null }) : view === 'projects' ? go({ proj: null }) : goHome,
       crumbs: crumbViews, hasCrumbs: crumbs.length > 0, hasCrumbMenu: deep, crumbMenu, crumbMenuOpen: deep && !!s.crumbMenu, toggleCrumbMenu: go({ crumbMenu: !s.crumbMenu }), crumbMenuTitle: deep ? 'Up to ' + crumbs[crumbs.length - 2].label : '', crumbBack: crumbBack || (() => {}), hasCrumbBack: !!crumbBack, panelIsResults: panel === 'results', panelIsProject: panel === 'project', panelIsDetail: panel === 'entry' || panel === 'compare',
-      isHome, goHome, homeStarters: starters, notHome: !idle, showColumn: false, idleHint: view === 'library' && !s.coll ? 'Choose a factbook in the library' : view === 'projects' && !s.proj ? 'Choose a project' : '', hasIdleHint: (view === 'library' && !s.coll) || (view === 'projects' && !s.proj), isProjectOpen: view === 'projects' && !!proj, projectTitle: proj ? proj.title : '', projectContents, lensMenuOpen: !!s.lensMenu, toggleLensMenu: go({ lensMenu: !s.lensMenu }),
+      isHome, goHome, homeStarters: starters, notHome: !idle, showColumn: false, idleHint: view === 'library' && !s.coll ? 'Choose a factbook in the library' : view === 'projects' && !s.proj ? 'Choose a project' : '', hasIdleHint: false, isProjectOpen: view === 'projects' && !!proj, projectTitle: proj ? proj.title : '', projectContents, lensMenuOpen: !!s.lensMenu, toggleLensMenu: go({ lensMenu: !s.lensMenu }),
       barWrapStyle: isHome ? 'position:absolute;z-index:30;top:46%;left:50%;width:min(680px, calc(100% - 96px));transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:18px;align-items:stretch;transition:top .4s ease' : 'position:absolute;z-index:30;top:20px;left:' + (s.sidebar ? 24 : 76) + 'px;width:' + barW + ';transform:none;transition:top .4s ease,left .25s ease',
       viewName: view, routingName: routing === 'auto' ? 'Automatic' : 'Manual', onRouting: (v) => this.setState({ routing: v === 'Automatic' ? 'auto' : 'manual', srcSel: null }),
       sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: true, sidebarHidden: !s.sidebar, sbWrapStyle: `position:relative;min-width:0;height:100%;overflow:hidden;visibility:${s.sidebar?'visible':'hidden'}`, settingsOn: !!s.settings, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, ...restore, view: 'projects' }), libraryItems: collections, projectItems: projects,
@@ -396,8 +412,8 @@ __DEMOS__
       dimLens: 1, tlLarge: false, bars3, tlDetailRows: rowKeys.map(k => C[k][0]),
       kicker: panel === 'compare' ? (view === 'library' ? 'Factbook' : 'Comparing') : panel === 'entry' ? 'Reading' : 'In view',
       caption: panel === 'compare' ? group.length + ' entries' + (group.filter(dated).length > 1 ? ', ' + yl(group.filter(dated)[0].year) + ' to ' + yl(group.filter(dated).slice(-1)[0].year) : '') : panel === 'entry' ? f.title + (dated(f) ? ' · ' + dateLabel(f) : '') : overview.title + ', ' + overview.span,
-      pins, threads, center, ticks, isGlobe: (layer === 'globe' || idle || (tlOpen && score.links <= score.place)) && layer !== 'gallery', isGraph: !idle && layer !== 'gallery' && (layer === 'graph' || (tlOpen && score.links > score.place)), gNodes, gEdges, why: whyLine,
-      isGallery: !idle && layer === 'gallery', galleryGroups, galleryNote, galleryAvail: galleryAvail && !idle, layerGallery: pill(layer === 'gallery'), setGallery: go({ keepLayer: null, layer: autoLayer === 'gallery' ? 'auto' : 'gallery' }), galleryStyle: `position:absolute;z-index:2;left:24px;right:24px;top:${colTop}px;bottom:${tlHeight + 36}px`, icGallery: ICON.visual,
+      pins, threads, center, ticks, isGlobe: !topGallery && (layer === 'globe' || idle || (tlOpen && score.links <= score.place)) && layer !== 'gallery', isGraph: !idle && layer !== 'gallery' && (layer === 'graph' || (tlOpen && score.links > score.place)), gNodes, gEdges, why: whyLine,
+      isGallery: (!idle && layer === 'gallery') || topGallery, galleryGroups: topGallery ? topGroups : galleryGroups, galleryNote: topGallery ? '' : galleryNote, galleryAvail: galleryAvail && !idle, layerGallery: pill(layer === 'gallery'), setGallery: go({ keepLayer: null, layer: autoLayer === 'gallery' ? 'auto' : 'gallery' }), galleryStyle: `position:absolute;z-index:2;left:24px;right:24px;top:${colTop}px;bottom:${topGallery ? 20 : tlHeight + 36}px`, icGallery: ICON.visual,
       layerGlobe: pill(layer === 'globe'), layerGraph: pill(layer === 'graph'), layerTimeline: pill(layer === 'timeline'), setGlobe: go({ keepLayer: null, layer: autoLayer === 'globe' ? 'auto' : 'globe' }), setGraph: go({ keepLayer: null, layer: autoLayer === 'graph' ? 'auto' : 'graph' }), setTimeline: go({ keepLayer: null, layer: autoLayer === 'timeline' ? 'auto' : 'timeline' }),
       resetLayer: go({ keepLayer: null, layer: 'auto' }), layerManual: s.layer !== 'auto',
       hasRoles: !!D.roles && layer === 'globe', roleMade: pill(role === 'made'), roleHeld: pill(role === 'held'), setMade: go({ role: 'made' }), setHeld: go({ role: 'held' }),

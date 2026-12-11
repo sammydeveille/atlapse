@@ -30,6 +30,13 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 11 (11 Dec): Library and Projects as galleries
+
+- Library and Projects now open on a gallery of their items, grouped by visibility (Private, Team, Public).
+- Factbook tiles carry a mini timeline of coloured dots placed by date. Project tiles show their counts.
+- Clicking a tile keeps the existing flow: a factbook opens on the lens with its panel, and a project opens its contents in the panel.
+- New artboards: "Library, top level" and "Projects, top level".
+
 ### Round 10 (11 Dec): Gallery view
 
 - Follow-up: opening an entry from any view keeps that view (Gallery no longer jumps to the globe). The atlas re-picks only when nothing is open.
