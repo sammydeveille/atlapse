@@ -332,6 +332,10 @@ __DEMOS__
     const termOf = (label) => label.split(/ · | › /)[0];
     // reopening a search puts its term back in the bar; the term is shown, not re-run as a filter
     const resume = (k, st, term) => () => this.setState(Object.assign({ hasSearched: true, settings: false, view: 'search', demo: k, q: '', qShown: st.q ? '' : (term || ''), sel: [], focus: null, concept: 'all', until: null, expand: null, trail: [], typing: false }, st));
+    // Recent searches live in the search bar's dropdown, not the sidebar: they appear as soon as the field is in use, and narrow as you type
+    const recentHits = !s.typing ? [] : SESS.filter(([k, label]) => sugWords.every(w => (' ' + label.toLowerCase()).includes(' ' + w) || label.toLowerCase().includes(w))).slice(0, sugWords.length ? 3 : 5);
+    const suggestionsAll = (recentHits.length ? [{ icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', kind: 'Recent searches',
+      items: recentHits.map(([k, label, st, when]) => ({ title: label, sub: when, pick: resume(k, st, termOf(label)) })) }] : []).concat(suggestions);
     const recentsSide = SESS.map(([k, label, st, when]) => ({ label, when, dots: thumb(k), on: k === s.demo && view === 'search', pick: resume(k, st, termOf(label)) }));
     const continuity = { text: 'You left off at Katsushika Hokusai', sub: 'Van Gogh › Japonisme › Hokusai', pick: resume('vangogh', SESS[0][2]) };
     const fresh = { text: '3 new connections in Van Gogh and Japonisme since your last visit', pick: resume('vangogh', { focus: 'japon' }) };
@@ -402,7 +406,7 @@ __DEMOS__
       viewName: view, routingName: routing === 'auto' ? 'Automatic' : 'Manual', onRouting: (v) => this.setState({ routing: v === 'Automatic' ? 'auto' : 'manual', srcSel: null }),
       sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: true, sidebarHidden: !s.sidebar, sbWrapStyle: `position:relative;min-width:0;height:100%;overflow:hidden;visibility:${s.sidebar?'visible':'hidden'}`, settingsOn: !!s.settings, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, ...restore, view: 'projects' }), libraryItems: collections, projectItems: projects,
       navProjects: { current: view === 'projects' ? 'page' : 'false' }, newSearch: resume(s.demo, {}),
-      suggestions, hasSuggestions: suggestions.length > 0 && s.typing, chips: chipViews, showing, isEmpty, starters, recents, trail, filtersOpen: s.filters, toggleFilters: go({ filters: !s.filters }), kindOpts,
+      suggestions: suggestionsAll, hasSuggestions: suggestionsAll.length > 0 && s.typing, chips: chipViews, showing, isEmpty, starters, recents, trail, filtersOpen: s.filters, toggleFilters: go({ filters: !s.filters }), kindOpts,
       hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') this.setState({ typing: false, hasSearched: true, view: view === 'home' || view === 'start' ? 'search' : view }); else if (ev.key === 'Escape') this.setState({ typing: false }); },
       expands, clearExpand: go({ expand: null }), hasExpand: !!ex,
       themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: !!s.settings, showBar: view === 'search' || view === 'home' || view === 'start', barCrumb: view === 'search' ? (s.hasSearched || view === 'search' ? go({ ...CLR, view: 'start', hasSearched: true }) : goHome) : null, barCompact: !isHome,

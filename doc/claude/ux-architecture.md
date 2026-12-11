@@ -29,7 +29,8 @@ Desktop only, no page scroll, minimum width 1200 px. Three columns:
 
 Search, Library, Projects, and Settings at the bottom (a cog).
 
-- **Search** always shows **Recent searches** under it, each with a small map thumbnail. These appear nowhere else.
+- **The sidebar is just the sections:** Search, Library, Projects, and Settings at the bottom. Nothing is listed under them.
+- **Recent searches live in the search bar's dropdown**, not the sidebar (see §4).
 - **Library** and **Projects** are single rows with a quiet item count (for example "Library 12"). They are browsed in the main area's gallery, so the sidebar does not list them a second time.
 
 **Landing vs. Search top level.**
@@ -78,6 +79,7 @@ Panel content is derived, never stored: `settings` → Settings. On home → non
 - **Spans the main area's width.** It runs from the left edge (or the sidebar button) to the right edge. When the view switch is shown, it stops 12 px before it. While the switch's cog is out (hover, focus or open menu), the box eases back by the cog's width so the two never overlap. It shrinks smoothly when the panel opens or the view switch appears. The Library and Projects box follows the same rule. On the home screen the bar is centred, up to 680 px.
 - Free text is read back as editable chips (Time, Kind, Place, Topic, Pattern) under "Understood as".
 - Suggestions drop down at exactly the bar's width, grouped by kind, across all collections.
+- **Recent searches** come first in that dropdown, shown only once the field is in use: focusing the empty field lists the five most recent with when they were run, and typing narrows them to matches (up to three) above the other suggestions. Picking one reopens it with its term in the bar.
 - One filter button holds everything optional: kind, concept, show computed links, and sources (manual list in phase 1; automatic picks with the list as fallback later).
 
 ## 5. Views (the lens)

@@ -30,6 +30,12 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 16 (11 Dec): recent searches in the search dropdown
+
+- Recent searches left the sidebar. They now appear in the search bar's dropdown, only while the field is in use.
+- On focus, the dropdown shows the five most recent. As you type, it shows up to three matches, above the usual suggestions.
+- The sidebar is now only Search, Library (count), Projects (count) and Settings.
+
 ### Round 15 (11 Dec): landing vs. Search top level
 
 - The centred landing is only for first arrival (before any search) and for the Atlas logo.
