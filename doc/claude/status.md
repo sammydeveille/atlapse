@@ -30,6 +30,11 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 13 (11 Dec): Library and Projects search, quieter sidebar
+
+- The Library and Projects galleries have a search box in the top-left box that filters tiles as you type.
+- Sidebar: Recent searches always show under Search, since they appear nowhere else. Library and Projects are single rows with a count, because the gallery is now where they are browsed.
+
 ### Round 12 (11 Dec): view switch ordered by fit
 
 - The view switch orders its buttons by how well each view fits the results. The recommended view is always leftmost, marked "best fit" in its tooltip.

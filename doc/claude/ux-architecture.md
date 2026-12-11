@@ -27,11 +27,10 @@ Desktop only, no page scroll, minimum width 1200 px. Three columns:
 
 ### Sections (sidebar)
 
-Search, Library, Projects, and Settings at the bottom (a cog). Only the active section is expanded, showing its items:
+Search, Library, Projects, and Settings at the bottom (a cog).
 
-- **Search:** recent searches, each with a small map thumbnail.
-- **Library:** the user's factbooks, with visibility (private, team, public).
-- **Projects:** the user's projects.
+- **Search** always shows **Recent searches** under it, each with a small map thumbnail. These appear nowhere else.
+- **Library** and **Projects** are single rows with a quiet item count (for example "Library 12"). They are browsed in the main area's gallery, so the sidebar does not list them a second time.
 
 Clicking the Atlas logo or Search goes to the **home screen**: the globe turns slowly, the panel and timeline are hidden, and the search bar sits in the middle under "What are you curious about?". There are no points, starter topics or sources control.
 
@@ -39,6 +38,7 @@ Clicking the Atlas logo or Search goes to the **home screen**: the globe turns s
 
 1. **Changing section clears the context** (query, selection, open entry, trail, filters, breadcrumb menu) and hides the panel until something is picked.
    - **Library and Projects open on a gallery of their items**, with no panel, view switch or timeline. This gallery **scrolls vertically**: groups are stacked, and tiles wrap into rows. Only search results that run through time use the sideways shelf (§5).
+   - **A search box** sits in the top-left box ("Search 12 factbooks", "Search 3 projects"). It filters tiles as you type, by title and description (every word must match), and says "1 of 12 factbooks match …" or "No factbooks match …". Once an item is open, the box shows its title instead.
    - Sections are grouped by who can see them: Private (only you), Team (shared with your team), Public (anyone with the link).
    - Factbook tiles show a small strip of coloured dots placed by date, a mini timeline of their entries, with title and "dataset · N entries" underneath. Project tiles show "N searches · N factbooks".
    - Clicking a tile opens it as before: a factbook shows on the lens with its panel, and a project lists its contents in the panel.

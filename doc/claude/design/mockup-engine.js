@@ -354,11 +354,16 @@ __DEMOS__
       artStyle: tileArt(c.colors, 1.3), marks: marksOf(c.marks), hasMarks: (c.marks || []).length >= 2, lineMark }));
     const projTiles = projects.map(p => ({ a: 1.3, title: p.title, year: p.meta, kind: 'Project', icon: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', vis: p.vis, pick: p.pick,
       artStyle: tileArt(p.colors, 1.3), marks: [], hasMarks: false, lineMark }));
-    const topGroups = !topGallery ? [] : view === 'library' ? groupBy(libTiles, 'factbook') : groupBy(projTiles, 'project');
+    // A search box in the top-left box filters the tiles by title or description (every word must match)
+    const tq = (s.topQ || '').trim().toLowerCase(), tWords = tq ? tq.split(/\s+/) : [];
+    const tMatch = (t) => tWords.every(w => (t.title + ' ' + t.year).toLowerCase().includes(w));
+    const topNoun = view === 'library' ? 'factbook' : 'project', topAll = view === 'library' ? libTiles : projTiles, topHits = topAll.filter(tMatch);
+    const topGroups = !topGallery ? [] : groupBy(topHits, topNoun);
+    const topNote = topGallery && tWords.length ? (topHits.length ? topHits.length + ' of ' + topAll.length + ' ' + topNoun + 's match “' + s.topQ.trim() + '”' : 'No ' + topNoun + 's match “' + s.topQ.trim() + '”') : '';
     function p_items(p) { return p.searches.map(([k, label, st]) => ({ title: label, vis: 'search', meta: 'Search · ' + DEMOS[k].title, colors: [PAL[0]], pick: resume(k, Object.assign({}, st, { origin: { id: p.id, title: p.title } }), termOf(label)) }))
       .concat(p.factbooks.map(([k, id]) => { const fb = DEMOS[k].factbook; return { title: fb.title, vis: fb.vis, meta: 'Factbook · ' + fb.ids.length + ' entries', colors: [PAL[1]], pick: go({ settings: false, view: 'library', demo: k, coll: id, sel: [], focus: null, q: '', concept: 'all', until: null, expand: null, trail: [] }) }; })); }
 
-    const CLR = { keepLayer: null, settings: false, crumbMenu: false, qShown: '', lensMenu: false, proj: null, origin: null, atList: false, q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, srcOpen: false, filters: false, layer: 'auto', kinds: [], coll: null };
+    const CLR = { topQ: '', keepLayer: null, settings: false, crumbMenu: false, qShown: '', lensMenu: false, proj: null, origin: null, atList: false, q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, srcOpen: false, filters: false, layer: 'auto', kinds: [], coll: null };
     const restore = {};
     const goHome = go({ ...CLR, ...restore, view: 'home' });
     // Breadcrumbs: where this panel sits in the tree, and the way back up
@@ -424,7 +429,7 @@ __DEMOS__
         return opts.map((o, i) => ({ ...o, ...pill(layer === o.k), title: i === 0 ? o.label + ' · best fit for these results' : o.label,
           pick: go({ keepLayer: null, layer: autoLayer === o.k ? 'auto' : o.k }) }));
       })(),
-      isGallery: (!idle && layer === 'gallery') || topGallery, galleryGroups: topGallery ? topGroups : galleryGroups, galleryNote: topGallery ? '' : galleryNote, galleryDirection: topGallery ? 'vertical' : 'horizontal', galleryAvail: galleryAvail && !idle, layerGallery: pill(layer === 'gallery'), setGallery: go({ keepLayer: null, layer: autoLayer === 'gallery' ? 'auto' : 'gallery' }), galleryStyle: `position:absolute;z-index:2;left:24px;right:24px;top:${colTop}px;bottom:${topGallery ? 20 : tlHeight + 36}px`, icGallery: ICON.visual,
+      isGallery: (!idle && layer === 'gallery') || topGallery, galleryGroups: topGallery ? topGroups : galleryGroups, galleryNote: topGallery ? topNote : galleryNote, topSearch: topGallery, topQ: s.topQ || '', onTopQ: (ev) => this.setState({ topQ: ev.target.value }), topPlaceholder: topGallery ? 'Search ' + topAll.length + ' ' + topNoun + 's' : '', galleryDirection: topGallery ? 'vertical' : 'horizontal', galleryAvail: galleryAvail && !idle, layerGallery: pill(layer === 'gallery'), setGallery: go({ keepLayer: null, layer: autoLayer === 'gallery' ? 'auto' : 'gallery' }), galleryStyle: `position:absolute;z-index:2;left:24px;right:24px;top:${colTop}px;bottom:${topGallery ? 20 : tlHeight + 36}px`, icGallery: ICON.visual,
       layerGlobe: pill(layer === 'globe'), layerGraph: pill(layer === 'graph'), layerTimeline: pill(layer === 'timeline'), setGlobe: go({ keepLayer: null, layer: autoLayer === 'globe' ? 'auto' : 'globe' }), setGraph: go({ keepLayer: null, layer: autoLayer === 'graph' ? 'auto' : 'graph' }), setTimeline: go({ keepLayer: null, layer: autoLayer === 'timeline' ? 'auto' : 'timeline' }),
       resetLayer: go({ keepLayer: null, layer: 'auto' }), layerManual: s.layer !== 'auto',
       hasRoles: !!D.roles && layer === 'globe', roleMade: pill(role === 'made'), roleHeld: pill(role === 'held'), setMade: go({ role: 'made' }), setHeld: go({ role: 'held' }),
