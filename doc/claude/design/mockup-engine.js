@@ -3,7 +3,7 @@
   // The lens follows the shape of the data: globe when most has a place, graph when not. Timeline rows when time leads, a chart for series.
   constructor(p) { super(p);
     const demo = p.demo || 'writing';
-    const P = { search: {}, read: { focus: 'jikji', concept: 'printing' }, compare: { sel: ['uruk', 'anyang', 'byblos', 'oaxaca'] }, graph: { q: 'idea' }, library: { view: 'library', coll: 'twice' }, libraryTop: { view: 'library' }, projectsTop: { view: 'projects' }, settings: { settings: true },
+    const P = { search: {}, read: { focus: 'jikji', concept: 'printing' }, compare: { sel: ['uruk', 'anyang', 'byblos', 'oaxaca'] }, graph: { q: 'idea' }, library: { view: 'library', coll: 'twice' }, libraryTop: { view: 'library' }, searchTop: { view: 'start' }, projectsTop: { view: 'projects' }, settings: { settings: true },
       revolutions: { sel: ['doi', 'ddhc', 'caiman'] }, fermat: { focus: 'flt' }, vangogh: { focus: 'starry' }, vangoghHeld: { focus: 'starry', role: 'held' }, plebiscites: { focus: 'p1804' },
       waves: { focus: 'weq' }, wavesModel: { focus: 'sw' }, wavesGlobe: { sel: ['indian', 'tohoku'] }, volcanoes: {}, photo: { focus: 'muybridge' }, blues: { sel: ['rjrec', 'rollin', 'stoneslp'] }, dialectics: { focus: 'tas' }, co2: {}, present: { sel: ['doi', 'ddhc', 'caiman'], width: 'present' },
       empty: {}, typeEntity: { demo: 'vangogh', q: 'van g', typing: true }, typeParse: { demo: 'vangogh', q: 'paintings in Arles 1880s', typing: true },
@@ -11,7 +11,7 @@
       refine: { demo: 'vangogh', q: 'paintings', filters: true, until: 1889 },
       layout: {}, collapsed: { sidebar: false, demo: 'vangogh', focus: 'starry' }, srcManual: { demo: 'miles', q: 'albums', srcOpen: true }, srcAuto: { demo: 'miles', q: 'albums', srcOpen: true, routing: 'auto' },
       miles: { demo: 'miles' }, milesTimeline: { demo: 'miles', layer: 'timeline' }, milesPlace: { demo: 'revolutions' }, curious: { demo: 'vangogh', focus: 'starry', width: 'narrow' }, projects: { view: 'projects', proj: 'y10' }, expand: { demo: 'vangogh', focus: 'hokusai', trail: ['vincent', 'plum', 'japon', 'hokusai'], expand: { mode: 'follow', from: 'hokusai' } } };
-    this.state = Object.assign({ dark: null, demo, view: p.preset && p.preset !== 'home' ? 'search' : 'home', focus: null, sel: [], concept: 'all', q: '', until: null, coll: null, saved: [], vis: {}, layer: 'auto', role: 'made', width: null, typing: false, filters: false, kinds: [], hideComputed: false, trail: [], expand: null, sidebar: true, srcOpen: false, srcSel: null, routing: null }, P[p.preset] || {}); }
+    this.state = Object.assign({ dark: null, demo, hasSearched: !!p.preset && p.preset !== 'home', view: p.preset && p.preset !== 'home' ? 'search' : 'home', focus: null, sel: [], concept: 'all', q: '', until: null, coll: null, saved: [], vis: {}, layer: 'auto', role: 'made', width: null, typing: false, filters: false, kinds: [], hideComputed: false, trail: [], expand: null, sidebar: true, srcOpen: false, srcSel: null, routing: null }, P[p.preset] || {}); }
   renderVals() {
     const s = this.state, dark = s.dark ?? this.props.dark ?? false;
     // Anthropic / Claude palette: Ivory, Slate and warm greys; Clay as the one accent
@@ -56,7 +56,7 @@ __DEMOS__
     const line = (list) => list.filter(geo).map(e => ({ lon: lonOf(e), lat: latOf(e) }));
     const go = (patch) => () => this.setState(patch);
     // Opening an entry keeps the view you are in (gallery stays gallery, graph stays graph); the atlas only re-picks when nothing is open
-    const open = (id) => () => this.setState({ keepLayer: this.curLayer || null, settings: false, crumbMenu: false, view: s.view === 'library' ? 'library' : 'search', atList: false, focus: id, typing: false, trail: (s.trail[s.trail.length - 1] === id ? s.trail : s.trail.concat(id)).slice(-6) });
+    const open = (id) => () => this.setState({ hasSearched: true, keepLayer: this.curLayer || null, settings: false, crumbMenu: false, view: s.view === 'library' ? 'library' : 'search', atList: false, focus: id, typing: false, trail: (s.trail[s.trail.length - 1] === id ? s.trail : s.trail.concat(id)).slice(-6) });
     const toggle = (id) => () => this.setState({ sel: s.sel.includes(id) ? s.sel.filter(x => x !== id) : s.sel.concat(id), focus: null });
     const until = s.until ?? D.range[1];
 
@@ -65,7 +65,7 @@ __DEMOS__
     if (s.saved.length) COLL.push({ demo: s.demo, id: 'saved', title: 'Saved entries', vis: 'private', ids: s.saved.filter(id => idx[id]), desc: 'Everything you saved in this demo.' });
     const coll = COLL.find(c => c.id === s.coll && c.demo === s.demo) || COLL.find(c => c.demo === s.demo) || COLL[0];
     // Idle: nothing to show on the lens yet (home, settings, projects, or the library before a factbook is chosen)
-    const idle = s.view === 'home' || s.view === 'projects' || (s.view === 'library' && !s.coll);
+    const idle = s.view === 'home' || s.view === 'start' || s.view === 'projects' || (s.view === 'library' && !s.coll);
 
     const view = s.view;
     // ---- Query understanding: free text becomes editable chips (kind, place, time, topic) plus leftover words
@@ -109,7 +109,7 @@ __DEMOS__
     let panel;
     // Settings opens over whatever is in progress and closes back to it
     if (s.settings) panel = 'settings';
-    else if (view === 'home') panel = 'none';
+    else if (view === 'home' || view === 'start') panel = 'none';
     else if (view === 'projects') panel = s.proj ? 'project' : 'none';
     else if (focus) panel = 'entry';
     else if (view === 'library') panel = s.coll ? 'compare' : 'none';
@@ -292,7 +292,7 @@ __DEMOS__
     const sugKinds = Array.from(new Set(sugHits.map(h => h.n.kind))).sort((a, b) => (groupsOrder.indexOf(a) + 99) % 99 - (groupsOrder.indexOf(b) + 99) % 99);
     const suggestions = sugKinds.map(kd => ({ icon: ik(kd), kind: kd === 'Person' ? 'People' : kd + (kd.endsWith('s') ? '' : 's'), items: sugHits.filter(h => h.n.kind === kd).map(({ n, k }) => ({ title: n.title,
       sub: [n.year != null ? (n.kind === 'Person' ? 'born ' : '') + yl(n.year) : '', (n.place || '').split(',')[0], k !== s.demo ? DEMOS[k].title : ''].filter(Boolean).join(' · '),
-      pick: () => this.setState({ settings: false, view: 'search', demo: k, focus: n.id, q: '', qShown: n.title, typing: false, sel: [], concept: 'all', until: null, expand: null, trail: [n.id] }) })) }));
+      pick: () => this.setState({ hasSearched: true, settings: false, view: 'search', demo: k, focus: n.id, q: '', qShown: n.title, typing: false, sel: [], concept: 'all', until: null, expand: null, trail: [n.id] }) })) }));
     const chipViews = parsed.chips.map(c => ({ icon: c.type === 'Kind' ? ik(c.label) : ICON[{ Place: 'place', Time: 'time', Topic: 'idea', Pattern: 'links' }[c.type]], type: c.type, label: c.label, remove: () => this.setState({ q: s.q.replace(new RegExp(c.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '').replace(/\s+/g, ' ').trim() }) }));
     const showing = pattern ? 'A pattern across ' + patternE.length + ' entries' : entityHit && !s.focus ? 'Opened ' + entityHit.title + ', with ' + (vis.length - 1) + ' connected entries'
       : exSet ? ({ follow: 'Followed from ', around: 'Around ', sametime: 'At the same time as ', similar: 'Similar to ' })[ex.mode] + exFrom.title + ' · ' + vis.length + ' entries'
@@ -331,7 +331,7 @@ __DEMOS__
       return b.E.filter(e => e.lon != null).slice(0, 9).map(e => ({ style: `position:absolute;left:${(((e.lon + 180) % 360) / 360 * 100).toFixed(1)}%;top:${((90 - e.lat) / 180 * 100).toFixed(1)}%;width:4px;height:4px;border-radius:999px;background:${pal[fk.indexOf(e.c)] || T.muted}` })); };
     const termOf = (label) => label.split(/ · | › /)[0];
     // reopening a search puts its term back in the bar; the term is shown, not re-run as a filter
-    const resume = (k, st, term) => () => this.setState(Object.assign({ settings: false, view: 'search', demo: k, q: '', qShown: st.q ? '' : (term || ''), sel: [], focus: null, concept: 'all', until: null, expand: null, trail: [], typing: false }, st));
+    const resume = (k, st, term) => () => this.setState(Object.assign({ hasSearched: true, settings: false, view: 'search', demo: k, q: '', qShown: st.q ? '' : (term || ''), sel: [], focus: null, concept: 'all', until: null, expand: null, trail: [], typing: false }, st));
     const recentsSide = SESS.map(([k, label, st, when]) => ({ label, when, dots: thumb(k), on: k === s.demo && view === 'search', pick: resume(k, st, termOf(label)) }));
     const continuity = { text: 'You left off at Katsushika Hokusai', sub: 'Van Gogh › Japonisme › Hokusai', pick: resume('vangogh', SESS[0][2]) };
     const fresh = { text: '3 new connections in Van Gogh and Japonisme since your last visit', pick: resume('vangogh', { focus: 'japon' }) };
@@ -403,9 +403,9 @@ __DEMOS__
       sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: true, sidebarHidden: !s.sidebar, sbWrapStyle: `position:relative;min-width:0;height:100%;overflow:hidden;visibility:${s.sidebar?'visible':'hidden'}`, settingsOn: !!s.settings, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, ...restore, view: 'projects' }), libraryItems: collections, projectItems: projects,
       navProjects: { current: view === 'projects' ? 'page' : 'false' }, newSearch: resume(s.demo, {}),
       suggestions, hasSuggestions: suggestions.length > 0 && s.typing, chips: chipViews, showing, isEmpty, starters, recents, trail, filtersOpen: s.filters, toggleFilters: go({ filters: !s.filters }), kindOpts,
-      hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') this.setState({ typing: false, view: view === 'home' ? 'search' : view }); else if (ev.key === 'Escape') this.setState({ typing: false }); },
+      hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') this.setState({ typing: false, hasSearched: true, view: view === 'home' || view === 'start' ? 'search' : view }); else if (ev.key === 'Escape') this.setState({ typing: false }); },
       expands, clearExpand: go({ expand: null }), hasExpand: !!ex,
-      themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: !!s.settings, showBar: view === 'search' || view === 'home', barCompact: !isHome,
+      themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: !!s.settings, showBar: view === 'search' || view === 'home' || view === 'start', barCrumb: view === 'search' ? (s.hasSearched || view === 'search' ? go({ ...CLR, view: 'start', hasSearched: true }) : goHome) : null, barCompact: !isHome,
       showCtx: view === 'library' || view === 'projects',
       ctxIcon: view === 'library' ? 'M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.3l2.9-.8 3.5 14.4-2.9.8z' : 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
       ctxSection: view === 'library' ? 'Library' : 'Projects', ctxUp: view === 'library' ? go({ settings: false, keepLayer: null, coll: null, focus: null, sel: [], trail: [], expand: null, topQ: '' }) : go({ settings: false, proj: null, topQ: '' }), ctxUpLabel: 'Back to all ' + (view === 'library' ? 'factbooks' : 'projects'),
@@ -414,7 +414,8 @@ __DEMOS__
       ctxStyle: 'position:absolute;z-index:30;top:20px;' + boxSpan + ';height:44px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 32px var(--shadow);transition:left .25s ease',
       navSearch: navBtn(view === 'search'), navLibrary: navBtn(view === 'library'),
       cogStyle: `display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:none;border-radius:999px;cursor:pointer;background:${s.settings?T.ink:'transparent'};color:${s.settings?T.paper:T.muted}`,
-      goSearch: goHome, goLibrary: go({ ...CLR, ...restore, view: 'library' }), goSettings: go({ settings: !s.settings, lensMenu: false, crumbMenu: false }), settingsOn: !!s.settings,
+      // Before the first search, Search shows the centred landing; after it, Search's top level keeps the bar at the top (like Library and Projects)
+      goSearch: s.hasSearched || view === 'search' ? go({ ...CLR, view: 'start', hasSearched: true }) : goHome, goLibrary: go({ ...CLR, ...restore, view: 'library' }), goSettings: go({ settings: !s.settings, lensMenu: false, crumbMenu: false }), settingsOn: !!s.settings,
       demoList, demoValue: s.demo, onDemo: (ev) => this.setState({ demo: ev.target.value, sel: [], focus: null, q: '', concept: 'all', until: null, layer: 'auto', coll: null, role: 'made' }),
       themeName: dark ? 'Dark' : 'Light', onTheme: (v) => this.setState({ dark: v === 'Dark' }),
       query: s.q || s.qShown || '', onQuery: (ev) => this.setState({ q: ev.target.value, qShown: '', focus: null, typing: true, expand: null }), count: vis.length,
