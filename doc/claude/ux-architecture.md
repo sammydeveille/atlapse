@@ -74,6 +74,38 @@ The landing screen: the globe turns slowly, the panel and timeline are hidden, a
 
 Panel content is derived, never stored: `settings` → Settings. On home → none. In Projects → project contents once one is picked. With an open entry → the entry. In Library → the factbook once one is picked. With two or more picked → comparison. Otherwise → results.
 
+## 3a. Realms: how search moves (proposed, round 19)
+
+Status: **proposed**, shown as a storyboard on the canvas (boards R0 to R7, component `RealmFlow`). Not yet merged into the main mockup. Iteration one draws only on Wikipedia and Wikidata.
+
+### Glossary
+
+- **Realm:** the topic the user is in right now, for example "Mercury, the planet". Its label is always visible in the search bar as a chip.
+- **Meaning level:** the first level when a term is ambiguous ("Which Mercury?"). One card per meaning, taken from Wikipedia's disambiguation page. Each card shows its kind, span and size. Skipped when a term has one meaning.
+- **Levels inside a realm:** meaning → realm overview (sorted by type, the search overview) → set (one section explored on the views) → entry (the panel).
+- **Up:** wider, inside the current realm. It is the panel's breadcrumbs and never leaves the realm.
+- **Step:** a link whose target is in the current realm. Solid underline. The view stays, the ring moves, the trail grows by one.
+- **Bridge:** a link to another realm. Dotted clay underline with ↗. Hovering shows a card: the target, its kind and span, and the bridge's name with the sentence it comes from.
+- **Bridge name:** taken from the sentence around the link in the source entry (for example "explained its orbit"). Never invented.
+- **Crossing:** clicking a bridge. The views are re-picked for the new realm. The realm left behind stays on the lens as a faded anchor with a thread to the bridge point, and the panel shows "You crossed here from … · Back".
+- **Realm chain:** the search bar shows realms as chips with the bridge name between them, in italics: [Mercury · the planet] *explained its orbit →* [Albert Einstein].
+- **Back:** across one bridge, to exactly where the user left (realm, set, entry, view).
+- **Trail:** history grouped by realm, not by step. Steps inside a realm fold together. Bridges start a new line. Clicking a group returns there. The root is the search term, which returns to the meaning level.
+- **Visited meaning:** at the meaning level, a meaning already explored is tagged "Visited · N read", so the user can branch to another meaning (Freddie Mercury). The old branch stays in the trail.
+
+### Rules
+
+- Inline text links are the main way out of an entry. The explore moves are secondary.
+- The lens matches the realm: a realm about a place that is not Earth uses its own globe (Mercury's surface).
+- Every move is reversible by one of two controls: Up (within) or Back (across).
+- Counts and own-words texts in the storyboard are stubs.
+
+### Open points
+
+- Layout flip: when nothing in a realm is spatial, the panel could become the main stage. Not drawn yet.
+- Hide the timeline control when results barely have dates. Not drawn yet.
+- How a realm's boundary is computed from Wikipedia (category, links or Wikidata properties) is a WS2 question.
+
 ## 4. Search bar
 
 - **Submitting a search never jumps straight into a view.** Pressing Enter on a term opens the **search overview** first (see "Search overview" below). Picking a single suggestion or a recent search still goes straight to it.

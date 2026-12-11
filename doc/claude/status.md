@@ -14,6 +14,7 @@ Last updated: 11 December 2026.
 
 - **Design canvas** "Atlas of time": https://claude.ai/artifact/ASkXCeFbjuKBcUZThyRS1X (private to the owner).
   - The main artboard is `Main.dc.html`, and every other screen is a preset of it.
+  - Realm model storyboard: `RealmFlow.dc.html` with boards R0 to R7 (proposed, round 19).
   - Components: Sidebar, SearchBar, SearchResults, DetailPanel, Timeline, MapLayer, GraphLayer, LibraryList, SettingsCard.
 - **Mockup logic and data:** `design/mockup-engine.js` and `design/mockup-demos.js`. These are copies of what runs on the canvas, and the reference for `src/front/src/atlas/engine` and `src/front/src/atlas/data/demos`.
 - The claude.ai project "Code | AtLapse" holds the same context docs plus two older notes on the earlier prototype.
@@ -29,6 +30,25 @@ Last updated: 11 December 2026.
    - Port components in the order of the WS1 table.
 
 ## Feedback log
+
+### Round 19 (11 Dec): the realm model, as a storyboard
+
+Asked for: mockups of the "multi-dimensional realm" idea, to make search hold up for every persona before any implementation.
+
+Built: a clickable storyboard on the canvas, one journey that tests every move (component `RealmFlow`, boards R0 to R7):
+
+- **R0:** the model: four levels inside a realm (Up), bridges between realms (Back), steps versus bridges, the bar as the realm chain, the trail grouped by realm.
+- **R1:** "mercury" → Which Mercury? Five meaning cards from the disambiguation page.
+- **R2:** realm overview of Mercury, the planet, by type, with Explore buttons.
+- **R3:** an entry (perihelion precession) with solid step links and dotted bridge links, a legend, and "Bridges from here".
+- **R4:** hovering the Einstein bridge: target, span, the bridge's name and its source sentence.
+- **R5:** crossed to Albert Einstein: realm chain in the bar, Back button, Earth pins with a faded Mercury anchor, the "You crossed here from" banner, and 1915 marked on the timeline control.
+- **R6:** the trail popover, grouped by realm, with the bridge between.
+- **R7:** back at the meaning level, Mercury the planet tagged "Visited · 3 read", ready to pick Freddie Mercury.
+
+Each board starts at its step, and the storyboard is clickable throughout (cards, tiles, links, Back, the trail).
+
+Documented as §3a in `ux-architecture.md`, marked **proposed**. Not merged into `Main` yet. Layout flip and hiding a near-empty timeline are still open.
 
 ### Round 18 (11 Dec): search overview, timeline control and view
 
