@@ -77,6 +77,9 @@ Panel content is derived, never stored: `settings` → Settings. On home → non
 ## 5. Views (the lens)
 
 - **Globe, Graph, Timeline and Gallery**, switched by an icon group at the top right. Gallery's button appears only when Gallery is available (below).
+- **The switch orders itself by fit.** The leftmost button is always the view the atlas recommends for the current results, with the tooltip "… · best fit for these results". The others follow by score: place for Globe, links for Graph, time for Timeline (always first for a measured series), works for Gallery.
+  - When you pick another view by hand, the order does not change: the recommended view stays leftmost, and your choice is highlighted.
+  - Examples: CO₂ gives Timeline › Globe › Graph. Fermat gives Graph › Timeline › Globe. The Miles Davis discography gives Gallery › Timeline › Graph › Globe. Volcanoes give Globe › Timeline › Graph.
 - The **cog** for view settings is tucked away until the switch is hovered or focused, then slides out. It stays out while its menu is open. The menu shows why this view was chosen, the place, time and links scores, "Let the atlas choose" (after a manual switch), and Made in / Held at where places have roles.
 - **Globe:** orthographic, pins and great-circle arcs, turns to the centre of the selection.
 - **Gallery:** a mosaic for works you look at or listen to (paintings, prints, photographs, albums, recordings, films).

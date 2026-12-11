@@ -413,7 +413,18 @@ __DEMOS__
       kicker: panel === 'compare' ? (view === 'library' ? 'Factbook' : 'Comparing') : panel === 'entry' ? 'Reading' : 'In view',
       caption: panel === 'compare' ? group.length + ' entries' + (group.filter(dated).length > 1 ? ', ' + yl(group.filter(dated)[0].year) + ' to ' + yl(group.filter(dated).slice(-1)[0].year) : '') : panel === 'entry' ? f.title + (dated(f) ? ' · ' + dateLabel(f) : '') : overview.title + ', ' + overview.span,
       pins, threads, center, ticks, isGlobe: !topGallery && (layer === 'globe' || idle || (tlOpen && score.links <= score.place)) && layer !== 'gallery', isGraph: !idle && layer !== 'gallery' && (layer === 'graph' || (tlOpen && score.links > score.place)), gNodes, gEdges, why: whyLine,
-      isGallery: (!idle && layer === 'gallery') || topGallery, galleryGroups: topGallery ? topGroups : galleryGroups, galleryNote: topGallery ? '' : galleryNote, galleryAvail: galleryAvail && !idle, layerGallery: pill(layer === 'gallery'), setGallery: go({ keepLayer: null, layer: autoLayer === 'gallery' ? 'auto' : 'gallery' }), galleryStyle: `position:absolute;z-index:2;left:24px;right:24px;top:${colTop}px;bottom:${topGallery ? 20 : tlHeight + 36}px`, icGallery: ICON.visual,
+      lensOpts: (() => {
+        // The view switch orders itself: the view the atlas recommends first, then the others by how well they fit these results
+        const opts = [
+          { k: 'globe', label: 'Globe', score: score.place, icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18' },
+          { k: 'graph', label: 'Graph', score: score.links, icon: 'M6 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.3 8.2l2.6 7.6M15.8 7.3l-2.7 8.5M8.5 6.8h7' },
+          { k: 'timeline', label: 'Timeline', score: chartMode ? 9 : score.time, icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2' } ]
+          .concat(galleryAvail && !idle ? [{ k: 'gallery', label: 'Gallery', score: score.works, icon: 'M3 3h8v10H3zM13 3h8v6h-8zM13 11h8v10h-8zM3 15h8v6H3z' }] : []);
+        opts.sort((a, b) => (b.k === autoLayer) - (a.k === autoLayer) || b.score - a.score);
+        return opts.map((o, i) => ({ ...o, ...pill(layer === o.k), title: i === 0 ? o.label + ' · best fit for these results' : o.label,
+          pick: go({ keepLayer: null, layer: autoLayer === o.k ? 'auto' : o.k }) }));
+      })(),
+      isGallery: (!idle && layer === 'gallery') || topGallery, galleryGroups: topGallery ? topGroups : galleryGroups, galleryNote: topGallery ? '' : galleryNote, galleryDirection: topGallery ? 'vertical' : 'horizontal', galleryAvail: galleryAvail && !idle, layerGallery: pill(layer === 'gallery'), setGallery: go({ keepLayer: null, layer: autoLayer === 'gallery' ? 'auto' : 'gallery' }), galleryStyle: `position:absolute;z-index:2;left:24px;right:24px;top:${colTop}px;bottom:${topGallery ? 20 : tlHeight + 36}px`, icGallery: ICON.visual,
       layerGlobe: pill(layer === 'globe'), layerGraph: pill(layer === 'graph'), layerTimeline: pill(layer === 'timeline'), setGlobe: go({ keepLayer: null, layer: autoLayer === 'globe' ? 'auto' : 'globe' }), setGraph: go({ keepLayer: null, layer: autoLayer === 'graph' ? 'auto' : 'graph' }), setTimeline: go({ keepLayer: null, layer: autoLayer === 'timeline' ? 'auto' : 'timeline' }),
       resetLayer: go({ keepLayer: null, layer: 'auto' }), layerManual: s.layer !== 'auto',
       hasRoles: !!D.roles && layer === 'globe', roleMade: pill(role === 'made'), roleHeld: pill(role === 'held'), setMade: go({ role: 'made' }), setHeld: go({ role: 'held' }),

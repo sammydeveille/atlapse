@@ -30,6 +30,11 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 12 (11 Dec): view switch ordered by fit
+
+- The view switch orders its buttons by how well each view fits the results. The recommended view is always leftmost, marked "best fit" in its tooltip.
+- Picking a view by hand highlights it without reordering.
+
 ### Round 11 (11 Dec): Library and Projects as galleries
 
 - Library and Projects now open on a gallery of their items, grouped by visibility (Private, Team, Public).
