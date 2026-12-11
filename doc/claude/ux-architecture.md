@@ -75,8 +75,9 @@ Panel content is derived, never stored: `settings` → Settings. On home → non
 - The **cog** for view settings is tucked away until the switch is hovered or focused, then slides out. It stays out while its menu is open. The menu shows why this view was chosen, the place, time and links scores, "Let the atlas choose" (after a manual switch), and Made in / Held at where places have roles.
 - **Globe:** orthographic, pins and great-circle arcs, turns to the centre of the selection.
 - **Gallery:** a mosaic for works you look at or listen to (paintings, prints, photographs, albums, recordings, films).
-  - A **horizontal shelf**: one row, left to right in date order, scrolling sideways (a mouse wheel scrolls it sideways too). Sections per concept sit side by side, each with its colour dot, name and count. A soft fade on the right edge shows there is more.
-  - Tiles take the height available (up to about 230 px of picture), with title and year under each.
+  - A **horizontal shelf** that scrolls sideways (a mouse wheel scrolls it sideways too). Sections per concept sit side by side, each with its colour dot, name and count. A soft fade on the right edge shows there is more.
+  - **Columns of one to three tiles**, as many as the height allows (each picture at least about 110 px and at most about 230 px). Date order runs down each column and then on to the next column, so time still reads left to right.
+  - Title and year sit under each tile.
   - Tile shapes come from the work: album covers square, paintings in their own proportions from their listed size, prints and photographs landscape, film posters portrait.
   - The selected or open work has a clay ring. Hover lifts a tile, and click opens the entry.
   - Entries that are not works (people, concepts, events) are not tiled. A line at the end says how many there are and that they show on the other views.

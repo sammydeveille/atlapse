@@ -32,7 +32,7 @@ Last updated: 11 December 2026.
 
 ### Round 10 (11 Dec): Gallery view
 
-- Follow-up: Gallery became a horizontal shelf (one row, left to right in date order, sideways scroll) instead of a vertical mosaic.
+- Follow-up: Gallery became a horizontal shelf that scrolls sideways, with columns of two or three tiles to use the height. Date order runs down each column, then right.
 - Gallery is a new view: a mosaic of works grouped by concept, in date order, with tile shapes taken from the work (square covers, a painting's own proportions).
 - **When it is used:** available with four or more works. It leads when works are at least 60% of the results and the query has no place, time or links cue. Words like "discography" or "artworks" raise its score. It never leads while an entry is open or for measured series.
 - The Miles Davis demo now opens in Gallery (new artboard E2). The old "Time leads" artboard shows the same data in the Timeline view, picked by hand.
