@@ -272,6 +272,9 @@ __DEMOS__
     const hasChipRow = parsed.chips.length > 0 || (routing === 'manual' && !!s.q.trim());
     const colTop = 20 + (parsed.chips.length ? 96 : 60) + 12;
     const barW = 'min(520px, calc(100% - 220px))';
+    // The top-left box (search, or Library and Projects) fills the main area's width; it stops short of the view switch when that is shown
+    const nLens = 3 + (galleryAvail && !idle ? 1 : 0), lensRoom = !idle ? 24 + nLens * 42 + 12 + 48 + 12 : 24;
+    const boxSpan = 'left:' + (s.sidebar ? 24 : 76) + 'px;right:' + lensRoom + 'px';
     const listOpen = false;
     const widths = [['narrow', 'Narrow'], ['wide', 'Wide'], ['present', 'Present']].map(([k, label]) => ({ label, icon: ICON[k], on: width === k, pick: go({ width: k }) }));
 
@@ -348,7 +351,7 @@ __DEMOS__
     const marksOf = (marks) => { if (!marks || marks.length < 2) return []; const ys = marks.map(m => m.y), lo = Math.min(...ys), hi = Math.max(...ys);
       return marks.map((m, i) => ({ style: `position:absolute;left:${(10 + 80 * (hi > lo ? (m.y - lo) / (hi - lo) : 0.5)).toFixed(1)}%;bottom:${18 + (i % 3) * 7}px;width:8px;height:8px;border-radius:999px;transform:translateX(-50%);background:${m.color};box-shadow:0 0 0 2px ${T.paper}` })); };
     const lineMark = `position:absolute;left:10%;right:10%;bottom:21px;height:1px;background:${T.line2}`;
-    const groupBy = (list, noun) => VIS.map(([k, label, hint]) => ({ label, items: list.filter(x => x.vis === k) , hint })).filter(g => g.items.length).map(g => ({
+    const groupByVis = (list, noun) => VIS.map(([k, label, hint]) => ({ label, items: list.filter(x => x.vis === k) , hint })).filter(g => g.items.length).map(g => ({
       label: g.label, count: g.items.length + ' ' + noun + (g.items.length === 1 ? '' : 's') + ' · ' + g.hint, dot: `width:8px;height:8px;border-radius:999px;background:${g.label === 'Private' ? T.muted : g.label === 'Team' ? PAL[0] : PAL[2]}`, items: g.items }));
     const libTiles = collections.map(c => ({ a: 1.3, title: c.title, year: c.meta, kind: 'Factbook', icon: 'M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.3l2.9-.8 3.5 14.4-2.9.8z', vis: c.vis, pick: c.pick,
       artStyle: tileArt(c.colors, 1.3), marks: marksOf(c.marks), hasMarks: (c.marks || []).length >= 2, lineMark }));
@@ -358,12 +361,17 @@ __DEMOS__
     const tq = (s.topQ || '').trim().toLowerCase(), tWords = tq ? tq.split(/\s+/) : [];
     const tMatch = (t) => tWords.every(w => (t.title + ' ' + t.year).toLowerCase().includes(w));
     const topNoun = view === 'library' ? 'factbook' : 'project', topAll = view === 'library' ? libTiles : projTiles, topHits = topAll.filter(tMatch);
-    const topGroups = !topGallery ? [] : groupBy(topHits, topNoun);
-    const topNote = topGallery && tWords.length ? (topHits.length ? topHits.length + ' of ' + topAll.length + ' ' + topNoun + 's match “' + s.topQ.trim() + '”' : 'No ' + topNoun + 's match “' + s.topQ.trim() + '”') : '';
+    const tv = s.topVis || 'all', topShown = topHits.filter(t => tv === 'all' || t.vis === tv);
+    const visName = (k) => (VIS.find(v => v[0] === k) || [])[1] || '';
+    const topGroups = !topGallery || !topShown.length ? [] : [{ label: (tv === 'all' ? 'All ' : visName(tv) + ' ') + topNoun + 's', count: String(topShown.length), dot: 'display:none',
+      items: topShown.map(t => ({ ...t, year: visName(t.vis) + ' · ' + t.year })) }];
+    const visFilter = [['all', 'All']].concat(VIS.map(v => [v[0], v[1]])).map(([k, label]) => ({ label, current: tv === k ? 'true' : 'false', pick: go({ topVis: k }),
+      style: `height:30px;padding:0 10px;border:none;border-radius:999px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;background:${tv === k ? T.ink : 'transparent'};color:${tv === k ? T.paper : T.muted}` }));
+    const topNote = topGallery && (tWords.length || (s.topVis || 'all') !== 'all') ? (topHits.filter(t => (s.topVis || 'all') === 'all' || t.vis === s.topVis).length ? topHits.filter(t => (s.topVis || 'all') === 'all' || t.vis === s.topVis).length + ' of ' + topAll.length + ' ' + topNoun + 's' + (tWords.length ? ' match “' + s.topQ.trim() + '”' : '') : 'No ' + topNoun + 's' + (tWords.length ? ' match “' + s.topQ.trim() + '”' : ' here')) : '';
     function p_items(p) { return p.searches.map(([k, label, st]) => ({ title: label, vis: 'search', meta: 'Search · ' + DEMOS[k].title, colors: [PAL[0]], pick: resume(k, Object.assign({}, st, { origin: { id: p.id, title: p.title } }), termOf(label)) }))
       .concat(p.factbooks.map(([k, id]) => { const fb = DEMOS[k].factbook; return { title: fb.title, vis: fb.vis, meta: 'Factbook · ' + fb.ids.length + ' entries', colors: [PAL[1]], pick: go({ settings: false, view: 'library', demo: k, coll: id, sel: [], focus: null, q: '', concept: 'all', until: null, expand: null, trail: [] }) }; })); }
 
-    const CLR = { topQ: '', keepLayer: null, settings: false, crumbMenu: false, qShown: '', lensMenu: false, proj: null, origin: null, atList: false, q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, srcOpen: false, filters: false, layer: 'auto', kinds: [], coll: null };
+    const CLR = { topVis: 'all', topQ: '', keepLayer: null, settings: false, crumbMenu: false, qShown: '', lensMenu: false, proj: null, origin: null, atList: false, q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, srcOpen: false, filters: false, layer: 'auto', kinds: [], coll: null };
     const restore = {};
     const goHome = go({ ...CLR, ...restore, view: 'home' });
     // Breadcrumbs: where this panel sits in the tree, and the way back up
@@ -388,7 +396,7 @@ __DEMOS__
     return { panelIsSettings: panel === 'settings', closePanel: s.settings ? go({ settings: false }) : view === 'library' ? go({ coll: null, focus: null, sel: [], trail: [], expand: null }) : view === 'projects' ? go({ proj: null }) : goHome,
       crumbs: crumbViews, hasCrumbs: crumbs.length > 0, hasCrumbMenu: deep, crumbMenu, crumbMenuOpen: deep && !!s.crumbMenu, toggleCrumbMenu: go({ crumbMenu: !s.crumbMenu }), crumbMenuTitle: deep ? 'Up to ' + crumbs[crumbs.length - 2].label : '', crumbBack: crumbBack || (() => {}), hasCrumbBack: !!crumbBack, panelIsResults: panel === 'results', panelIsProject: panel === 'project', panelIsDetail: panel === 'entry' || panel === 'compare',
       isHome, goHome, homeStarters: starters, notHome: !idle, showColumn: false, idleHint: view === 'library' && !s.coll ? 'Choose a factbook in the library' : view === 'projects' && !s.proj ? 'Choose a project' : '', hasIdleHint: false, isProjectOpen: view === 'projects' && !!proj, projectTitle: proj ? proj.title : '', projectContents, lensMenuOpen: !!s.lensMenu, toggleLensMenu: go({ lensMenu: !s.lensMenu }),
-      barWrapStyle: isHome ? 'position:absolute;z-index:30;top:46%;left:50%;width:min(680px, calc(100% - 96px));transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:18px;align-items:stretch;transition:top .4s ease' : 'position:absolute;z-index:30;top:20px;left:' + (s.sidebar ? 24 : 76) + 'px;width:' + barW + ';transform:none;transition:top .4s ease,left .25s ease',
+      barWrapStyle: isHome ? 'position:absolute;z-index:30;top:46%;left:50%;width:min(680px, calc(100% - 96px));transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:18px;align-items:stretch;transition:top .4s ease' : 'position:absolute;z-index:30;top:20px;' + boxSpan + ';transform:none;transition:top .4s ease,left .25s ease,right .25s ease',
       viewName: view, routingName: routing === 'auto' ? 'Automatic' : 'Manual', onRouting: (v) => this.setState({ routing: v === 'Automatic' ? 'auto' : 'manual', srcSel: null }),
       sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: true, sidebarHidden: !s.sidebar, sbWrapStyle: `position:relative;min-width:0;height:100%;overflow:hidden;visibility:${s.sidebar?'visible':'hidden'}`, settingsOn: !!s.settings, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, ...restore, view: 'projects' }), libraryItems: collections, projectItems: projects,
       navProjects: { current: view === 'projects' ? 'page' : 'false' }, newSearch: resume(s.demo, {}),
@@ -401,7 +409,7 @@ __DEMOS__
       ctxSection: view === 'library' ? 'Library' : 'Projects',
       ctxTitle: view === 'library' && s.coll ? coll.title : view === 'projects' && proj ? proj.title : '', ctxHasTitle: (view === 'library' && !!s.coll) || (view === 'projects' && !!proj),
       ctxMeta: view === 'library' && s.coll ? ({ private: 'Private', team: 'Team', public: 'Public' })[coll.vis] || '' : view === 'projects' && proj ? proj.searches.length + ' searches · ' + proj.factbooks.length + ' factbooks' : '',
-      ctxStyle: 'position:absolute;z-index:30;top:20px;left:' + (s.sidebar ? 24 : 76) + 'px;width:' + barW + ';height:44px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 32px var(--shadow);transition:left .25s ease',
+      ctxStyle: 'position:absolute;z-index:30;top:20px;' + boxSpan + ';height:44px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 32px var(--shadow);transition:left .25s ease',
       navSearch: navBtn(view === 'search'), navLibrary: navBtn(view === 'library'),
       cogStyle: `display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:none;border-radius:999px;cursor:pointer;background:${s.settings?T.ink:'transparent'};color:${s.settings?T.paper:T.muted}`,
       goSearch: goHome, goLibrary: go({ ...CLR, ...restore, view: 'library' }), goSettings: go({ settings: !s.settings, lensMenu: false, crumbMenu: false }), settingsOn: !!s.settings,
@@ -429,7 +437,7 @@ __DEMOS__
         return opts.map((o, i) => ({ ...o, ...pill(layer === o.k), title: i === 0 ? o.label + ' · best fit for these results' : o.label,
           pick: go({ keepLayer: null, layer: autoLayer === o.k ? 'auto' : o.k }) }));
       })(),
-      isGallery: (!idle && layer === 'gallery') || topGallery, galleryGroups: topGallery ? topGroups : galleryGroups, galleryNote: topGallery ? topNote : galleryNote, topSearch: topGallery, topQ: s.topQ || '', onTopQ: (ev) => this.setState({ topQ: ev.target.value }), topPlaceholder: topGallery ? 'Search ' + topAll.length + ' ' + topNoun + 's' : '', galleryDirection: topGallery ? 'vertical' : 'horizontal', galleryAvail: galleryAvail && !idle, layerGallery: pill(layer === 'gallery'), setGallery: go({ keepLayer: null, layer: autoLayer === 'gallery' ? 'auto' : 'gallery' }), galleryStyle: `position:absolute;z-index:2;left:24px;right:24px;top:${colTop}px;bottom:${topGallery ? 20 : tlHeight + 36}px`, icGallery: ICON.visual,
+      isGallery: (!idle && layer === 'gallery') || topGallery, galleryGroups: topGallery ? topGroups : galleryGroups, galleryNote: topGallery ? topNote : galleryNote, topSearch: topGallery, visFilter, topQ: s.topQ || '', onTopQ: (ev) => this.setState({ topQ: ev.target.value }), topPlaceholder: topGallery ? 'Search ' + topAll.length + ' ' + topNoun + 's' : '', galleryDirection: topGallery ? 'vertical' : 'horizontal', galleryAvail: galleryAvail && !idle, layerGallery: pill(layer === 'gallery'), setGallery: go({ keepLayer: null, layer: autoLayer === 'gallery' ? 'auto' : 'gallery' }), galleryStyle: `position:absolute;z-index:2;left:24px;right:24px;top:${colTop}px;bottom:${topGallery ? 20 : tlHeight + 36}px`, icGallery: ICON.visual,
       layerGlobe: pill(layer === 'globe'), layerGraph: pill(layer === 'graph'), layerTimeline: pill(layer === 'timeline'), setGlobe: go({ keepLayer: null, layer: autoLayer === 'globe' ? 'auto' : 'globe' }), setGraph: go({ keepLayer: null, layer: autoLayer === 'graph' ? 'auto' : 'graph' }), setTimeline: go({ keepLayer: null, layer: autoLayer === 'timeline' ? 'auto' : 'timeline' }),
       resetLayer: go({ keepLayer: null, layer: 'auto' }), layerManual: s.layer !== 'auto',
       hasRoles: !!D.roles && layer === 'globe', roleMade: pill(role === 'made'), roleHeld: pill(role === 'held'), setMade: go({ role: 'made' }), setHeld: go({ role: 'held' }),
