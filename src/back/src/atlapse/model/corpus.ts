@@ -1,0 +1,202 @@
+// The in-memory model: nodes derived from raw entities, article texts with
+// their links resolved to entries, and topics. Everything here can be thrown
+// away and rebuilt from the raw cache; nothing is persisted.
+import type { Raw, WdEntity, WdLabel } from '../raw/wiki';
+import { derive, factRefs, refsOf, type Lookup, type Node } from './derive';
+import { listLinks, readArticle } from './html';
+import { label as wdLabel, description as wdDescription } from './wd';
+
+/** A text segment whose link, if any, is resolved to an entry id. */
+export type ModelSeg = { text: string; to?: string };
+export type ModelProse = { to: string; label: string; sentence: string; count: number; inLead: boolean };
+export type PageModel = { lead: ModelSeg[]; links: ModelProse[]; url: string; fetchedAt: string };
+/** `score`: how much each member belongs to the topic (0..1), for ranking. */
+export type TopicModel = { seed: string; members: string[]; score: Record<string, number>; builtAt: string };
+
+/** Section headings on year and decade pages that list people, not happenings. */
+const NOT_HAPPENINGS = /^(births|deaths|people|world leaders|leaders|population|sports|nobel|popular culture|nobility)/;
+
+export class Corpus {
+  readonly nodes = new Map<string, Node>();
+  private labels = new Map<string, WdLabel>();
+  private entities = new Map<string, WdEntity>();
+  private pages = new Map<string, Promise<PageModel | null>>();
+  private topics = new Map<string, Promise<TopicModel>>();
+  readonly built = new Map<string, TopicModel>();
+
+  constructor(readonly raw: Raw, private o: { topicLinkCap: number }) {}
+
+  readonly look: Lookup = {
+    label: (q) => {
+      const l = this.labels.get(q);
+      if (l) return l;
+      const e = this.entities.get(q) ?? this.nodes.get(q)?.entity;
+      return e ? { id: q, label: wdLabel(e), description: wdDescription(e) } : undefined;
+    },
+    entity: (q) => this.entities.get(q) ?? this.nodes.get(q)?.entity,
+  };
+
+  /** Loads entries by id: their entities, then the labels and places they refer to, then derives. */
+  async ensure(qids: string[]): Promise<Node[]> {
+    const ids = [...new Set(qids.filter((q) => /^Q\d+$/.test(q)))];
+    const need = ids.filter((q) => !this.nodes.has(q));
+    if (need.length) {
+      const recs = await this.raw.entities(need);
+      const labelIds = new Set<string>();
+      const placeIds = new Set<string>();
+      for (const r of recs.values()) {
+        const refs = refsOf(r.body);
+        refs.labels.forEach((x) => labelIds.add(x));
+        refs.places.forEach((x) => placeIds.add(x));
+      }
+      await Promise.all([this.ensureLabels([...labelIds]), this.ensureEntities([...placeIds])]);
+      for (const [q, r] of recs) if (!this.nodes.has(q)) this.nodes.set(q, derive(r.body, this.look, r.fetchedAt));
+    }
+    return ids.map((q) => this.nodes.get(q)).filter((n): n is Node => !!n);
+  }
+
+  async ensureLabels(qids: string[]) {
+    const need = [...new Set(qids)].filter((q) => !this.look.label(q));
+    if (!need.length) return;
+    for (const [q, l] of await this.raw.labels(need)) this.labels.set(q, l);
+  }
+
+  private async ensureEntities(qids: string[]) {
+    const need = [...new Set(qids)].filter((q) => !this.look.entity(q));
+    if (!need.length) return;
+    for (const [q, r] of await this.raw.entities(need)) this.entities.set(q, r.body);
+  }
+
+  /** Labels for a node's fact values. */
+  async ensureFactLabels(n: Node) {
+    await this.ensureLabels(factRefs(n));
+  }
+
+  async idsForTitles(titles: string[]): Promise<Map<string, string>> {
+    const info = await this.raw.titles(titles);
+    const out = new Map<string, string>();
+    for (const [t, i] of info) if (i.qid && !i.disambiguation && !i.missing) out.set(t, i.qid);
+    return out;
+  }
+
+  /** The node's article: lead and prose links, resolved to entry ids. Null without an English article. */
+  page(qid: string): Promise<PageModel | null> {
+    let p = this.pages.get(qid);
+    if (!p) {
+      p = this.readPage(qid).catch((e) => { this.pages.delete(qid); throw e; });
+      this.pages.set(qid, p);
+    }
+    return p;
+  }
+
+  private async readPage(qid: string): Promise<PageModel | null> {
+    const [n] = await this.ensure([qid]);
+    if (!n?.enwiki) return null;
+    const rec = await this.raw.page(n.enwiki);
+    const art = readArticle(rec.body.text);
+    const ids = await this.idsForTitles([...new Set([...art.links.map((l) => l.title), ...art.lead.filter((s) => s.title).map((s) => s.title!)])]);
+    const norm = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+    const idOf = (t: string) => ids.get(norm(t));
+    return {
+      lead: art.lead.map((s) => {
+        const to = s.title ? idOf(s.title) : undefined;
+        return to && to !== qid ? { text: s.text, to } : { text: s.text };
+      }),
+      links: art.links.map((l) => ({ to: idOf(l.title), label: l.label, sentence: l.sentence, count: l.count, inLead: l.inLead })).filter((l): l is ModelProse => !!l.to && l.to !== qid),
+      url: `https://en.wikipedia.org/wiki/${encodeURIComponent(rec.body.title.replace(/ /g, '_'))}`,
+      fetchedAt: rec.fetchedAt,
+    };
+  }
+
+  /** A topic: the seed plus the entries its article links to that have a place or a date. */
+  topic(seed: string): Promise<TopicModel> {
+    let p = this.topics.get(seed);
+    if (!p) {
+      p = this.buildTopic(seed).catch((e) => { this.topics.delete(seed); throw e; });
+      this.topics.set(seed, p);
+    }
+    return p;
+  }
+
+  private async buildTopic(seed: string): Promise<TopicModel> {
+    const [n] = await this.ensure([seed]);
+    if (!n) throw Object.assign(new Error(`Unknown entry ${seed}`), { statusCode: 404 });
+    const page = await this.page(seed);
+    const linked = [...new Set((page?.links ?? []).map((l) => l.to))].slice(0, this.o.topicLinkCap);
+    const nodes = await this.ensure(linked);
+    const byId = new Map<string, ModelProse>();
+    for (const l of page?.links ?? []) {
+      const k = byId.get(l.to);
+      if (k) k.count += l.count; else byId.set(l.to, { ...l });
+    }
+    const score: Record<string, number> = { [seed]: 1 };
+    for (const x of nodes) {
+      const l = byId.get(x.id);
+      score[x.id] = Math.round(relevance(x, n, l?.count ?? 1, l?.inLead ?? false) * 100) / 100;
+    }
+    const members = [seed, ...nodes.filter((x) => x.time || x.place).map((x) => x.id)];
+    const t = { seed, members: [...new Set(members)], score, builtAt: new Date().toISOString() };
+    this.built.set(seed, t);
+    return t;
+  }
+
+  /** Entries with an English article within `km` of a point (Wikidata Query Service, else Wikipedia's 10 km geosearch). */
+  async around(lon: number, lat: number, km: number): Promise<Node[]> {
+    let ids: string[];
+    try {
+      ids = (await this.raw.around(lon, lat, km)).body.map((h) => h.qid);
+    } catch {
+      const titles = (await this.raw.geosearch(lon, lat)).body;
+      ids = [...(await this.idsForTitles(titles)).values()];
+    }
+    return this.ensure(ids);
+  }
+
+  /** Entries from the year and decade articles that cover a window ("1880s", "1889"). */
+  async during(window: [number, number], perPage = 120): Promise<Node[]> {
+    const titles = discoveryPages(window);
+    const lists = await Promise.all(titles.map(async (t) => {
+      try {
+        const rec = await this.raw.page(t);
+        return listLinks(rec.body.text, { skipSections: NOT_HAPPENINGS }).slice(0, perPage);
+      } catch {
+        return [];
+      }
+    }));
+    const ids = await this.idsForTitles([...new Set(lists.flat())]);
+    return this.ensure([...ids.values()]);
+  }
+}
+
+/**
+ * How much an entry linked from a seed's article belongs to its topic: how
+ * notable it is, how often the article mentions it, whether the lead does,
+ * and whether its dates fall in the seed's own span.
+ */
+export function relevance(x: Node, seed: Node, mentions: number, inLead: boolean): number {
+  const s = seed.time;
+  const t = x.time;
+  let when = 0.5;
+  if (s && t) {
+    const lo = s.y - 20, hi = (s.y2 ?? s.y) + 20;
+    when = t.y <= hi && (t.y2 ?? t.y) >= lo ? 1 : 0;
+  }
+  return 0.35 * x.importance + 0.3 * Math.min(mentions, 5) / 5 + 0.15 * (inLead ? 1 : 0) + 0.2 * when;
+}
+
+const decadeTitle = (d: number) => (d >= 0 ? `${d}s` : `${-d}s BC`);
+const yearTitle = (y: number) => (y > 0 ? (y < 1000 ? `AD ${y}` : String(y)) : `${1 - y} BC`);
+
+/** The decade articles a window touches, plus the year article of its middle year (at most 4 pages). */
+export function discoveryPages(w: [number, number]): string[] {
+  const out: string[] = [];
+  const mid = Math.round((w[0] + w[1]) / 2);
+  out.push(yearTitle(mid));
+  // Decades in historical years: 1880s = 1880–1889, "300s BC" = 309–300 BC.
+  const hist = (y: number) => (y > 0 ? Math.floor(y / 10) * 10 : -Math.floor((1 - y) / 10) * 10);
+  const ds = new Set<number>();
+  for (let y = w[0]; y <= w[1]; y += 1) ds.add(hist(y));
+  const sorted = [...ds].sort((a, b) => Math.abs(a - hist(mid)) - Math.abs(b - hist(mid)));
+  out.push(...sorted.slice(0, 3).map(decadeTitle));
+  return out;
+}

@@ -1,0 +1,198 @@
+// Fetchers for Wikipedia, Wikidata, the Wikidata Query Service and Commons.
+// Each returns the raw response (or one record of a batched response), read
+// through the raw cache. Nothing here interprets the data: that is model/.
+import type { RawRecord, RawStore } from './store';
+import { getJson } from './http';
+
+const WP = 'https://en.wikipedia.org/w/api.php';
+const WD = 'https://www.wikidata.org/w/api.php';
+const WDQS = 'https://query.wikidata.org/sparql';
+const COMMONS = 'https://commons.wikimedia.org/w/api.php';
+
+export type WdSnak = { snaktype: string; property: string; datavalue?: { type: string; value: any } };
+export type WdClaim = { mainsnak: WdSnak; rank: 'preferred' | 'normal' | 'deprecated'; qualifiers?: Record<string, WdSnak[]>; references?: unknown[] };
+export type WdEntity = {
+  id: string;
+  missing?: string;
+  labels?: Record<string, { value: string }>;
+  descriptions?: Record<string, { value: string }>;
+  claims?: Record<string, WdClaim[]>;
+  sitelinks?: Record<string, { title: string }>;
+};
+export type WdLabel = { id: string; label?: string; description?: string };
+export type TitleInfo = { asked: string; title: string; qid?: string; disambiguation: boolean; missing: boolean };
+export type ParsedPage = { title: string; pageid: number; text: string };
+export type AroundHit = { qid: string; sitelinks: number };
+export type ImageInfo = { url?: string; thumb?: string; descriptionUrl?: string; artist?: string; licence?: string; credit?: string };
+
+const chunk = <T>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+const qs = (base: string, p: Record<string, string>) =>
+  `${base}?${new URLSearchParams({ format: 'json', formatversion: '2', ...p }).toString()}`;
+const normTitle = (t: string) => {
+  const s = t.replace(/_/g, ' ').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+export class Raw {
+  private inflight = new Map<string, Promise<RawRecord<any>>>();
+  constructor(private store: RawStore, private o: { userAgent: string; ttl: { page: number; entity: number; discovery: number; search: number } }) {}
+
+  get storeKind() { return this.store.kind; }
+
+  /** Read through the cache, sharing one fetch between concurrent callers. */
+  private async cached<T>(key: string, ttl: number, url: string, fetcher: () => Promise<T>): Promise<RawRecord<T>> {
+    const hit = await this.store.get<T>(key);
+    if (hit) return hit;
+    const running = this.inflight.get(key);
+    if (running) return running;
+    const p = (async () => {
+      const body = await fetcher();
+      const rec: RawRecord<T> = { url, fetchedAt: new Date().toISOString(), body };
+      await this.store.set(key, rec, ttl);
+      return rec;
+    })().finally(() => this.inflight.delete(key));
+    this.inflight.set(key, p);
+    return p;
+  }
+
+  /** Batched reads: cached per item, missing items fetched `size` at a time. */
+  private async batched<T>(keys: string[], keyOf: (k: string) => string, ttl: number, size: number,
+    fetchMany: (ks: string[]) => Promise<{ url: string; items: Map<string, T> }>): Promise<Map<string, RawRecord<T>>> {
+    const out = new Map<string, RawRecord<T>>();
+    const missing: string[] = [];
+    await Promise.all([...new Set(keys)].map(async (k) => {
+      const hit = await this.store.get<T>(keyOf(k));
+      if (hit) out.set(k, hit); else missing.push(k);
+    }));
+    await Promise.all(chunk(missing, size).map(async (ks) => {
+      const { url, items } = await fetchMany(ks);
+      const fetchedAt = new Date().toISOString();
+      await Promise.all(ks.map(async (k) => {
+        const body = items.get(k);
+        if (body === undefined) return;
+        const rec = { url, fetchedAt, body };
+        out.set(k, rec);
+        await this.store.set(keyOf(k), rec, ttl);
+      }));
+    }));
+    return out;
+  }
+
+  private get = <T>(url: string, accept?: string, timeoutMs?: number) => getJson<T>(url, { userAgent: this.o.userAgent, accept, timeoutMs });
+
+  // ── Wikipedia ──────────────────────────────────────────────────────
+
+  /** A whole article as HTML (action=parse), redirects followed. */
+  page(title: string): Promise<RawRecord<ParsedPage>> {
+    const t = normTitle(title);
+    const url = qs(WP, { action: 'parse', page: t, prop: 'text', redirects: '1', disableeditsection: '1', disabletoc: '1', disablelimitreport: '1', maxlag: '5' });
+    return this.cached(`wp:page:${t}`, this.o.ttl.page, url, async () => {
+      const r = await this.get<{ parse: { title: string; pageid: number; text: string } }>(url);
+      return { title: r.parse.title, pageid: r.parse.pageid, text: r.parse.text };
+    });
+  }
+
+  /** Titles to Wikidata ids, following redirects; flags disambiguation pages. */
+  async titles(titles: string[]): Promise<Map<string, TitleInfo>> {
+    const recs = await this.batched<TitleInfo>(titles.map(normTitle), (t) => `wp:title:${t}`, this.o.ttl.page, 50, async (ts) => {
+      const url = qs(WP, { action: 'query', titles: ts.join('|'), prop: 'pageprops', ppprop: 'wikibase_item|disambiguation', redirects: '1', maxlag: '5' });
+      const r = await this.get<{ query: { normalized?: { from: string; to: string }[]; redirects?: { from: string; to: string }[]; pages: { title: string; missing?: boolean; pageprops?: { wikibase_item?: string; disambiguation?: string } }[] } }>(url);
+      const hop = new Map<string, string>();
+      for (const n of r.query.normalized ?? []) hop.set(n.from, n.to);
+      for (const n of r.query.redirects ?? []) hop.set(n.from, n.to);
+      const pages = new Map(r.query.pages.map((p) => [p.title, p]));
+      const items = new Map<string, TitleInfo>();
+      for (const asked of ts) {
+        let t = asked;
+        for (let i = 0; i < 3 && hop.has(t); i++) t = hop.get(t)!;
+        const p = pages.get(t);
+        items.set(asked, { asked, title: t, qid: p?.pageprops?.wikibase_item, disambiguation: p?.pageprops?.disambiguation !== undefined, missing: !p || !!p.missing });
+      }
+      return { url, items };
+    });
+    return new Map([...recs].map(([k, v]) => [k, v.body]));
+  }
+
+  /** Full-text search, in Wikipedia's own ranking. */
+  search(q: string, limit = 10): Promise<RawRecord<string[]>> {
+    const n = q.trim().toLowerCase();
+    const url = qs(WP, { action: 'query', list: 'search', srsearch: n, srlimit: String(limit), srprop: '', maxlag: '5' });
+    return this.cached(`wp:search:${limit}:${n}`, this.o.ttl.search, url, async () => {
+      const r = await this.get<{ query: { search: { title: string }[] } }>(url);
+      return r.query.search.map((s) => s.title);
+    });
+  }
+
+  /** Title prefix search, for suggestions while typing. */
+  prefix(q: string, limit = 8): Promise<RawRecord<string[]>> {
+    const n = q.trim().toLowerCase();
+    const url = qs(WP, { action: 'query', list: 'prefixsearch', pssearch: n, pslimit: String(limit), psnamespace: '0', maxlag: '5' });
+    return this.cached(`wp:prefix:${limit}:${n}`, this.o.ttl.search, url, async () => {
+      const r = await this.get<{ query: { prefixsearch: { title: string }[] } }>(url);
+      return r.query.prefixsearch.map((s) => s.title);
+    });
+  }
+
+  /** Articles with coordinates within 10 km (the API's maximum), nearest first. */
+  geosearch(lon: number, lat: number, limit = 100): Promise<RawRecord<string[]>> {
+    const k = `${lat.toFixed(3)},${lon.toFixed(3)}`;
+    const url = qs(WP, { action: 'query', list: 'geosearch', gscoord: `${lat}|${lon}`, gsradius: '10000', gslimit: String(limit), maxlag: '5' });
+    return this.cached(`wp:geo:${k}:${limit}`, this.o.ttl.discovery, url, async () => {
+      const r = await this.get<{ query: { geosearch: { title: string }[] } }>(url);
+      return r.query.geosearch.map((s) => s.title);
+    });
+  }
+
+  // ── Wikidata ───────────────────────────────────────────────────────
+
+  /** Whole entities: English labels and descriptions, all claims, all sitelinks. */
+  async entities(qids: string[]): Promise<Map<string, RawRecord<WdEntity>>> {
+    return this.batched<WdEntity>(qids, (q) => `wd:entity:${q}`, this.o.ttl.entity, 50, async (ids) => {
+      const url = qs(WD, { action: 'wbgetentities', ids: ids.join('|'), props: 'labels|descriptions|claims|sitelinks', languages: 'en', maxlag: '5' });
+      const r = await this.get<{ entities: Record<string, WdEntity> }>(url);
+      return { url, items: new Map(Object.entries(r.entities).filter(([, e]) => !e.missing)) };
+    });
+  }
+
+  /** Labels only, for classes and fact values that need a name but not a place or date. */
+  async labels(qids: string[]): Promise<Map<string, WdLabel>> {
+    const recs = await this.batched<WdLabel>(qids, (q) => `wd:label:${q}`, this.o.ttl.entity, 50, async (ids) => {
+      const url = qs(WD, { action: 'wbgetentities', ids: ids.join('|'), props: 'labels|descriptions', languages: 'en', maxlag: '5' });
+      const r = await this.get<{ entities: Record<string, WdEntity> }>(url);
+      const items = new Map<string, WdLabel>();
+      for (const [id, e] of Object.entries(r.entities)) items.set(id, { id, label: e.labels?.en?.value, description: e.descriptions?.en?.value });
+      return { url, items };
+    });
+    return new Map([...recs].map(([k, v]) => [k, v.body]));
+  }
+
+  /** Items with coordinates within `km`, with an English article, most linked first. */
+  around(lon: number, lat: number, km: number, limit = 200): Promise<RawRecord<AroundHit[]>> {
+    const k = `${lat.toFixed(2)},${lon.toFixed(2)},${km}`;
+    const query = `SELECT ?item ?sl WHERE {
+      SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${lon.toFixed(4)} ${lat.toFixed(4)})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "${km}" . }
+      ?item wikibase:sitelinks ?sl . FILTER(?sl >= 5)
+      ?art schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> .
+    } ORDER BY DESC(?sl) LIMIT ${limit}`;
+    const url = `${WDQS}?query=${encodeURIComponent(query)}`;
+    return this.cached(`wdqs:around:${k}:${limit}`, this.o.ttl.discovery, WDQS, async () => {
+      const r = await this.get<{ results: { bindings: { item: { value: string }; sl: { value: string } }[] } }>(url, 'application/sparql-results+json', 50_000);
+      return r.results.bindings.map((b) => ({ qid: b.item.value.split('/').pop()!, sitelinks: Number(b.sl.value) }));
+    });
+  }
+
+  // ── Commons ────────────────────────────────────────────────────────
+
+  /** A file's URL, thumbnail, author and licence. */
+  image(file: string): Promise<RawRecord<ImageInfo>> {
+    const f = normTitle(file);
+    const url = qs(COMMONS, { action: 'query', titles: `File:${f}`, prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: '960', maxlag: '5' });
+    return this.cached(`commons:image:${f}`, this.o.ttl.page, url, async () => {
+      const r = await this.get<{ query: { pages: { imageinfo?: { url: string; thumburl?: string; descriptionurl?: string; extmetadata?: Record<string, { value: string }> }[] }[] } }>(url);
+      const ii = r.query.pages[0]?.imageinfo?.[0];
+      const md = ii?.extmetadata ?? {};
+      const strip = (s?: string) => s?.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+      return { url: ii?.url, thumb: ii?.thumburl, descriptionUrl: ii?.descriptionurl, artist: strip(md.Artist?.value), licence: strip(md.LicenseShortName?.value), credit: strip(md.Credit?.value) };
+    });
+  }
+}
