@@ -45,7 +45,7 @@ export function Stage({ mapboxToken }: { mapboxToken: string }) {
             <div className="at-grid">
               {cards.map((e) => (
                 <button key={e.id} className="at-tile" onClick={() => intents.open(e.id)}>
-                  {e.thumb ? <EntryImage src={e.thumb} type={e.type === 'person' ? 'work' : e.type} alt="" width={168} height={96} fallback={<EntryShape e={{ ...e, thumb: undefined }} />} /> : <EntryShape e={e} />}
+                  {e.thumb ? <EntryImage src={e.thumb} type={e.type === 'person' ? 'work' : e.type} alt="" width={168} height={96} mode="fit" fallback={<EntryShape e={{ ...e, thumb: undefined }} />} /> : <EntryShape e={e} />}
                   <span style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.3 }}>{e.title}</span>
                   <span className="at-row-meta">{[TYPE_ONE[e.type], entryMeta(e)].join(' · ')}</span>
                 </button>
