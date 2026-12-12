@@ -3,7 +3,7 @@
   // The lens follows the shape of the data: globe when most has a place, graph when not. Timeline rows when time leads, a chart for series.
   constructor(p) { super(p);
     const demo = p.demo || 'writing';
-    const P = { search: {}, read: { focus: 'jikji', concept: 'printing' }, compare: { sel: ['uruk', 'anyang', 'byblos', 'oaxaca'] }, graph: { q: 'idea' }, library: { view: 'library', coll: 'twice' }, libraryTop: { view: 'library' }, browseParis: { view: 'browse', q: 'paris', browseQ: 'paris', hasSearched: true }, searchTop: { view: 'start' }, projectsTop: { view: 'projects' }, settings: { settings: true },
+    const P = { search: {}, read: { focus: 'jikji', concept: 'printing' }, compare: { sel: ['uruk', 'anyang', 'byblos', 'oaxaca'] }, graph: { q: 'idea' }, library: { view: 'library', coll: 'twice' }, libraryTop: { view: 'library' }, browseParis: { view: 'browse', q: 'paris', browseQ: 'paris', hasSearched: true }, searchTop: { view: 'start' }, realmMercury: { view: 'realm', q: 'mercury', hasSearched: true }, projectsTop: { view: 'projects' }, settings: { settings: true },
       revolutions: { sel: ['doi', 'ddhc', 'caiman'] }, fermat: { focus: 'flt' }, vangogh: { focus: 'starry' }, vangoghHeld: { focus: 'starry', role: 'held' }, plebiscites: { focus: 'p1804' },
       waves: { focus: 'weq' }, wavesModel: { focus: 'sw' }, wavesGlobe: { sel: ['indian', 'tohoku'] }, volcanoes: {}, photo: { focus: 'muybridge' }, blues: { sel: ['rjrec', 'rollin', 'stoneslp'] }, dialectics: { focus: 'tas' }, co2: {}, present: { sel: ['doi', 'ddhc', 'caiman'], width: 'present' },
       empty: {}, typeEntity: { demo: 'vangogh', q: 'van g', typing: true }, typeParse: { demo: 'vangogh', q: 'paintings in Arles 1880s', typing: true },
@@ -69,7 +69,7 @@ __DEMOS__
     if (s.saved.length) COLL.push({ demo: s.demo, id: 'saved', title: 'Saved entries', vis: 'private', ids: s.saved.filter(id => idx[id]), desc: 'Everything you saved in this demo.' });
     const coll = COLL.find(c => c.id === s.coll && c.demo === s.demo) || COLL.find(c => c.demo === s.demo) || COLL[0];
     // Idle: nothing to show on the lens yet (home, settings, projects, or the library before a factbook is chosen)
-    const idle = s.view === 'home' || s.view === 'start' || s.view === 'browse' || s.view === 'projects' || (s.view === 'library' && !s.coll);
+    const idle = s.view === 'home' || s.view === 'start' || s.view === 'browse' || s.view === 'realm' || s.view === 'projects' || (s.view === 'library' && !s.coll);
 
     const view = s.view;
     // ---- Query understanding: free text becomes editable chips (kind, place, time, topic) plus leftover words
@@ -113,7 +113,7 @@ __DEMOS__
     let panel;
     // Settings opens over whatever is in progress and closes back to it
     if (s.settings) panel = 'settings';
-    else if (view === 'home' || view === 'start' || view === 'browse') panel = 'none';
+    else if (view === 'home' || view === 'start' || view === 'browse' || view === 'realm') panel = 'none';
     else if (view === 'projects') panel = s.proj ? 'project' : 'none';
     else if (focus) panel = 'entry';
     else if (view === 'library') panel = s.coll ? 'compare' : 'none';
@@ -355,7 +355,9 @@ __DEMOS__
     const resume = (k, st, term) => () => this.setState(Object.assign({ hasSearched: true, settings: false, view: 'search', demo: k, q: '', qShown: st.q ? '' : (term || ''), sel: [], focus: null, concept: 'all', until: null, expand: null, trail: [], typing: false }, st));
     // Recent searches live in the search bar's dropdown, not the sidebar: they appear as soon as the field is in use, and narrow as you type
     const recentHits = !s.typing ? [] : SESS.filter(([k, label]) => sugWords.every(w => (' ' + label.toLowerCase()).includes(' ' + w) || label.toLowerCase().includes(w))).slice(0, sugWords.length ? 3 : 5);
-    const suggestionsAll = (recentHits.length ? [{ type: 'recent', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', kind: 'Recent searches',
+    const realmHit = s.typing && sugWords.length === 1 && sugWords[0].length >= 2 && 'mercury'.startsWith(sugWords[0]);
+    const realmSug = realmHit ? [{ type: 'recent', kind: 'Meanings', items: [{ type: 'recent', color: T.muted, icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5', title: 'mercury', sub: '5 meanings: planet, element, god, Freddie Mercury, Project Mercury', pick: go({ ...CLR, typing: false, hasSearched: true, view: 'realm', q: 'mercury' }) }] }] : [];
+    const suggestionsAll = realmSug.concat(recentHits.length ? [{ type: 'recent', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', kind: 'Recent searches',
       items: recentHits.map(([k, label, st, when]) => ({ type: 'recent', color: T.muted, icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', title: label, sub: when, pick: resume(k, st, termOf(label)) })) }] : []).concat(suggestions);
     const recentsSide = SESS.map(([k, label, st, when]) => ({ label, when, dots: thumb(k), on: k === s.demo && view === 'search', pick: resume(k, st, termOf(label)) }));
     const continuity = { text: 'You left off at Katsushika Hokusai', sub: 'Van Gogh › Japonisme › Hokusai', pick: resume('vangogh', SESS[0][2]) };
@@ -449,9 +451,9 @@ __DEMOS__
       sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: true, sidebarHidden: !s.sidebar, sbWrapStyle: `position:relative;min-width:0;height:100%;overflow:hidden;visibility:${s.sidebar?'visible':'hidden'}`, settingsOn: !!s.settings, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, ...restore, view: 'projects' }), libraryItems: collections, projectItems: projects,
       navProjects: { current: view === 'projects' ? 'page' : 'false' }, newSearch: resume(s.demo, {}),
       resultGroups, typeRow: typeRow.length > 2 ? typeRow : [], suggestions: suggestionsAll, hasSuggestions: suggestionsAll.length > 0 && s.typing, chips: chipViews, showing, isEmpty, starters, recents, trail, filtersOpen: s.filters, toggleFilters: go({ filters: !s.filters }), kindOpts,
-      hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') { const tq = (ev.target.value || s.q || '').trim(); this.setState(tq ? { ...CLR, typing: false, hasSearched: true, view: 'browse', q: tq, browseQ: tq } : { typing: false }); } else if (ev.key === 'Escape') this.setState({ typing: false }); },
+      hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') { const tq = (ev.target.value || s.q || '').trim(); this.setState(!tq ? { typing: false } : /^mercury$/i.test(tq) ? { ...CLR, typing: false, hasSearched: true, view: 'realm', q: tq } : { ...CLR, typing: false, hasSearched: true, view: 'browse', q: tq, browseQ: tq }); } else if (ev.key === 'Escape') this.setState({ typing: false }); },
       expands, clearExpand: go({ expand: null }), hasExpand: !!ex,
-      themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: !!s.settings, showBar: view === 'search' || view === 'home' || view === 'start' || view === 'browse', barCrumb: view === 'search' || view === 'browse' ? (s.hasSearched || view === 'search' ? go({ ...CLR, view: 'start', hasSearched: true }) : goHome) : null, barCompact: !isHome,
+      isRealm: view === 'realm', realmExit: go({ ...CLR, view: 'start', hasSearched: true }), realmStyle: `position:absolute;z-index:40;top:0;bottom:0;right:0;left:${sbW}px`, themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: !!s.settings, showBar: view === 'search' || view === 'home' || view === 'start' || view === 'browse', barCrumb: view === 'search' || view === 'browse' ? (s.hasSearched || view === 'search' ? go({ ...CLR, view: 'start', hasSearched: true }) : goHome) : null, barCompact: !isHome,
       showCtx: view === 'library' || view === 'projects',
       ctxIcon: view === 'library' ? 'M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.3l2.9-.8 3.5 14.4-2.9.8z' : 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
       ctxSection: view === 'library' ? 'Library' : 'Projects', ctxUp: view === 'library' ? go({ settings: false, keepLayer: null, coll: null, focus: null, sel: [], trail: [], expand: null, topQ: '' }) : go({ settings: false, proj: null, topQ: '' }), ctxUpLabel: 'Back to all ' + (view === 'library' ? 'factbooks' : 'projects'),

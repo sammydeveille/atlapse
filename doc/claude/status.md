@@ -31,6 +31,17 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 20 (12 Dec): realm prototype, end to end
+
+Asked for: an end-to-end prototype so feedback can be given concisely.
+
+- In the main mockup, typing "mercury" now offers "mercury · 5 meanings" in the dropdown. Enter or the suggestion opens the realm flow in place, with the main sidebar. "Search" in its bar goes back up to Search's top level.
+- The whole path is clickable: meanings → the planet → perihelion precession → hover and cross the Einstein bridge → trail → back to the meanings (planet marked visited).
+- Clicks off the stubbed path (other meanings, Explore, other tiles, step links, other bridges, Up in Einstein's panel, the view switch) show a one-line note saying what they would do.
+- A hint at the bottom right suggests the next move.
+- The trail button became an icon with a count, and the previous realm's chip is shortened, so the realm chain fits in the bar.
+- New board: "R · Realm prototype, end to end: type “mercury”, press Enter".
+
 ### Round 19 (11 Dec): the realm model, as a storyboard
 
 Asked for: mockups of the "multi-dimensional realm" idea, to make search hold up for every persona before any implementation.

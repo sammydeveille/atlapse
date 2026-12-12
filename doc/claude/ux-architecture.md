@@ -76,7 +76,12 @@ Panel content is derived, never stored: `settings` → Settings. On home → non
 
 ## 3a. Realms: how search moves (proposed, round 19)
 
-Status: **proposed**, shown as a storyboard on the canvas (boards R0 to R7, component `RealmFlow`). Not yet merged into the main mockup. Iteration one draws only on Wikipedia and Wikidata.
+Status: **proposed**, for feedback. Iteration one draws only on Wikipedia and Wikidata.
+
+- **End to end:** in the main mockup, typing "mercury" shows a "Meanings" suggestion, and Enter (or the suggestion) opens the realm flow in the main area with the normal sidebar. "Search" in its bar returns to Search's top level. Board "R · Realm prototype, end to end".
+- **Storyboard:** boards R0 to R7 start the same component (`RealmFlow`) at each step.
+- **Stubbed:** one path (the planet → perihelion precession → the Einstein bridge → the trail → back to the meanings). Every other click shows a short note saying what it would do, so there are no silent dead ends.
+- A hint line at the bottom right says what to try next.
 
 ### Glossary
 
