@@ -8,7 +8,7 @@ Last updated: 11 December 2026.
 | --- | --- |
 | UI design (mockup) | **Consolidated (12 Dec).** The screens to build are C01–C20 on the canvas, catalogued in `ui-spec.md` with screenshots. Detailed rules are in `ux-architecture.md`. |
 | WS1, front end on stubbed data | **Paused** at the user's request until the UI is settled. The branch `ws1-ui-stubs` exists, cut from `prototype`, and holds only docs. No application code has changed. |
-| WS2 to WS6, back end | Not started. The tech choices will be reassessed before WS2. |
+| WS2 to WS6, back end | **Phase 1 built (12 Dec)** on `claude/project-thread-w3lwl6`: Wikipedia and Wikidata through a raw Redis cache, model in memory, no database yet. The three demos run on real data. See `backend.md`. |
 
 ## Artefacts
 

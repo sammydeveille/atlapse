@@ -1,0 +1,55 @@
+# AtLapse: the back end as built (phase 1)
+
+12 December 2026. Branch `claude/project-thread-w3lwl6`, cut from the front end branch `claude/project-thread-6ulm8z`.
+
+Sammy's rule for this phase: **fetch from Wikipedia and Wikidata, cache the raw responses in Redis, build the model in memory. No database yet**, because the model will keep changing while the UX iterates. So the raw cache knows nothing about the model: a model change means a restart (the model is re-derived from the cache in seconds), never a refetch or a migration. The Postgres plan in `backend-architecture.md` is parked until the model settles.
+
+## Layout
+
+| Where | What |
+| --- | --- |
+| `packages/contract` | `@atlapse/contract`: every shape the UI reads as a zod schema, plus the route table (`routes.ts`). The front end's `data/contract.ts` re-exports it. The server, `HttpData` and `/openapi.json` are all built from it. |
+| `src/back/src/atlapse/raw/` | `store.ts` (Redis, files or memory; gzip; TTL), `http.ts` (User-Agent, per-host rate limits, retries with Retry-After and maxlag), `wiki.ts` (fetchers for Wikipedia, Wikidata, the Query Service and Commons, cached per item). |
+| `src/back/src/atlapse/model/` | Pure derivation. `derive.ts` (entity → entry: type, kind, time, place, importance, facts, typed links), `html.ts` (article → lead with links, prose links with sentences), `corpus.ts` (the in-memory model: entries, pages, topics, discovery for the two strips). |
+| `src/back/src/atlapse/service.ts` | The port's reads with the same rules as `StubData`: source filtering, true totals, strips, hinges. |
+| `src/back/src/atlapse/api/` | Fastify: one route per contract row under `/v1`, zod-checked; `/openapi.json`, `/health`. |
+| `src/front/src/atlapse/data/http.ts` | `HttpData`, chosen with `NEXT_PUBLIC_DATA=http` (`NEXT_PUBLIC_API_URL`, default `http://localhost:4100`). Stubs stay the default. |
+
+## Run it
+
+```
+npm run redis:up                        # only the redis container from infra/docker.yml
+npm run dev:api                         # API on :4100, warms the demo topics
+cd src/front && NEXT_PUBLIC_DATA=http npm run dev
+```
+
+Checks: `cd src/back && npm run atlapse:test && npm run atlapse:typecheck`. `npm run cache:flush` drops the raw cache (only to refresh upstream data before the TTL).
+
+Settings (repo-root `.env`, all optional): `RAW_STORE` (redis, file, memory), `REDIS_URL`, `WIKI_USER_AGENT` (add a contact URL before running anywhere public), `RAW_TTL_*` (seconds; pages and entities 7 days, discovery 3), `ATLAPSE_WARM` (seed QIDs), `TOPIC_LINK_CAP` (200), `ATLAPSE_API_PORT` (4100).
+
+## How the model is derived
+
+- **Ids** are Wikidata QIDs. Link ids are `p:FROM>TO` (prose, Wikipedia) and `t:FROM>TO:PID` (typed, Wikidata).
+- **Type** from the first class label (movement, genre or period → idea; painting, print, building → work; battle, revolution → event; town, planet, museum → place), humans → person, creators → work, then dates and coordinates.
+- **Time** in astronomical years with Wikidata's precision and "circa". Dates before 100,000 BCE are left off (geology, not history).
+- **Place**: own coordinates on Earth, else the place it names, by type (birthplace for people, place of creation for works, location for events). Countries are never used: too coarse, and huge to fetch.
+- **Importance** from the number of Wikipedias with an article.
+- **A topic** is the seed plus the entries its article's prose links to (the 200 most mentioned) that have a place or a date, minus those dated more than 150 years outside a dated seed's span. Members are ranked by relevance: importance, mentions, a lead link, dates within the seed's span.
+- **Here, at other times**: the Query Service's dated items within 50 km with an English article (administrative areas and stations left out), plus loaded entries, outside the topic; the eight most notable in date order.
+- **Elsewhere, at the same time**: events and works linked from the year and decade articles covering ±10 years (around the middle of a lifetime), farther than 50 km, outside the topic, by importance.
+- **Hinge**: the most notable dated, placed entry both topics hold (events and works before ideas, people, places); else the entry the link starts from.
+- **Resolve**: Wikipedia search ranking. When the term's own page is a disambiguation page, the first real result is the topic and the next four are the "Also:" line (Mercury → the planet; also the element, Freddie Mercury, Mercury Records, Project Mercury).
+
+## Measured (12 Dec, on Sammy's Mac)
+
+- Cold start with an empty cache: about 7 minutes and 70 MB from Wikimedia for the five warm topics (about 800 entries). Warm restart from Redis: about 2 to 20 seconds, almost no upstream calls.
+- Cached reads answer in 10 to 100 ms. A strip for a new place or decade costs 1 to 3 minutes once (the Query Service around Paris alone takes about 20 seconds), then is cached for 3 days.
+
+## Known gaps, next
+
+1. Cold strips are slow: prefetch strips for each warm topic's top entries during warm-up, or switch discovery to lighter calls.
+2. Topic membership is the article's link set: good for Van Gogh and the Age of Revolution, noisy for Mercury (the planet's article links to Earth, Mars, the equator). Places of an off-Earth seed are kept off the map so Mercury shows Cards.
+3. Hinges are computed and plausible, not curated (Van Gogh → Hokusai meets at Claude Monet, Paris). The fixture's "Paris · 1887" needs event-level data such as Le Tambourin.
+4. "Sources differ" is not derived yet: there is one source per fact type for now. It comes with a second source (a museum collection).
+5. Pagination, clusters and histograms (`backend-architecture.md` §4) are not built: topics are a few hundred entries at most.
+6. The front end ignores `media.url`; images are fetched and credited but not shown yet.

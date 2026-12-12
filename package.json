@@ -27,6 +27,9 @@
     "dev:front": "cd src/front && npm run dev",
     "stop": "docker-compose -f infra/docker.yml down",
     "test": "cd src/back && npm test",
-    "typecheck": "cd src/back && npm run typecheck && cd ../front && npm run typecheck"
+    "typecheck": "cd src/back && npm run typecheck && cd ../front && npm run typecheck",
+    "dev:api": "cd src/back && npm run atlapse:dev",
+    "redis:up": "docker compose --env-file .env -f infra/docker.yml up -d redis",
+    "cache:flush": "cd src/back && npm run atlapse:flush"
   }
 }
