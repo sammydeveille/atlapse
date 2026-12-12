@@ -1,0 +1,130 @@
+'use client';
+// Hooks: the only way screens and ui/ reach state and data. They read the
+// store, call the query factories and return plain data plus intents.
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo, useRef } from 'react';
+import { useStore } from 'zustand';
+import type { Filter, NodeId } from '../data/contract';
+import { q } from '../data/queries';
+import { formatRange } from '../domain/time';
+import { currentSearch, currentView } from '../state/reducer';
+import { store } from '../state/store';
+import type { AppState, PathStep, ViewState } from '../state/types';
+
+export * as intents from '../state/actions';
+export type { ViewState } from '../state/types';
+
+export function useApp<T>(sel: (s: AppState) => T): T {
+  return useStore(store, sel);
+}
+
+export const useView = (): ViewState | null => useApp(currentView);
+export const useSearch = () => useApp(currentSearch);
+export const useEnabledSources = () => useApp((s) => s.enabledSources);
+
+export function useSources() {
+  return useQuery(q.sources()).data ?? [];
+}
+
+const toFilter = (v: ViewState): Filter => ({
+  ...(v.filter.types?.length ? { types: v.filter.types } : {}),
+  ...(v.filter.time ? { time: v.filter.time } : {}),
+  ...(v.filter.near ? { near: { lon: v.filter.near.lon, lat: v.filter.near.lat, km: v.filter.near.km } } : {}),
+});
+
+/** The topic for the current view, with the view's filter applied (unless exploring). */
+export function useTopic(v: ViewState | null) {
+  const sources = useEnabledSources();
+  const f = v && !v.explore ? toFilter(v) : {};
+  return useQuery({ ...q.topic(v?.topic ?? '', f, sources), enabled: !!v?.topic, placeholderData: (prev) => (prev?.seed === v?.topic ? prev : undefined) });
+}
+
+/** The same topic without any filter: what the map and timeline frame. */
+export function useTopicAll(seed: NodeId | undefined) {
+  const sources = useEnabledSources();
+  return useQuery({ ...q.topic(seed ?? '', {}, sources), enabled: !!seed });
+}
+
+export function useEntry(id: NodeId | undefined, topic: NodeId | undefined) {
+  const sources = useEnabledSources();
+  return useQuery({ ...q.entry(id ?? '', topic, sources), enabled: !!id, retry: false });
+}
+
+export function useStrips(id: NodeId | undefined) {
+  const sources = useEnabledSources();
+  const near = useQuery({ ...q.near(id ?? '', sources), enabled: !!id });
+  const same = useQuery({ ...q.sameTime(id ?? '', sources), enabled: !!id });
+  return { near: near.data, sameTime: same.data };
+}
+
+export function useConnections(id: NodeId | undefined, topic: NodeId | undefined) {
+  const sources = useEnabledSources();
+  return useQuery({ ...q.connections(id ?? '', topic, sources), enabled: !!id }).data ?? [];
+}
+
+export function useExplore(v: ViewState | null) {
+  const sources = useEnabledSources();
+  return useQuery({ ...q.explore(v ? toFilter(v) : {}, sources), enabled: !!v?.explore });
+}
+
+export function useSuggest(term: string) {
+  const sources = useEnabledSources();
+  return useQuery({ ...q.suggest(term, sources), placeholderData: (prev) => prev }).data ?? [];
+}
+
+export function useLinkPreview(link: string | null, topic: NodeId | undefined) {
+  const sources = useEnabledSources();
+  return useQuery({ ...q.link(link ?? '', topic, sources), enabled: !!link }).data ?? null;
+}
+
+/** Prefetch on intent: hovering for 150 ms fetches the entry (and the target topic). */
+export function usePrefetch() {
+  const qc = useQueryClient();
+  const sources = useEnabledSources();
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const start = useCallback(
+    (id: NodeId, topic?: NodeId) => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        void qc.prefetchQuery(q.entry(id, topic, sources));
+        void qc.prefetchQuery(q.near(id, sources));
+        void qc.prefetchQuery(q.sameTime(id, sources));
+      }, 150);
+    },
+    [qc, sources],
+  );
+  const cancel = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  return { start, cancel };
+}
+
+export type PathSegment = { index: number; label: string; sep: 'none' | 'chevron' | 'dot' | 'cross'; current: boolean };
+
+const TYPE_WORD: Record<string, string> = { person: 'People', event: 'Events', work: 'Works', place: 'Places', idea: 'Ideas' };
+
+/** The header path, derived from the search's steps (never stored). */
+export function usePath(): PathSegment[] {
+  const search = useSearch();
+  const sources = useEnabledSources();
+  const steps = search?.path ?? [];
+  const ids = useMemo(() => [...new Set(steps.flatMap((s) => [s.view.topic, s.view.focus]).filter((x): x is string => !!x))], [steps]);
+  const titles = useQueries({ queries: ids.map((id) => q.lite(id, sources)) });
+  const title = (id?: string) => (id ? titles[ids.indexOf(id)]?.data?.title ?? '…' : '');
+  return steps.map((s: PathStep, i): PathSegment => {
+    const v = s.view;
+    const prev = steps[i - 1]?.view;
+    let label: string;
+    let sep: PathSegment['sep'] = i === 0 ? 'none' : 'chevron';
+    if (v.meanings) label = `“${v.meanings}”`;
+    else if (v.explore && v.filter.near) label = v.filter.near.name ? `${v.filter.near.name} · all dates` : 'What happened here';
+    else if (v.explore && v.filter.time) label = `${formatRange(v.filter.time)} · everywhere`;
+    else if (v.focus && v.focus !== v.topic) label = title(v.focus);
+    else if (!v.focus && (v.filter.types?.length || v.filter.time) && prev?.topic === v.topic) {
+      label = [v.filter.types?.map((t) => TYPE_WORD[t]).join(', '), v.filter.time && formatRange(v.filter.time)].filter(Boolean).join(' · ');
+      sep = 'dot';
+    } else label = title(v.topic);
+    if (s.via) sep = 'cross';
+    return { index: i, label, sep, current: i === steps.length - 1 };
+  });
+}
