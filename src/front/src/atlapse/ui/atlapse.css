@@ -49,6 +49,12 @@
 .at-sidebar { width: 232px; flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; padding: 14px 12px; background: var(--at-side); border-right: 0.5px solid rgba(var(--at-line-rgb), 0.15); }
 .at-brand { font-family: 'Newsreader', Georgia, serif; font-size: 22px; letter-spacing: -0.01em; }
 .at-side-item { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px; border: none; border-radius: 10px; background: transparent; font-size: 14px; cursor: pointer; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* A recent search: the close button shows on hover or keyboard focus. */
+.at-side-row { position: relative; display: flex; }
+.at-side-row > .at-side-item { flex: 1; min-width: 0; padding-right: 36px; }
+.at-side-row .at-side-close { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; opacity: 0; color: var(--at-ink2); }
+.at-side-row:hover .at-side-close, .at-side-close:focus-visible { opacity: 1; }
+.at-side-row .at-side-close:hover { color: var(--at-ink); }
 .at-side-item[aria-current='true'] { background: rgba(115, 114, 108, 0.14); font-weight: 500; }
 .at-side-label { padding: 18px 10px 6px; font-size: 12px; font-weight: 500; color: var(--at-muted); }
 .at-ghost { border: none; background: transparent; cursor: pointer; border-radius: 10px; }

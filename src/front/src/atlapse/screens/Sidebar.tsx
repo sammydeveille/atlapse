@@ -21,9 +21,12 @@ export function Sidebar() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2, overflowY: 'auto', minHeight: 0 }}>
         {searches.length === 0 && <span className="at-muted" style={{ padding: '4px 10px', fontSize: 13 }}>Your searches appear here.</span>}
         {searches.map((s) => (
-          <button key={s.id} className="at-side-item" aria-current={page === 'search' && s.id === currentId && !overlay} onClick={() => intents.openRecent(s.id)} title={s.title}>
-            <span className="at-ellipsis">{s.title}</span>
-          </button>
+          <div key={s.id} className="at-side-row">
+            <button className="at-side-item" aria-current={page === 'search' && s.id === currentId && !overlay} onClick={() => intents.openRecent(s.id)} title={s.title}>
+              <span className="at-ellipsis">{s.title}</span>
+            </button>
+            <button className="at-ghost at-icon-btn at-side-close" onClick={() => intents.closeSearch(s.id)} aria-label={`Close ${s.title}`} title="Close">{Icon.close}</button>
+          </div>
         ))}
       </div>
       <div style={{ flex: 1 }} />

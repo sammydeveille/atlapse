@@ -14,6 +14,7 @@ services:
       ATLAPSE_API_PORT: 4100
       RAW_STORE: redis
       REDIS_URL: redis://redis:6379
+      NODE_OPTIONS: --max-old-space-size=1024
       ATLAPSE_CORS: http://localhost:${PORT_FRONT:-3000}
     ports:
       - "${PORT_API:-4100}:4100"
@@ -23,7 +24,7 @@ services:
     depends_on:
       - redis
     restart: unless-stopped
-    mem_limit: ${DOCKER_API_MEM:-768m}
+    mem_limit: ${DOCKER_API_MEM:-1536m}
 
   frontend:
     build:

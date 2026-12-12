@@ -89,6 +89,7 @@ export const goTo = (index: number) => dispatch({ type: 'goTo', index, now: Date
 export const zoomTimeline = (range: [number, number] | null) => dispatch({ type: 'zoomTimeline', range });
 export const newSearch = () => dispatch({ type: 'newSearch' });
 export const openRecent = (id: SearchId) => dispatch({ type: 'openRecent', id, now: Date.now() });
+export const closeSearch = (id: SearchId) => dispatch({ type: 'closeSearch', id });
 export const openLibrary = () => dispatch({ type: 'openLibrary' });
 export const setSource = (id: string, on: boolean) => dispatch({ type: 'setSource', id, on });
 export const openSettings = () => dispatch({ type: 'openSettings' });

@@ -49,7 +49,7 @@ function Shell({ mapboxToken }: { mapboxToken: string }) {
 }
 
 export function AtLapseApp({ mapboxToken }: { mapboxToken: string }) {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } }));
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, gcTime: 30 * 60_000 } } }));
   const [ready, setReady] = useState(false);
   useBoot(() => setReady(true));
   return <QueryClientProvider client={client}>{ready ? <Shell mapboxToken={mapboxToken} /> : null}</QueryClientProvider>;

@@ -60,6 +60,15 @@ const placedBox = (list: EntryLite[]) => bboxOf(list.filter((e) => e.place).map(
 const metaOf = (n: Node) => [formatTime(n.time), n.place?.name].filter(Boolean).join(' · ') || n.kind;
 /** Administrative areas and transport hubs date from their creation as such: not what "at other times" means. */
 const ADMIN = /\b(commune|department|municipality|region|province|canton|arrondissement|county|district|state|country|administrative|territorial|airport|station|metro|motorway|road)\b/i;
+/** A type from a Wikidata description, for suggestions of entries not loaded yet. */
+export function guessType(d = ''): EntryType {
+  const s = d.toLowerCase();
+  if (/\(\d{3,4}\s?[–−-]\s?\d{0,4}\)|\b(born|polymath|painter|writer|artist|singer|politician|actor|actress|scientist|poet|composer|philosopher|king|queen|emperor|footballer|musician)\b/.test(s)) return 'person';
+  if (/\b(battle|war|revolution|uprising|treaty|election|earthquake|festival|mission|disaster|siege|coup)\b/.test(s)) return 'event';
+  if (/\b(painting|song|album|film|novel|book|sculpture|poem|opera|print|series|building|bridge|tower)\b/.test(s)) return 'work';
+  if (/\b(city|town|village|commune|country|river|mountain|island|region|planet|lake|capital)\b/.test(s)) return 'place';
+  return 'idea';
+}
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const proseId = (from: string, to: string) => `p:${from}>${to}`;
@@ -349,13 +358,24 @@ export class Service {
   async suggest(q: string, o: Ctx): Promise<Suggestion[]> {
     const on = onOf(o);
     if (!q.trim()) return [];
+    // Called on every keystroke: entries already in memory answer in full, the
+    // rest from labels and descriptions only (one light, cached call), never whole entities.
     const titles = (await this.c.raw.prefix(q, 10)).body;
-    const ids = await this.c.idsForTitles(titles);
-    const nodes = (await this.c.ensure([...ids.values()])).filter((n) => visible(n, on));
-    return Promise.all(nodes.slice(0, 8).map(async (n) => ({
-      kind: this.c.built.has(n.id) ? 'topic' as const : 'entry' as const,
-      id: n.id, topic: await this.homeTopic(n.id), type: n.type, title: n.title, meta: metaOf(n),
-    })));
+    const ids = [...new Set((await this.c.idsForTitles(titles)).values())].slice(0, 8);
+    await this.c.ensureLabels(ids.filter((id) => !this.c.nodes.has(id)));
+    const out: Suggestion[] = [];
+    for (const id of ids) {
+      const n = this.c.nodes.get(id);
+      if (n) {
+        if (!visible(n, on)) continue;
+        out.push({ kind: this.c.built.has(id) ? 'topic' : 'entry', id, topic: await this.homeTopic(id), type: n.type, title: n.title, meta: metaOf(n) });
+        continue;
+      }
+      const l = this.c.look.label(id);
+      if (!l?.label) continue;
+      out.push({ kind: 'entry', id, topic: id, type: guessType(l.description), title: l.label, meta: l.description ? cap(l.description) : '' });
+    }
+    return out;
   }
 
   async resolve(q: string, o: Ctx): Promise<Resolution> {

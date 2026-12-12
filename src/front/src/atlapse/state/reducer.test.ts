@@ -104,6 +104,15 @@ describe('reducer', () => {
     expect(s.searches.map((x) => x.id)).toEqual(['s1', 's2']);
     expect(s.currentId).toBe('s1');
   });
+
+  it('closing a search removes it; closing the open one leaves a new empty search', () => {
+    const second: Event = { type: 'searchStarted', id: 's2', query: 'rev', title: 'Age of Revolutions', view: { v: 2, topic: 'age_rev', filter: {} }, now: 5 };
+    const other = run([start(), second, { type: 'closeSearch', id: 's1' }]);
+    expect(other.searches.map((x) => x.id)).toEqual(['s2']);
+    expect(other.currentId).toBe('s2');
+    const open = run([start(), second, { type: 'closeSearch', id: 's2' }]);
+    expect(open.currentId).toBeNull();
+  });
 });
 
 describe('url codec', () => {
