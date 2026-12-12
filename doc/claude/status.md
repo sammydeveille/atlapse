@@ -31,6 +31,19 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 27 (12 Dec): searches managed as in Claude
+
+User feedback: copy the way Claude manages chats, in the sidebar, and in a top bar above the main content when the sidebar is hidden.
+
+- **Sidebar:**
+  - New search, with a round clay plus.
+  - Searches, Library and Projects rows.
+  - Starred and Recents lists of plain titles. Recents are ordered by last use, and the current one is highlighted.
+  - ⋯ on hover, with Star, Rename, Add to project and Delete.
+- **Sidebar hidden:** a top bar with the sidebar button, +, and the current search title ▾. The menu switches searches and holds the same actions.
+- Search titles describe the search ("Mercury, the planet → Einstein").
+- Replaces round 26's dotted list and corner switcher.
+
 ### Round 26 (12 Dec): concurrent searches
 
 - Several searches can be open at once, each with its own Prism or Realm, path, trail, entry and view.

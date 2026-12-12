@@ -123,7 +123,7 @@ class Component extends DCLogic {
   constructor(p) {
     super(p);
     const st = p.step || 'model';
-    const seeded = { ...V0(), mercury: ['transit', 'leverrier', 'precession'] }, base = { toast: '', hover: null, trail: false, path: [], hinge: null, realm: 'mercury', eid: null, visited: V0(), log: [], term: 'Mercury', draft: '', sb: true, switcher: false };
+    const seeded = { ...V0(), mercury: ['transit', 'leverrier', 'precession'] }, base = { toast: '', hover: null, trail: false, path: [], hinge: null, realm: 'mercury', eid: null, visited: V0(), log: [], term: 'Mercury', draft: '', sb: true, head: false, menuFor: null };
     const hop = { realm: 'mercury', eid: 'precession', label: 'explained its orbit', sentence: 'In 1915 Albert Einstein showed that general relativity predicts the missing amount exactly, one of the first tests the new theory passed.' };
     const cross = { view: 'entry', realm: 'einstein', eid: 'einstein', hinge: 'berlin', path: [hop], visited: { ...seeded, einstein: ['einstein'] }, log: [{ realm: 'mercury', via: '' }, { realm: 'einstein', via: 'explained its orbit' }] };
     const S = {
@@ -133,33 +133,35 @@ class Component extends DCLogic {
       crossed: cross, trail: { ...cross, trail: true },
       meaningAgain: { view: 'meaning', visited: { ...seeded, einstein: ['einstein'] }, log: cross.log },
       multi: { view: 'entry', eid: 'precession', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
-      hidden: { view: 'entry', eid: 'precession', visited: seeded, log: [{ realm: 'mercury', via: '' }], sb: false, switcher: true }
+      hidden: { view: 'entry', eid: 'precession', visited: seeded, log: [{ realm: 'mercury', via: '' }], sb: false, head: true }
     };
     this.state = { ...base, ...S[st] };
     // open searches; the boards for concurrent searches start with three
     const more = st === 'multi' || st === 'hidden' ? [
-      { id: 2, ...blank(), view: 'overview', realm: 'einstein', term: 'Albert Einstein', log: [{ realm: 'einstein', via: '' }] },
+      { id: 2, ...blank(), view: 'overview', realm: 'god', term: 'Mercury, the god', log: [{ realm: 'god', via: '' }], starred: true },
+      { id: 4, ...blank(), view: 'overview', realm: 'einstein', term: 'Albert Einstein', log: [{ realm: 'einstein', via: '' }] },
       { id: 3, ...blank(), view: 'entry', realm: 'freddie', eid: 'liveaid', term: 'Freddie Mercury', visited: { ...V0(), freddie: ['freddie', 'liveaid'] }, log: [{ realm: 'freddie', via: '' }] }] : [];
-    this.state.searches = [{ id: 1, ...pickSnap(this.state) }].concat(more);
-    this.state.active = 1; this.state.nextId = 4;
+    this.state.searches = [{ id: 1, t: 9, ...pickSnap(this.state) }].concat(more.map((m, k) => ({ t: 5 - k, ...m })));
+    this.state.active = 1; this.state.nextId = 5;
   }
   renderVals() {
     const P = this.props, s = this.state, R = REALMS[s.realm], E = R.E, e = s.eid ? E[s.eid] : null, view = s.view, panel = view === 'entry';
-    const set = (patch) => () => this.setState({ toast: '', hover: null, trail: false, switcher: false, ...patch });
-    const saved = () => s.searches.map(x => x.id === s.active ? { id: x.id, ...pickSnap(s) } : x);
-    const switchTo = (id) => () => { if (id === s.active) return this.setState({ switcher: false }); const list = saved(), t = list.find(x => x.id === id); this.setState({ searches: list, active: id, ...pickSnap(t), toast: '', hover: null, trail: false, switcher: false }); };
-    const addSearch = (snap, bg, note) => { const id = s.nextId, list = saved().concat({ id, ...snap });
+    const set = (patch) => () => this.setState({ toast: '', hover: null, trail: false, head: false, menuFor: null, ...patch });
+    const saved = () => s.searches.map(x => x.id === s.active ? { ...x, ...pickSnap(s) } : x);
+    const switchTo = (id) => () => { if (id === s.active) return this.setState({ head: false, menuFor: null }); const list = saved().map(x => x.id === id ? { ...x, t: Date.now() } : x), t = list.find(x => x.id === id); this.setState({ searches: list, active: id, ...pickSnap(t), toast: '', hover: null, trail: false, head: false, menuFor: null }); };
+    const addSearch = (snap, bg, note) => { const id = s.nextId, list = saved().concat({ id, t: Date.now(), ...snap });
       if (bg) { clearTimeout(this._t); this.setState({ searches: list, nextId: id + 1, hover: null, toast: note }); this._t = setTimeout(() => this.setState({ toast: '' }), 3200); }
-      else this.setState({ searches: list, active: id, nextId: id + 1, ...snap, toast: '', hover: null, trail: false, switcher: false }); };
+      else this.setState({ searches: list, active: id, nextId: id + 1, ...snap, toast: '', hover: null, trail: false, head: false, menuFor: null }); };
     const newSearch = () => addSearch(blank(), false);
     // open a realm (or one entry of it) in a new search; ⌘/Ctrl-click opens it in the background, like a browser tab
     const openNew = (rk, eid, bg) => { const T = REALMS[rk], id0 = eid || T.main;
       addSearch({ ...blank(), view: 'entry', realm: rk, eid: id0, term: T.name, visited: { ...V0(), [rk]: [id0] }, log: [{ realm: rk, via: 'opened from ' + REALMS[s.realm].chip + ' in a new search' }] }, bg, `Added to your searches: ${id0 === T.main ? T.name : T.E[id0].title}`); };
     const closeSearch = (id) => (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation();
       const list = saved(), i = list.findIndex(x => x.id === id), rest = list.filter(x => x.id !== id);
-      if (!rest.length) { const b = { id: s.nextId, ...blank() }; return this.setState({ searches: [b], active: b.id, nextId: s.nextId + 1, ...pickSnap(b) }); }
-      if (id !== s.active) return this.setState({ searches: rest });
-      const t = rest[Math.max(0, i - 1)]; this.setState({ searches: rest, active: t.id, ...pickSnap(t), hover: null, trail: false }); };
+      if (!rest.length) { const b = { id: s.nextId, ...blank() }; return this.setState({ searches: [b], active: b.id, nextId: s.nextId + 1, ...pickSnap(b), menuFor: null, head: false }); }
+      if (id !== s.active) return this.setState({ searches: rest, menuFor: null });
+      const t = rest[Math.max(0, i - 1)]; this.setState({ searches: rest, active: t.id, ...pickSnap(t), hover: null, trail: false, menuFor: null, head: false }); };
+    const toggleStar = (id) => (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this.setState({ searches: saved().map(x => x.id === id ? { ...x, starred: !x.starred } : x), menuFor: null, head: false }); };
     const mod = (ev) => ev && (ev.metaKey || ev.ctrlKey);
     const say = (t) => () => { clearTimeout(this._t); this.setState({ toast: t }); this._t = setTimeout(() => this.setState({ toast: '' }), 3200); };
     const logged = (rk, via) => s.log.some(l => l.realm === rk) ? s.log : s.log.concat({ realm: rk, via });
@@ -262,24 +264,28 @@ class Component extends DCLogic {
     const hero = e ? shape(e.type, 56, e) : {};
     const MK = ['mercury', 'element', 'god', 'freddie', 'project'];
     const list = saved();
-    const searchRows = list.map(x => { const Rx = REALMS[x.realm], on = x.id === s.active;
-      const title = x.view === 'start' ? 'New search' : x.view === 'meaning' ? x.term : Rx.short;
-      const sub = x.view === 'start' ? 'Nothing searched yet' : x.view === 'meaning' ? '5 meanings' : x.path.length ? x.path.map(h => REALMS[h.realm].chip).concat(Rx.chip).join(' → ') : x.eid && x.eid !== Rx.main ? Rx.E[x.eid].short : 'Overview';
-      const col = x.view === 'start' || x.view === 'meaning' ? '#73726C' : Rx.color;
-      return { title, sub, on: on ? 'true' : 'false', dot: `background:${col}`, style: on ? 'background:var(--surface);box-shadow:0 1px 3px #14141314' : '', pick: switchTo(x.id), close: closeSearch(x.id) }; });
+    // titles as in Claude: what the search is about, plus where it has crossed to
+    const titleOf = (x) => x.view === 'start' ? 'New search' : x.view === 'meaning' ? x.term : x.path.length ? REALMS[x.path[0].realm].name + ' → ' + REALMS[x.realm].chip : REALMS[x.realm].name;
+    const rowOf = (x) => { const on = x.id === s.active, title = titleOf(x), menuOpen = s.menuFor === x.id;
+      return { title, tip: title, on: on ? 'page' : 'false', style: on ? 'background:var(--slot);font-weight:500' : '', pick: switchTo(x.id), menuOpen, moreStyle: menuOpen ? 'opacity:1' : '',
+        more: (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this.setState({ menuFor: menuOpen ? null : x.id }); }, star: toggleStar(x.id), starLabel: x.starred ? 'Unstar' : 'Star', close: closeSearch(x.id) }; };
+    const newestFirst = list.slice().sort((a, b) => (b.t || 0) - (a.t || 0));
+    const starredRows = newestFirst.filter(x => x.starred).map(rowOf), recentRows = newestFirst.filter(x => !x.starred).map(rowOf), cur = list.find(x => x.id === s.active);
     const kicker = (k) => k.charAt(0) + k.slice(1).toLowerCase();
     return {
       rootVars: `grid-template-columns:${s.sb ? '232px ' : ''}minmax(0,1fr) ${panel ? '420px' : '0px'}`,
-      sbOpen: s.sb, sbHidden: !s.sb, toggleSb: () => this.setState({ sb: !s.sb, switcher: false }), toggleSwitcher: () => this.setState({ switcher: !s.switcher }), switcherOpen: !s.sb && s.switcher,
-      searchRows, nSearches: String(list.length), multi: list.length > 1, newSearch,
-      nsSaveAll: say('Saves every open search, with its path and trail, as one project. Not stubbed here.'),
+      sbOpen: s.sb, sbHidden: !s.sb, toggleSb: () => this.setState({ sb: !s.sb, head: false, menuFor: null }), stageStyle: `top:${s.sb ? 0 : 56}px`,
+      starredRows, recentRows, hasStarred: starredRows.length > 0, newSearch, stop: (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); },
+      toggleHead: () => this.setState({ head: !s.head, menuFor: null }), headOpen: !s.sb && s.head, curTitle2: titleOf(cur), curStar: toggleStar(s.active), curStarLabel: cur.starred ? 'Unstar' : 'Star', curDelete: closeSearch(s.active),
+      nsAllSearches: say('Searches lists every search you have run, with its own search box, like Chats in Claude. Not stubbed here.'),
+      nsRename: say('Rename turns the title into a text field. Not stubbed here.'), nsAddProject: say('Add to project files this search, with its path and trail, into a project. Not stubbed here.'),
       navHome: P.onNav ? () => P.onNav('home') : say('Goes to the landing page.'), navLibrary: P.onNav ? () => P.onNav('library') : say('Opens the Library.'),
       navProjects: P.onNav ? () => P.onNav('projects') : say('Opens Projects.'), navSettings: P.onNav ? () => P.onNav('settings') : say('Opens Settings.'),
       isStart: view === 'start', draft: s.draft, onDraft: (ev) => this.setState({ draft: ev.target.value }), onDraftKey: (ev) => { if (ev.key === 'Enter') resolve(ev.target.value); },
       tryList: ['Mercury', 'Albert Einstein', 'Freddie Mercury'].map(l => ({ label: l, pick: () => resolve(l) })),
       cardEnter: () => clearTimeout(this._hv), cardLeave: () => this.setState({ hover: null }),
       termShown: s.term || 'Mercury',
-      isModel: view === 'model', showBar: view !== 'model' && view !== 'start', barStyle: `left:${s.sb ? 24 : 172}px;right:${panel ? 168 : 24}px`,
+      isModel: view === 'model', showBar: view !== 'model' && view !== 'start', barStyle: `left:24px;right:${panel ? 168 : 24}px`,
       barTyped: view === 'meaning', inRealm: view === 'overview' || view === 'entry', chain,
       curName: s.path.length ? R.chip : R.short, curTitle: s.path.length ? R.name + ' · overview' : R.name + ' · choose another meaning', curDot: `background:${C}`, curPick: s.path.length ? set({ view: 'overview' }) : set({ view: 'meaning' }),
       showBack: !!s.path.length, showFilter: s.path.length === 0, showTrailBtn: view !== 'meaning' && view !== 'model',

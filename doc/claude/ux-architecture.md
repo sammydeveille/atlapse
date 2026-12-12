@@ -130,31 +130,37 @@ Agreed names (12 Dec): **Prism** for the screen of meanings, **Realm** for one m
   - No explanatory sentence.
 - **Link legend:** moved out of the entry into a "?" in the panel header. Hovering or focusing it explains solid and dotted links.
 
-### Concurrent searches (proposed, round 26)
+### Concurrent searches, managed as in Claude (proposed, rounds 26 and 27)
 
-A busy researcher keeps several searches going at once, for example Mercury and Einstein separately.
+A busy researcher keeps several searches going at once, for example Mercury and Einstein separately. Searches are managed the way Claude manages chats.
 
 - **A search is a live workspace.** It keeps its own Prism or Realm, path, trail, open entry and view. Switching is instant and returns exactly where you left.
-- **Sidebar (open):**
-  - "+ New search" (⌘K) sits at the top.
-  - Under **Search**, the open searches are listed, each with:
-    - a colour dot (its realm's colour, grey for an empty search or one at the Prism);
-    - a title (the realm, or the term at the Prism);
-    - a muted second line (the path, such as "Planet → Einstein", or the open entry).
-  - The current search is raised as a white card. × appears on hover to close a search.
-  - With two or more open, "Save these N searches as a project" appears under the list.
-- **Sidebar hidden:** it hides completely (the existing rule). The top-left corner then holds the sidebar button and a **searches switcher**: stacked colour dots and the count. Clicking it opens the same list, with "+ New search", in a popover. The search bar moves right to make room.
+- **Search titles** say what the search is about: the realm ("Mercury, the planet"), the term while at the Prism ("Mercury"), or where it has crossed to ("Mercury, the planet → Einstein"). "New search" until something is searched.
+- **Sidebar (open), as in Claude:**
+  - Atlas and the close-sidebar button.
+  - **New search**, with a round clay plus (⌘K).
+  - Section rows: **Searches** (every search, with its own search box, like Chats), **Library**, **Projects**.
+  - **Starred:** starred searches. Shown only when there are any.
+  - **Recents:** the other searches, ordered by last use. Each is a plain single-line title, and the current one is highlighted.
+  - Hovering a row shows **⋯**, which opens Star (Unstar), Rename, Add to project and Delete.
+  - **Settings** at the bottom.
+- **Sidebar hidden** (it hides completely): a slim **top bar** above the main content holds the open-sidebar button, **+** (new search), and the **current search's title with ▾**. The menu under the title has:
+  - New search;
+  - the Starred and Recents lists, to switch;
+  - Star, Rename, Add to project and Delete for the current search.
+  The content moves down by the bar's height.
 - **Opening in a new search from the main view:**
-  - ⌘/Ctrl-click on any link, card, pin, timeline point or meaning opens it as a new search **in the background**, with a toast ("Added to your searches: Mercury, the god"), like a browser tab.
-  - The bridge hover card has **Open in a new search**, which opens it and switches to it. The card stays open while the pointer moves onto it.
+  - ⌘/Ctrl-click on any link, card, pin, timeline point or meaning opens it as a new search **in the background**, with a toast, like a browser tab.
+  - The bridge hover card has **Open in a new search**, which opens it and switches to it.
 - **A new search** opens on "What are you curious about?" with an input and suggestions.
-  - A term with one meaning (Albert Einstein, Freddie Mercury) skips the Prism and opens its Realm.
+  - A term with one meaning skips the Prism.
   - "Search ›" in the bar goes back to this screen within the same search.
-- **Closing** the current search switches to the one above it. Closing the last one leaves an empty new search.
-- Boards: "R8 · Concurrent searches" and "R9 · … sidebar hidden".
+- **Deleting** the current search switches to the next most recent. Deleting the last one leaves an empty new search.
+- Boards: "R8 · Searches, as in Claude" and "R9 · Sidebar hidden".
+- Not stubbed (a note says what would happen): the Searches page, Rename, Add to project.
 - Open points:
   - Offer to switch when a realm is already open in another search.
-  - Whether open searches persist across sessions (proposed: yes, like browser tabs).
+  - Searches persist across sessions, like chats.
 
 ### Rules
 
