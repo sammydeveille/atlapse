@@ -7,6 +7,10 @@ import { ENTRY_TYPES } from '../data/contract';
 import { circleRing } from '../domain/geo';
 import { CLAY, CLAY_TEXT, MAP_STYLE, MAP_STYLE_FALLBACK, THEME, type ThemeName } from '../tokens';
 import { MARK_STATES, PIXEL_RATIO, makeIcon } from './icons';
+
+/** The whole-globe view of the start screen. */
+const START_ZOOM = 1.4;
+const START_LAT = 20;
 import { Emitter, prefersReducedMotion, type MapEngine, type MapEvents, type MapMark, type MapScene } from './scene';
 
 type FC = GeoJSON.FeatureCollection;
@@ -51,8 +55,8 @@ export class MapboxEngine implements MapEngine {
         container: el,
         style: MAP_STYLE[this.theme],
         projection: 'globe',
-        center: [-20, 20],
-        zoom: 1.4,
+        center: [-20, START_LAT],
+        zoom: START_ZOOM,
         attributionControl: true,
         logoPosition: 'bottom-left',
       });
@@ -146,8 +150,18 @@ export class MapboxEngine implements MapEngine {
     const cam = s.camera;
     const reduced = prefersReducedMotion();
     this.spinning = cam.kind === 'idleSpin';
-    if (cam.kind === 'idleSpin') return this.spin();
     const duration = reduced || instant ? 0 : s.crossing ? 1400 : 900;
+    if (cam.kind === 'idleSpin') {
+      // Back to the whole globe first (New search after a zoomed-in topic), then spin.
+      const c = map.getCenter();
+      if (map.getZoom() > START_ZOOM + 0.05 || Math.abs(c.lat - START_LAT) > 1 || map.getPitch() || map.getBearing()) {
+        const key = this.lastCameraKey;
+        map.once('moveend', () => { if (this.spinning && this.lastCameraKey === key) this.spin(); });
+        map.flyTo({ center: [c.lng, START_LAT], zoom: START_ZOOM, pitch: 0, bearing: 0, duration: reduced || instant ? 0 : 1200, essential: !reduced });
+        return;
+      }
+      return this.spin();
+    }
     const padding = { top: 70, bottom: 50, left: 60, right: 60 };
     if (cam.kind === 'center') map.flyTo({ center: cam.lonLat, zoom: cam.zoom, duration, essential: !reduced, padding });
     else {
