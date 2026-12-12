@@ -9,7 +9,7 @@ import { sourcesList } from '../domain/sources';
 import { formatRange } from '../domain/time';
 import { TYPE_LABEL } from '../domain/types';
 import { Prose } from '../ui/Prose';
-import { Row, Skeleton } from '../ui/primitives';
+import { EntryImage, Row, Skeleton } from '../ui/primitives';
 
 const PER_TYPE = 3;
 
@@ -29,14 +29,22 @@ export function TopicPanel({ v }: { v: ViewState }) {
     ? `${t.stats.total} of ${t.unfilteredTotal} entries${v.filter.time ? ` in ${formatRange(v.filter.time)}` : ''} · from ${sourcesList(all.stats.sources, sources)}`
     : `${t.unfilteredTotal} entries${span ? ` · ${formatRange(span)}` : ''} · from ${sourcesList(all.stats.sources, sources)}`;
   const counts = t.stats.byType;
+  const seed = all.members.find((m) => m.id === t.seed);
   const allCount = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
 
   return (
     <>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingRight: 36 }}>
-        <h2 className="at-h2">{t.title}</h2>
-        <div style={{ fontSize: 15, color: 'var(--at-ink2)' }}>{t.line}</div>
-        <div className="at-muted" style={{ fontSize: 13 }}>{meta}</div>
+      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', paddingRight: 36 }}>
+        {seed?.thumb && (
+          <button className="at-ghost" onClick={() => intents.open(seed.id)} title={`Open ${seed.title} (image from Wikimedia Commons; credit and licence on the entry)`} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', flexShrink: 0 }}>
+            <EntryImage src={seed.thumb} type={seed.type} alt={seed.title} width={seed.type === 'person' ? 84 : 112} height={84} fallback={null} />
+          </button>
+        )}
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <h2 className="at-h2">{t.title}</h2>
+          <div style={{ fontSize: 15, color: 'var(--at-ink2)' }}>{t.line}</div>
+          <div className="at-muted" style={{ fontSize: 13 }}>{meta}</div>
+        </div>
       </div>
       <Prose segs={t.lead} topic={t.seed} onFollow={(link, to, out) => void intents.follow(link, to, out)} />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="group" aria-label="Filter by type">

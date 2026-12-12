@@ -8,7 +8,7 @@ import type {
 import { NEAR_KM, SAME_TIME_YEARS, STRIP_SIZE } from './config';
 import type { Corpus } from './model/corpus';
 import { factsOf, PREDICATES, typedEdges, type Node } from './model/derive';
-import { bboxOf, distanceKm, formatRange, formatTime, formatYear, overlaps } from './model/rules';
+import { bboxOf, commonsThumb, distanceKm, formatRange, formatTime, formatYear, overlaps } from './model/rules';
 
 export const SOURCES: Source[] = [
   { id: 'wikipedia', label: 'Wikipedia', short: 'W', description: 'Encyclopaedia text, links between entries', url: 'https://en.wikipedia.org', licence: 'CC BY-SA 4.0' },
@@ -34,6 +34,7 @@ function lite(n: Node, on: On): EntryLite {
     importance: n.importance, sources: keep(n.sources, on),
     ...(n.time && facts ? { time: n.time } : {}),
     ...(n.place && facts ? { place: n.place } : {}),
+    ...(n.image && on.has(IMAGES) ? { thumb: commonsThumb(n.image) } : {}),
   };
 }
 
@@ -185,7 +186,7 @@ export class Service {
       const img = await this.c.raw.image(n.image).catch(() => null);
       if (img?.body.thumb || img?.body.url) {
         media = {
-          url: img.body.thumb ?? img.body.url, alt: n.title,
+          url: commonsThumb(n.image, 960), alt: n.title,
           credit: `Image: ${img.body.artist ? `${img.body.artist}, ` : ''}Wikimedia Commons`,
           licence: img.body.licence ?? 'see file page',
         };

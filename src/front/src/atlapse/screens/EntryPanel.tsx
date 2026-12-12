@@ -10,7 +10,7 @@ import { formatRange, formatTime } from '../domain/time';
 import { TYPE_ONE } from '../domain/types';
 import { TYPE_COLOR } from '../tokens';
 import { Prose } from '../ui/Prose';
-import { EntryShape, Icon, Row, Skeleton, SourceMark, SourcesDiffer, entryMeta } from '../ui/primitives';
+import { EntryImage, EntryShape, Icon, Row, Skeleton, SourceMark, SourcesDiffer, entryMeta } from '../ui/primitives';
 
 const SHOWN_GROUPS = 3;
 
@@ -33,6 +33,7 @@ export function EntryPanel({ v }: { v: ViewState }) {
   const groups = allConn ? conn : conn.slice(0, SHOWN_GROUPS);
   const connCount = conn.reduce((n, g) => n + g.rows.length, 0);
   const recordIds = [...new Set(e.records.map((r) => r.source))];
+  const commons = e.records.find((r) => r.source === 'commons');
 
   return (
     <>
@@ -46,15 +47,26 @@ export function EntryPanel({ v }: { v: ViewState }) {
         </div>
       )}
 
+      {e.media?.url && (
+        <figure style={{ margin: '0 36px 0 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <EntryImage src={e.media.url} type={isPerson ? 'person' : 'work'} alt={e.media.alt} width={0} height={0} fallback={null} style={{ width: '100%', height: 'auto', maxHeight: 280, aspectRatio: 'auto', objectFit: 'contain', borderRadius: 12, boxShadow: 'none' }} />
+          <figcaption className="at-muted" style={{ fontSize: 11 }}>
+            {e.media.credit} · {e.media.licence}
+            {commons && <> · <a href={commons.url} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>file page</a></>}
+          </figcaption>
+        </figure>
+      )}
+
       <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', paddingRight: 36 }}>
-        <div role="img" aria-label={e.media ? `${e.media.alt}, image from Wikimedia Commons` : `${TYPE_ONE[e.type]} shape`}
-          style={{ flexShrink: 0, width: isPerson ? 88 : 112, height: 88, borderRadius: isPerson ? 999 : 12, background: 'var(--at-slot)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '0.5px solid rgba(var(--at-line-rgb),0.15)' }}>
-          <EntryShape e={e} size={isPerson ? 52 : 44} />
-        </div>
+        {!e.media?.url && (
+          <div role="img" aria-label={`${TYPE_ONE[e.type]} shape`}
+            style={{ flexShrink: 0, width: isPerson ? 88 : 112, height: 88, borderRadius: isPerson ? 999 : 12, background: 'var(--at-slot)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '0.5px solid rgba(var(--at-line-rgb),0.15)' }}>
+            <EntryShape e={e} size={isPerson ? 52 : 44} />
+          </div>
+        )}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
           <span style={{ fontSize: 13, color: TYPE_COLOR[e.type], fontWeight: 500 }}>{TYPE_ONE[e.type]} · {e.kind}</span>
           <h2 className="at-h2" style={{ fontSize: 30 }}>{e.title}</h2>
-          {e.media && <span className="at-muted" style={{ fontSize: 11 }}>{e.media.credit} · {e.media.licence}</span>}
         </div>
       </div>
 
