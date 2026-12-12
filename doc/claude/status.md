@@ -31,6 +31,17 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 22 (12 Dec): every realm entry connected
+
+Asked for: the tiles and links that only showed "only Perihelion precession is stubbed" should open.
+
+- The realm flow is now built from data: Mercury, the planet (11 entries: 3 people, 4 events, 2 places, 2 ideas) and Albert Einstein (5 entries). Each entry has its own short text with links.
+- Tiles, solid links, timeline points and breadcrumbs all open entries. The overview, timeline control, trail and "Visited · N read" are computed from what was opened.
+- Bridges: Einstein can be reached from Perihelion precession and from Vulcan, each with its own bridge name. Berlin's link to Mercury's orbit returns to the entry you crossed from and cuts the path.
+- The bridge card quotes the sentence the link sits in, taken from the entry text.
+- Still notes rather than screens: the other four meanings, Explore, bridges to unstubbed realms, the view switch.
+- Logic and data copied to `design/mockup-realm-flow.js`.
+
 ### Round 21 (12 Dec): realm copy cuts, and a navigation analysis
 
 - Dropped from the realm flow: the "means N different things" subtitle, the source note under the meaning cards, and "N meanings" next to the term (bar, trail and dropdown).

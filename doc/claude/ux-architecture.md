@@ -80,7 +80,9 @@ Status: **proposed**, for feedback. Iteration one draws only on Wikipedia and Wi
 
 - **End to end:** in the main mockup, typing "mercury" shows a "Meanings" suggestion, and Enter (or the suggestion) opens the realm flow in the main area with the normal sidebar. "Search" in its bar returns to Search's top level. Board "R · Realm prototype, end to end".
 - **Storyboard:** boards R0 to R7 start the same component (`RealmFlow`) at each step.
-- **Stubbed:** one path (the planet → perihelion precession → the Einstein bridge → the trail → back to the meanings). Every other click shows a short note saying what it would do, so there are no silent dead ends.
+- **Stubbed:** two realms built from data (`design/mockup-realm-flow.js`): Mercury, the planet (11 entries) and Albert Einstein (5 entries). Every tile, solid link, timeline point and breadcrumb opens a real entry. Bridges to Einstein exist from two entries, each with its own name ("explained its orbit", "made it unnecessary"). Berlin's link to Mercury's orbit leads back to where you crossed and cuts the path (the loop rule).
+- **Bridge sentences are taken from the entry text itself:** the hover card quotes the sentence the link sits in.
+- **Not stubbed (a short note says what would happen):** the other four meanings, Explore (set level), bridges to realms other than Einstein, and the view switch.
 - A hint line at the bottom right says what to try next.
 
 ### Glossary
