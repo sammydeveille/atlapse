@@ -202,7 +202,7 @@ export class StubData implements AtLapseData {
     const timeOnly = all.filter((e) => matchFilter(e, { time: f.time, near: f.near }));
     const members = timeOnly.filter((e) => matchFilter(e, { types: f.types }));
     const memberSet = new Set(membersOf(seed));
-    const lead = seedRaw.text && on.has(TEXT_SOURCE) ? withLinkIds(seed, segments(seedRaw.text.split('. ').slice(0, 4).join('. '), memberSet, on)) : [{ text: seedRaw.summary ?? seedRaw.kind }];
+    const lead = seedRaw.text && on.has(TEXT_SOURCE) ? withLinkIds(seed, segments(seedRaw.text, memberSet, on)) : [{ text: seedRaw.summary ?? seedRaw.kind }];
     const placed = all.filter((e) => e.place);
     return delay({
       seed, title: seedRaw.title, line: TOPIC.get(seed)?.line ?? `${seedRaw.kind}${seedRaw.time ? ' · ' + formatTime(lite(seedRaw, on).time) : ''}`,
@@ -271,7 +271,7 @@ export class StubData implements AtLapseData {
     for (const l of TYPED) {
       const according = l.attributedTo ? `, according to ${l.attributedTo}` : '';
       if (l.from === id) add(`${l.predicate}${according}`, l, l.to);
-      else if (l.to === id) add(`${INVERSE[l.predicate] ?? l.predicate}${according}`, l, l.from);
+      else if (l.to === id) add(`${INVERSE[l.predicate ?? ''] ?? l.predicate}${according}`, l, l.from);
     }
     for (const p of PROSE) if (p.from === id) add('Mentioned', LINKS.get(p.id)!, p.to);
     const list = [...groups.values()];
