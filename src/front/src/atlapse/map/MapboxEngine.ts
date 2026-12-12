@@ -9,8 +9,16 @@ import { CLAY, CLAY_TEXT, MAP_STYLE, MAP_STYLE_FALLBACK, THEME, type ThemeName }
 import { MARK_STATES, PIXEL_RATIO, makeIcon } from './icons';
 
 /** The whole-globe view of the start screen. */
-const START_ZOOM = 1.4;
 const START_LAT = 20;
+// The idle globe fills about this share of the map's shorter side, so it scales with the screen.
+const START_FILL = 0.72;
+
+/** Globe zoom whose diameter is about START_FILL of the element's shorter side (world size is 512·2^z, diameter ≈ that / π). */
+function startZoom(el: HTMLElement | undefined): number {
+  const side = el ? Math.min(el.clientWidth, el.clientHeight) : 0;
+  if (!side) return 1.4;
+  return Math.min(3, Math.max(0.8, Math.log2((side * START_FILL * Math.PI) / 512)));
+}
 import { Emitter, prefersReducedMotion, type MapEngine, type MapEvents, type MapMark, type MapScene } from './scene';
 
 type FC = GeoJSON.FeatureCollection;
@@ -56,7 +64,7 @@ export class MapboxEngine implements MapEngine {
         style: MAP_STYLE[this.theme],
         projection: 'globe',
         center: [-20, START_LAT],
-        zoom: START_ZOOM,
+        zoom: startZoom(el),
         attributionControl: true,
         logoPosition: 'bottom-left',
       });
@@ -154,10 +162,11 @@ export class MapboxEngine implements MapEngine {
     if (cam.kind === 'idleSpin') {
       // Back to the whole globe first (New search after a zoomed-in topic), then spin.
       const c = map.getCenter();
-      if (map.getZoom() > START_ZOOM + 0.05 || Math.abs(c.lat - START_LAT) > 1 || map.getPitch() || map.getBearing()) {
+      const zoom = startZoom(map.getContainer());
+      if (Math.abs(map.getZoom() - zoom) > 0.05 || Math.abs(c.lat - START_LAT) > 1 || map.getPitch() || map.getBearing()) {
         const key = this.lastCameraKey;
         map.once('moveend', () => { if (this.spinning && this.lastCameraKey === key) this.spin(); });
-        map.flyTo({ center: [c.lng, START_LAT], zoom: START_ZOOM, pitch: 0, bearing: 0, duration: reduced || instant ? 0 : 1200, essential: !reduced });
+        map.flyTo({ center: [c.lng, START_LAT], zoom, pitch: 0, bearing: 0, duration: reduced || instant ? 0 : 1200, essential: !reduced });
         return;
       }
       return this.spin();
@@ -212,7 +221,10 @@ export class MapboxEngine implements MapEngine {
     if (!this.map) return;
     this.map.resize();
     // The layout changed under the camera (panel, header, timeline): frame again unless the reader moved the map.
-    if (this.ready && this.scene && !this.userMoved && this.scene.camera.kind !== 'idleSpin') this.moveCamera(this.scene, true);
+    if (this.ready && this.scene && !this.userMoved) {
+      if (this.scene.camera.kind !== 'idleSpin') this.moveCamera(this.scene, true);
+      else this.map.setZoom(startZoom(this.map.getContainer())); // keep the idle globe sized to the screen
+    }
   }
 
   destroy() {
