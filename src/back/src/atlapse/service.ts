@@ -102,6 +102,15 @@ export class Service {
     return new Set((await this.c.topic(topic)).members);
   }
 
+  /**
+   * Members of a topic only if it is already built. The strips and
+   * connections just leave members out (or mark the rest "out"): building a
+   * whole topic for that, 200 entries, made them take a minute.
+   */
+  private knownMembers(topic: string): Set<string> {
+    return new Set(this.c.built.get(topic)?.members ?? []);
+  }
+
   private segments(lead: { text: string; to?: string }[], from: string, members: Set<string>, on: On): TextSeg[] {
     return lead.map((s) => {
       const t = s.to ? this.c.nodes.get(s.to) : undefined;
@@ -155,7 +164,7 @@ export class Service {
 
   async lite(id: string, o: Ctx): Promise<EntryLite | null> {
     const on = onOf(o);
-    const [n] = await this.c.ensure([id]);
+    const [n] = await this.c.ensureLight([id]);
     return n && visible(n, on) ? lite(n, on) : null;
   }
 
@@ -199,12 +208,12 @@ export class Service {
   async connections(id: string, topic: string | undefined, o: Ctx): Promise<ConnectionGroup[]> {
     const on = onOf(o);
     const n = await this.node(id, on);
-    const members = await this.members(topic ?? (await this.homeTopic(id)));
+    const members = this.knownMembers(topic ?? (await this.homeTopic(id)));
     const out = typedEdges(n.entity);
     const inbound = [...this.c.nodes.values()].filter((x) => x.id !== id).flatMap((x) => typedEdges(x.entity).filter((e) => e.to === id));
     const page = on.has(TEXT) ? await this.c.page(id) : null;
     const prose = (page?.links ?? []).slice(0, 40);
-    await this.c.ensure([...out.map((e) => e.to), ...prose.map((p) => p.to)]);
+    await this.c.ensureLight([...out.map((e) => e.to), ...prose.map((p) => p.to)]).catch(() => []);
 
     const groups = new Map<string, ConnectionGroup>();
     const add = (label: string, link: string, targetId: string, sources: SourceId[]) => {
@@ -233,7 +242,7 @@ export class Service {
     const n = await this.node(id, on);
     const self = lite(n, on);
     if (!self.place) return { items: [], total: 0, km: NEAR_KM };
-    const members = await this.members(await this.homeTopic(id));
+    const members = this.knownMembers(await this.homeTopic(id));
     const found = await this.c.around(self.place.lon, self.place.lat, NEAR_KM);
     const pool = new Map([...found, ...this.c.nodes.values()].map((x) => [x.id, x]));
     const hits: PlacedLite[] = [...pool.values()]
@@ -256,7 +265,7 @@ export class Service {
     const focus: [number, number] = self.time.y2 !== undefined && self.time.y2 - self.time.y > 2 * SAME_TIME_YEARS
       ? [Math.round((self.time.y + self.time.y2) / 2) - SAME_TIME_YEARS, Math.round((self.time.y + self.time.y2) / 2) + SAME_TIME_YEARS]
       : window;
-    const members = await this.members(await this.homeTopic(id));
+    const members = this.knownMembers(await this.homeTopic(id));
     const found = await this.c.during(focus);
     const pool = new Map([...found, ...this.c.nodes.values()].map((x) => [x.id, x]));
     const hits = [...pool.values()]
@@ -310,7 +319,7 @@ export class Service {
     const on = onOf(o);
     const l = await this.linkOf(id);
     if (!l) return null;
-    const [t] = await this.c.ensure([l.to]);
+    const [t] = await this.c.ensureLight([l.to]);
     if (!t || !visible(t, on)) return null;
     const members = await this.members(topic ?? (await this.homeTopic(l.from)));
     return { link: l, target: lite(t, on), hinge: members.has(l.to) ? null : await this.hinge(id, o) };
@@ -389,7 +398,7 @@ export class Service {
     const exact = [...info.values()].find((i) => i.title.toLowerCase() === term.toLowerCase());
     const ambiguous = exact?.disambiguation ?? false;
     const ids = titles.map((t) => info.get(t.charAt(0).toUpperCase() + t.slice(1))).filter((i) => i?.qid && !i.disambiguation).map((i) => i!.qid!);
-    const nodes = (await this.c.ensure(ids)).filter((n) => visible(n, on));
+    const nodes = (await this.c.ensureLight(ids)).filter((n) => visible(n, on));
     if (!nodes.length) return { kind: 'none', term, suggestions: this.demoTitles() };
     const [first, ...rest] = nodes;
     if (ambiguous) {

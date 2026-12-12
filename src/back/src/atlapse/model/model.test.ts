@@ -4,7 +4,8 @@ import type { WdClaim, WdEntity } from '../raw/wiki';
 import { derive, importanceOf, type Lookup } from './derive';
 import { readArticle, sentenceAt, listLinks } from './html';
 import { discoveryPages } from './corpus';
-import { parseTime } from './wd';
+import { best, coord, enwiki, itemIds, parseTime, sitelinkCount } from './wd';
+import { lightEntities } from '../raw/wiki';
 import { parseLinkId } from '../service';
 
 const time = (t: string, precision: number, circa = false): WdClaim => ({
@@ -126,5 +127,39 @@ describe('suggestions', () => {
     expect(guessType('Italian Renaissance polymath (1452−1519)')).toBe('person');
     expect(guessType('1789 battle in France')).toBe('event');
     expect(guessType('painting by Leonardo da Vinci')).toBe('work');
+  });
+});
+
+describe('light entities from the query service', () => {
+  const E = 'http://www.wikidata.org/entity/';
+  const rows: Record<string, { type: string; value: string; datatype?: string }>[] = [
+    { item: { type: 'uri', value: `${E}Q1048` }, sl: { type: 'literal', value: '250' }, lab: { type: 'literal', value: 'Julius Caesar' }, title: { type: 'literal', value: 'Julius Caesar' } },
+    { item: { type: 'uri', value: `${E}Q1048` }, pid: { type: 'uri', value: 'http://www.wikidata.org/prop/P31' }, v: { type: 'uri', value: `${E}Q5` } },
+    { item: { type: 'uri', value: `${E}Q1048` }, pid: { type: 'uri', value: 'http://www.wikidata.org/prop/P570' }, v: { type: 'literal', datatype: 'http://www.w3.org/2001/XMLSchema#dateTime', value: '-0043-03-15T00:00:00Z' }, pr: { type: 'literal', value: '11' } },
+    { item: { type: 'uri', value: `${E}Q308` }, pid: { type: 'uri', value: 'http://www.wikidata.org/prop/P625' }, v: { type: 'literal', value: '<http://www.wikidata.org/entity/Q308> Point(10 20)' } },
+    { item: { type: 'uri', value: `${E}Q90` }, pid: { type: 'uri', value: 'http://www.wikidata.org/prop/P625' }, v: { type: 'literal', value: 'Point(2.35 48.86)' } },
+  ];
+  const m = lightEntities(rows);
+  it('reads classes, notability and the article title', () => {
+    const c = m.get('Q1048')!;
+    expect(itemIds(c, 'P31')).toEqual(['Q5']);
+    expect(sitelinkCount(c)).toBe(250);
+    expect(enwiki(c)).toBe('Julius Caesar');
+    expect(c.light).toBe(true);
+  });
+  it('turns the RDF year 0 back into the action API count (44 BCE stays 44 BCE)', () => {
+    expect(parseTime(best(m.get('Q1048')!, 'P570')[0])).toMatchObject({ y: -43, precision: 'day' });
+  });
+  it('keeps coordinates on Earth only', () => {
+    expect(coord(m.get('Q90')!)).toEqual({ lon: 2.35, lat: 48.86 });
+    expect(coord(m.get('Q308')!)).toBeUndefined();
+  });
+});
+
+describe('light props', () => {
+  it('cover every typed link, so light entries keep their Connections', async () => {
+    const { LIGHT_PROPS } = await import('../raw/wiki');
+    const { PREDICATES } = await import('./derive');
+    expect(Object.keys(PREDICATES).filter((p) => !LIGHT_PROPS.includes(p))).toEqual([]);
   });
 });

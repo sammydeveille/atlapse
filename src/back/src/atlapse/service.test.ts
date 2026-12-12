@@ -26,7 +26,11 @@ const LABELS: Record<string, string> = { Q5: 'human', Q90: 'painter', Q91: 'pain
 async function seeded() {
   const store = new MemoryStore();
   const put = (key: string, body: unknown) => store.set(key, { url: 'test', fetchedAt: '2026-12-12T00:00:00Z', body }, 3600);
-  for (const x of ENTITIES) await put(`wd:entity:${x.id}`, x);
+  for (const x of ENTITIES) {
+    await put(`wd:entity:${x.id}`, x);
+    // What the query service would give for list rows: the same claims, flagged light.
+    await put(`wdqs:light2:${x.id}`, { ...x, light: true });
+  }
   for (const [id, label] of Object.entries(LABELS)) await put(`wd:label:${id}`, { id, label });
   for (const x of ENTITIES) await put(`wp:title:${x.labels!.en.value}`, { asked: x.labels!.en.value, title: x.labels!.en.value, qid: x.id, disambiguation: false, missing: false });
   await put('wp:page:Painter One', {

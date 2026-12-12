@@ -66,4 +66,4 @@ export const firstTime = (e: WdEntity, ...pids: string[]): WdTime | undefined =>
 export const label = (e: WdEntity) => e.labels?.en?.value;
 export const description = (e: WdEntity) => e.descriptions?.en?.value;
 export const enwiki = (e: WdEntity) => e.sitelinks?.enwiki?.title;
-export const sitelinkCount = (e: WdEntity) => Object.keys(e.sitelinks ?? {}).filter((k) => k.endsWith('wiki') && k !== 'commonswiki').length;
+export const sitelinkCount = (e: WdEntity) => e.sitelinkCount ?? Object.keys(e.sitelinks ?? {}).filter((k) => k.endsWith('wiki') && k !== 'commonswiki').length;
