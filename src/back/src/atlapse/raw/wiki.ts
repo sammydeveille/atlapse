@@ -113,6 +113,26 @@ export class Raw {
     return new Map([...recs].map(([k, v]) => [k, v.body]));
   }
 
+  /** The image each article leads with (what Wikipedia itself shows), by title; `file` is absent when there is none. */
+  async pageImages(titles: string[]): Promise<Map<string, { file?: string }>> {
+    const recs = await this.batched<{ file?: string }>(titles.map(normTitle), (t) => `wp:pageimage:${t}`, this.o.ttl.page, 50, async (ts) => {
+      const url = qs(WP, { action: 'query', titles: ts.join('|'), prop: 'pageimages', piprop: 'name', pilimit: '50', redirects: '1', maxlag: '5' });
+      const r = await this.get<{ query: { normalized?: { from: string; to: string }[]; redirects?: { from: string; to: string }[]; pages: { title: string; pageimage?: string }[] } }>(url);
+      const hop = new Map<string, string>();
+      for (const n of [...(r.query.normalized ?? []), ...(r.query.redirects ?? [])]) hop.set(n.from, n.to);
+      const pages = new Map(r.query.pages.map((p) => [p.title, p]));
+      const items = new Map<string, { file?: string }>();
+      for (const asked of ts) {
+        let t = asked;
+        for (let i = 0; i < 3 && hop.has(t); i++) t = hop.get(t)!;
+        const f = pages.get(t)?.pageimage;
+        items.set(asked, f ? { file: f.replace(/_/g, ' ') } : {});
+      }
+      return { url, items };
+    });
+    return new Map([...recs].map(([k, v]) => [k, v.body]));
+  }
+
   /** Full-text search, in Wikipedia's own ranking. */
   search(q: string, limit = 10): Promise<RawRecord<string[]>> {
     const n = q.trim().toLowerCase();

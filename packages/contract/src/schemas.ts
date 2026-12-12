@@ -50,6 +50,8 @@ export const EntryLite = z.object({
   place: Place.optional(),
   importance: z.number(),
   sources: z.array(SourceId),
+  /** A small image (about 330 px wide) from Wikimedia Commons; credit and licence are on the full entry. */
+  thumb: z.string().optional(),
 });
 export type EntryLite = z.infer<typeof EntryLite>;
 

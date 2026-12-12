@@ -46,6 +46,10 @@ Settings (repo-root `.env`, all optional): `RAW_STORE` (redis, file, memory), `R
 - **Model** (in memory): entries keep only the Wikidata claims the model reads (no references, English sitelink only); whole entities stay in the raw cache. Holding whole entities ran the API out of heap at about 1,000 entries; slimmed, about 800 entries take under 200 MB.
 - The front end keeps query results for 30 minutes after a search is left.
 
+## Images
+
+Each entry's image is the one its Wikipedia article leads with (`pageimages`, batched 50 at a time and cached), else Wikidata's P18: Wikidata's is often a giant scan that Commons refuses to thumbnail. Light entries carry `thumb`, a 330 px Commons thumbnail URL built from the file name (no API call; standard widths only, so Wikimedia serves it from cache). The full entry's `media` is the 960 px version with the author and licence from Commons and a link to the file page. Images are hotlinked from upload.wikimedia.org.
+
 ## How the model is derived
 
 - **Ids** are Wikidata QIDs. Link ids are `p:FROM>TO` (prose, Wikipedia) and `t:FROM>TO:PID` (typed, Wikidata).
@@ -71,4 +75,3 @@ Settings (repo-root `.env`, all optional): `RAW_STORE` (redis, file, memory), `R
 3. Hinges are computed and plausible, not curated (Van Gogh → Hokusai meets at Claude Monet, Paris). The fixture's "Paris · 1887" needs event-level data such as Le Tambourin.
 4. "Sources differ" is not derived yet: there is one source per fact type for now. It comes with a second source (a museum collection).
 5. Pagination, clusters and histograms (`backend-architecture.md` §4) are not built: topics are a few hundred entries at most.
-6. The front end ignores `media.url`; images are fetched and credited but not shown yet.

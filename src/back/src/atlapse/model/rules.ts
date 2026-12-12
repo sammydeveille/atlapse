@@ -1,6 +1,7 @@
 // Time and place rules, the same as the front end's domain/time.ts and
 // domain/geo.ts (kept in step by hand; both are small and pure).
 // Years are astronomical (1 BCE = 0). Never a JS Date.
+import { createHash } from 'node:crypto';
 import type { Time } from '@atlapse/contract';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -61,4 +62,19 @@ export function bboxOf(points: { lon: number; lat: number }[]): [number, number,
     s = Math.min(s, p.lat); n = Math.max(n, p.lat);
   }
   return [w, s, e, n];
+}
+
+/**
+ * A Commons thumbnail URL, built without an API call. Widths should be one of
+ * Wikimedia's standard steps (120, 250, 330, 500, 960, 1280) so the thumbnail
+ * is already rendered and cached on their side.
+ */
+export function commonsThumb(file: string, width: 120 | 250 | 330 | 500 | 960 | 1280 = 330): string {
+  const name = file.replace(/ /g, '_');
+  const md5 = createHash('md5').update(name).digest('hex');
+  const enc = encodeURIComponent(name);
+  const ext = name.split('.').pop()!.toLowerCase();
+  if (['tif', 'tiff', 'pdf', 'djvu', 'webm', 'ogv'].includes(ext)) return `https://commons.wikimedia.org/wiki/Special:FilePath/${enc}?width=${width}`;
+  const suffix = ext === 'svg' ? '.png' : '';
+  return `https://upload.wikimedia.org/wikipedia/commons/thumb/${md5[0]}/${md5.slice(0, 2)}/${enc}/${width}px-${enc}${suffix}`;
 }

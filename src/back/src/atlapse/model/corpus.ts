@@ -50,9 +50,30 @@ export class Corpus {
         refs.places.forEach((x) => placeIds.add(x));
       }
       await Promise.all([this.ensureLabels([...labelIds]), this.ensureEntities([...placeIds])]);
-      for (const [q, r] of recs) if (!this.nodes.has(q)) this.nodes.set(q, derive(r.body, this.look, r.fetchedAt));
+      const fresh: Node[] = [];
+      for (const [q, r] of recs) if (!this.nodes.has(q)) { const n = derive(r.body, this.look, r.fetchedAt); this.nodes.set(q, n); fresh.push(n); }
+      await this.pickImages(fresh);
     }
     return ids.map((q) => this.nodes.get(q)).filter((n): n is Node => !!n);
+  }
+
+  /**
+   * The image an entry shows: the one its Wikipedia article leads with, else
+   * Wikidata's. Wikidata's is often a huge scan that Commons will not
+   * thumbnail; the article's is the one editors chose to show.
+   */
+  private async pickImages(nodes: Node[]) {
+    const withArticle = nodes.filter((n) => n.enwiki);
+    if (!withArticle.length) return;
+    const imgs = await this.raw.pageImages(withArticle.map((n) => n.enwiki!)).catch(() => new Map<string, { file?: string }>());
+    for (const n of withArticle) {
+      const t = n.enwiki!.charAt(0).toUpperCase() + n.enwiki!.slice(1);
+      const f = imgs.get(t)?.file;
+      if (f && f !== n.image) {
+        n.image = f;
+        if (!n.sources.includes('commons')) n.sources.push('commons');
+      }
+    }
   }
 
   async ensureLabels(qids: string[]) {

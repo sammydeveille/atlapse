@@ -32,8 +32,27 @@ export function TypeShape({ type, title, year, size = 36 }: { type: EntryType; t
   );
 }
 
-export function EntryShape({ e, size }: { e: Pick<EntryLite, 'type' | 'title' | 'time'>; size?: number }) {
-  return <TypeShape type={e.type} title={e.title} year={e.time?.y} size={size} />;
+/**
+ * An image from Wikimedia Commons, cut to the entry's shape (round for a
+ * person, a rounded square otherwise) with a ring in the type's colour, so
+ * the shape language still reads. Falls back to the plain shape if the image
+ * is missing or fails to load.
+ */
+export function EntryImage({ src, type, alt, width, height, fallback, style }: { src?: string; type: EntryType; alt: string; width: number; height: number; fallback: ReactNode; style?: CSSProperties }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  if (!src || failed) return <>{fallback}</>;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)}
+      style={{ flexShrink: 0, width, height, objectFit: 'cover', borderRadius: type === 'person' ? 999 : Math.min(12, Math.round(height / 5)), boxShadow: `0 0 0 1.5px ${TYPE_COLOR[type]}`, background: 'var(--at-slot)', ...style }} />
+  );
+}
+
+export function EntryShape({ e, size = 36 }: { e: Pick<EntryLite, 'type' | 'title' | 'time' | 'thumb'>; size?: number }) {
+  const shape = <TypeShape type={e.type} title={e.title} year={e.time?.y} size={size} />;
+  const s = size - 4;
+  return <span style={{ flexShrink: 0, width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><EntryImage src={e.thumb} type={e.type} alt="" width={s} height={s} fallback={shape} /></span>;
 }
 
 export function SourceMark({ ids, sources }: { ids: SourceId[]; sources: Source[] }) {
