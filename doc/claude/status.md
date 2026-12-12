@@ -31,6 +31,14 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 25 (12 Dec): names agreed
+
+- **Prism:** the screen where a search term splits into its meanings ("Which Mercury?").
+- **Realm:** one meaning, and its screen (banner, then everything by type).
+- Levels: Prism → Realm → Set → Entry.
+- **Fork** is kept free for copying factbooks and projects later.
+- Board titles and the model board on the canvas use the new names.
+
 ### Round 24 (12 Dec): all five meanings as topics
 
 - Meaning cards titled Planet, Element, God, Freddie Mercury, Project Mercury, smaller (18 px). Footers count entries from the data.

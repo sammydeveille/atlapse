@@ -99,9 +99,14 @@ Status: **proposed**, for feedback. Iteration one draws only on Wikipedia and Wi
 
 ### Glossary
 
+Agreed names (12 Dec): **Prism** for the screen of meanings, **Realm** for one meaning and its screen.
+
+
 - **Realm:** the topic the user is in right now, for example "Mercury, the planet". Its label is always visible in the search bar as a chip.
-- **Meaning level:** the first level when a term is ambiguous ("Which Mercury?"). One card per meaning, taken from Wikipedia's disambiguation page. Each card shows its kind, span and size. Skipped when a term has one meaning.
-- **Levels inside a realm:** meaning → realm overview (sorted by type, the search overview) → set (one section explored on the views) → entry (the panel).
+- **Prism:** the screen where an ambiguous search term splits into its meanings ("Which Mercury?"). One card per meaning, taken from Wikipedia's disambiguation page. Skipped when a term has one meaning.
+- **Levels:** Prism → Realm (one meaning: banner, then everything in it by type) → Set (one section explored on the views) → Entry (one thing, read in the panel).
+- **Realm:** both the concept (the topic you are in) and its screen. Users only ever see the topic's name, never the word "realm".
+- **Fork** is reserved for copying a factbook or project to make your own. It is not a navigation term.
 - **Up:** wider, inside the current realm. It is the panel's breadcrumbs and never leaves the realm.
 - **Step:** a link whose target is in the current realm. Solid underline. The view stays, the ring moves, the trail grows by one.
 - **Bridge:** a link to another realm. Dotted clay underline with ↗. Hovering shows a card: the target, its kind and span, and the bridge's name with the sentence it comes from.
@@ -110,16 +115,16 @@ Status: **proposed**, for feedback. Iteration one draws only on Wikipedia and Wi
 - **Realm chain:** the search bar shows realms as chips with the bridge name between them, in italics: [Mercury · the planet] *explained its orbit →* [Albert Einstein].
 - **Back:** across one bridge, to exactly where the user left (realm, set, entry, view).
 - **Trail:** history grouped by realm, not by step. Steps inside a realm fold together. Bridges start a new line. Clicking a group returns there. The root is the search term, which returns to the meaning level.
-- **Visited meaning:** at the meaning level, a meaning already explored is tagged "Visited · N read", so the user can branch to another meaning (Freddie Mercury). The old branch stays in the trail.
+- **Visited meaning:** on the Prism, a meaning already explored is tagged "Visited · N read", so the user can branch to another meaning (Freddie Mercury). The old branch stays in the trail.
 
 ### Screens (round 23)
 
 - **The search term is shown capitalised** in the bar and the trail ("Mercury").
-- **Which Mercury?:** the heading and one row of five picture cards, centred in the main area. Titles are short (Planet, Element, God, Freddie Mercury, Project Mercury) at 18 px.
+- **Prism ("Which Mercury?"):** the heading and one row of five picture cards, centred in the main area. Titles are short (Planet, Element, God, Freddie Mercury, Project Mercury) at 18 px.
   - Each card has a cover in its type's shape and colour: the planet on a dark sky, the Hg element tile, the ☿ symbol for the god, initials for Freddie Mercury, a 1958 date card for Project Mercury.
   - Below the cover: the title in serif, one line of description, and a footer such as "Planet · 11 entries".
   - A visited meaning has a "✓ Visited · N read" tag on its cover. No explanatory text on this screen.
-- **Topic overview:** a banner in the same style as the card that was clicked. It has a kicker (PLANET, PERSON), a large serif title, one line, "N entries · span · from Wikipedia", and the topic's own art on the right (Mercury's globe, Einstein's initials).
+- **Realm screen:** a banner in the same style as the card that was clicked. It has a kicker (PLANET, PERSON), a large serif title, one line, "N entries · span · from Wikipedia", and the topic's own art on the right (Mercury's globe, Einstein's initials).
   - Below: one section per type with a serif title, a count, and "Explore … on the views →" as a quiet clay text link.
   - Entries are compact cards in a grid (shape, title, one line), with a "Read" tag on entries already opened. The whole topic fits on one screen.
   - No explanatory sentence.

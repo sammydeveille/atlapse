@@ -1,6 +1,6 @@
 # Realm navigation: analysis and consolidated proposal
 
-12 December 2026. Review of the realm prototype (rounds 19 and 20, `ux-architecture.md` §3a), with a proposal to make it simpler, sturdier and better looking. Nothing here is built yet.
+12 December 2026. Terminology agreed after this review: the screen of meanings is the **Prism**, one meaning and its screen is the **Realm**. Review of the realm prototype (rounds 19 and 20, `ux-architecture.md` §3a), with a proposal to make it simpler, sturdier and better looking. Nothing here is built yet.
 
 ## 1. What the prototype gets right
 
