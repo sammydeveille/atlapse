@@ -130,6 +130,32 @@ Agreed names (12 Dec): **Prism** for the screen of meanings, **Realm** for one m
   - No explanatory sentence.
 - **Link legend:** moved out of the entry into a "?" in the panel header. Hovering or focusing it explains solid and dotted links.
 
+### Concurrent searches (proposed, round 26)
+
+A busy researcher keeps several searches going at once, for example Mercury and Einstein separately.
+
+- **A search is a live workspace.** It keeps its own Prism or Realm, path, trail, open entry and view. Switching is instant and returns exactly where you left.
+- **Sidebar (open):**
+  - "+ New search" (⌘K) sits at the top.
+  - Under **Search**, the open searches are listed, each with:
+    - a colour dot (its realm's colour, grey for an empty search or one at the Prism);
+    - a title (the realm, or the term at the Prism);
+    - a muted second line (the path, such as "Planet → Einstein", or the open entry).
+  - The current search is raised as a white card. × appears on hover to close a search.
+  - With two or more open, "Save these N searches as a project" appears under the list.
+- **Sidebar hidden:** it hides completely (the existing rule). The top-left corner then holds the sidebar button and a **searches switcher**: stacked colour dots and the count. Clicking it opens the same list, with "+ New search", in a popover. The search bar moves right to make room.
+- **Opening in a new search from the main view:**
+  - ⌘/Ctrl-click on any link, card, pin, timeline point or meaning opens it as a new search **in the background**, with a toast ("Added to your searches: Mercury, the god"), like a browser tab.
+  - The bridge hover card has **Open in a new search**, which opens it and switches to it. The card stays open while the pointer moves onto it.
+- **A new search** opens on "What are you curious about?" with an input and suggestions.
+  - A term with one meaning (Albert Einstein, Freddie Mercury) skips the Prism and opens its Realm.
+  - "Search ›" in the bar goes back to this screen within the same search.
+- **Closing** the current search switches to the one above it. Closing the last one leaves an empty new search.
+- Boards: "R8 · Concurrent searches" and "R9 · … sidebar hidden".
+- Open points:
+  - Offer to switch when a realm is already open in another search.
+  - Whether open searches persist across sessions (proposed: yes, like browser tabs).
+
 ### Rules
 
 - Inline text links are the main way out of an entry. The explore moves are secondary.

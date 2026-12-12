@@ -31,6 +31,15 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 26 (12 Dec): concurrent searches
+
+- Several searches can be open at once, each with its own Prism or Realm, path, trail, entry and view.
+- **Sidebar:** "+ New search" (⌘K), open searches listed under Search (dot, realm, path line, × on hover), and "Save these N searches as a project".
+- **Sidebar hidden:** hides completely, as agreed. A switcher in the top-left corner (stacked dots and a count) opens the list.
+- **Main view:** ⌘/Ctrl-click opens anything in a background search. The bridge card has "Open in a new search".
+- **New search screen:** terms with one meaning skip the Prism.
+- **User correction during this round:** the collapsed sidebar must hide, not shrink to a rail. The rail was dropped.
+
 ### Round 25 (12 Dec): names agreed
 
 - **Prism:** the screen where a search term splits into its meanings ("Which Mercury?").

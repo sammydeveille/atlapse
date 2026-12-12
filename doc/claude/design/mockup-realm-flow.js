@@ -114,11 +114,16 @@ const REALMS = {
 const OTHER = { relativity: ['General relativity', 'GR', 'Idea · 1915'], neptune: ['Neptune', 'N', 'Planet · found 1846'], kepler: ['Johannes Kepler', 'JK', 'Person · 1571–1630'], hokusai: ['Katsushika Hokusai', 'KH', 'Person · 1760–1849 · Edo'], quantum: ['Quantum theory', 'QT', 'Idea · from 1900'], hermes: ['Hermes', 'H', 'Greek god'], ethiopia: ['Ethiopia', 'ET', 'Country'] };
 const TYPES = [['person', 'People'], ['event', 'Events'], ['place', 'Places'], ['idea', 'Ideas'], ['work', 'Works and objects']];
 const fy = (y) => y < 0 ? `${-y} BC` : String(y);
+const V0 = () => Object.fromEntries(Object.keys(REALMS).map(k => [k, []]));
+// one search = one snapshot of these keys; switching saves the current one and loads the other
+const SNAP = ['view', 'realm', 'eid', 'path', 'hinge', 'visited', 'log', 'term', 'draft'];
+const pickSnap = (o) => Object.fromEntries(SNAP.map(k => [k, o[k]]));
+const blank = () => ({ view: 'start', realm: 'mercury', eid: null, path: [], hinge: null, visited: V0(), log: [], term: '', draft: '' });
 class Component extends DCLogic {
   constructor(p) {
     super(p);
-    const st = p.step || 'model', V0 = () => Object.fromEntries(Object.keys(REALMS).map(k => [k, []]));
-    const seeded = { ...V0(), mercury: ['transit', 'leverrier', 'precession'] }, base = { toast: '', hover: null, trail: false, path: [], hinge: null, realm: 'mercury', eid: null, visited: V0(), log: [] };
+    const st = p.step || 'model';
+    const seeded = { ...V0(), mercury: ['transit', 'leverrier', 'precession'] }, base = { toast: '', hover: null, trail: false, path: [], hinge: null, realm: 'mercury', eid: null, visited: V0(), log: [], term: 'Mercury', draft: '', sb: true, switcher: false };
     const hop = { realm: 'mercury', eid: 'precession', label: 'explained its orbit', sentence: 'In 1915 Albert Einstein showed that general relativity predicts the missing amount exactly, one of the first tests the new theory passed.' };
     const cross = { view: 'entry', realm: 'einstein', eid: 'einstein', hinge: 'berlin', path: [hop], visited: { ...seeded, einstein: ['einstein'] }, log: [{ realm: 'mercury', via: '' }, { realm: 'einstein', via: 'explained its orbit' }] };
     const S = {
@@ -126,26 +131,55 @@ class Component extends DCLogic {
       entry: { view: 'entry', eid: 'precession', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
       bridge: { view: 'entry', eid: 'precession', hover: 'einstein', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
       crossed: cross, trail: { ...cross, trail: true },
-      meaningAgain: { view: 'meaning', visited: { ...seeded, einstein: ['einstein'] }, log: cross.log }
+      meaningAgain: { view: 'meaning', visited: { ...seeded, einstein: ['einstein'] }, log: cross.log },
+      multi: { view: 'entry', eid: 'precession', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
+      hidden: { view: 'entry', eid: 'precession', visited: seeded, log: [{ realm: 'mercury', via: '' }], sb: false, switcher: true }
     };
     this.state = { ...base, ...S[st] };
+    // open searches; the boards for concurrent searches start with three
+    const more = st === 'multi' || st === 'hidden' ? [
+      { id: 2, ...blank(), view: 'overview', realm: 'einstein', term: 'Albert Einstein', log: [{ realm: 'einstein', via: '' }] },
+      { id: 3, ...blank(), view: 'entry', realm: 'freddie', eid: 'liveaid', term: 'Freddie Mercury', visited: { ...V0(), freddie: ['freddie', 'liveaid'] }, log: [{ realm: 'freddie', via: '' }] }] : [];
+    this.state.searches = [{ id: 1, ...pickSnap(this.state) }].concat(more);
+    this.state.active = 1; this.state.nextId = 4;
   }
   renderVals() {
     const P = this.props, s = this.state, R = REALMS[s.realm], E = R.E, e = s.eid ? E[s.eid] : null, view = s.view, panel = view === 'entry';
-    const set = (patch) => () => this.setState({ toast: '', hover: null, trail: false, ...patch });
+    const set = (patch) => () => this.setState({ toast: '', hover: null, trail: false, switcher: false, ...patch });
+    const saved = () => s.searches.map(x => x.id === s.active ? { id: x.id, ...pickSnap(s) } : x);
+    const switchTo = (id) => () => { if (id === s.active) return this.setState({ switcher: false }); const list = saved(), t = list.find(x => x.id === id); this.setState({ searches: list, active: id, ...pickSnap(t), toast: '', hover: null, trail: false, switcher: false }); };
+    const addSearch = (snap, bg, note) => { const id = s.nextId, list = saved().concat({ id, ...snap });
+      if (bg) { clearTimeout(this._t); this.setState({ searches: list, nextId: id + 1, hover: null, toast: note }); this._t = setTimeout(() => this.setState({ toast: '' }), 3200); }
+      else this.setState({ searches: list, active: id, nextId: id + 1, ...snap, toast: '', hover: null, trail: false, switcher: false }); };
+    const newSearch = () => addSearch(blank(), false);
+    // open a realm (or one entry of it) in a new search; ⌘/Ctrl-click opens it in the background, like a browser tab
+    const openNew = (rk, eid, bg) => { const T = REALMS[rk], id0 = eid || T.main;
+      addSearch({ ...blank(), view: 'entry', realm: rk, eid: id0, term: T.name, visited: { ...V0(), [rk]: [id0] }, log: [{ realm: rk, via: 'opened from ' + REALMS[s.realm].chip + ' in a new search' }] }, bg, `Added to your searches: ${id0 === T.main ? T.name : T.E[id0].title}`); };
+    const closeSearch = (id) => (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation();
+      const list = saved(), i = list.findIndex(x => x.id === id), rest = list.filter(x => x.id !== id);
+      if (!rest.length) { const b = { id: s.nextId, ...blank() }; return this.setState({ searches: [b], active: b.id, nextId: s.nextId + 1, ...pickSnap(b) }); }
+      if (id !== s.active) return this.setState({ searches: rest });
+      const t = rest[Math.max(0, i - 1)]; this.setState({ searches: rest, active: t.id, ...pickSnap(t), hover: null, trail: false }); };
+    const mod = (ev) => ev && (ev.metaKey || ev.ctrlKey);
     const say = (t) => () => { clearTimeout(this._t); this.setState({ toast: t }); this._t = setTimeout(() => this.setState({ toast: '' }), 3200); };
     const logged = (rk, via) => s.log.some(l => l.realm === rk) ? s.log : s.log.concat({ realm: rk, via });
     const visit = (rk, eid) => ({ ...s.visited, [rk]: s.visited[rk].filter(x => x !== eid).concat(eid) });
-    const open = (eid, rk = s.realm, extra = {}) => set({ view: 'entry', realm: rk, eid, visited: visit(rk, eid), log: logged(rk, ''), ...extra });
+    const open = (eid, rk = s.realm, extra = {}) => (ev) => mod(ev) ? openNew(rk, eid, true) : set({ view: 'entry', realm: rk, eid, visited: visit(rk, eid), log: logged(rk, ''), ...extra })();
     // a meaning starts a new branch; the old one stays in the trail
-    const pickMeaning = (rk) => set({ view: 'overview', realm: rk, eid: null, path: [], hinge: null, log: logged(rk, 'picked from the meanings') });
+    const pickMeaning = (rk) => (ev) => mod(ev) ? addSearch({ ...blank(), view: 'overview', realm: rk, term: REALMS[rk].name, log: [{ realm: rk, via: '' }] }, true, `Added to your searches: ${REALMS[rk].name}`) : set({ view: 'overview', realm: rk, eid: null, path: [], hinge: null, log: logged(rk, 'picked from the meanings') })();
+    // a new search: Mercury goes through the Prism; a term with one meaning skips it
+    const resolve = (raw) => { const t = (raw || '').trim().toLowerCase(); if (!t) return;
+      const direct = { 'albert einstein': 'einstein', einstein: 'einstein', 'freddie mercury': 'freddie', 'project mercury': 'project', 'mercury (element)': 'element', hg: 'element' }[t];
+      if (t === 'mercury') return this.setState({ view: 'meaning', term: 'Mercury', draft: '', toast: '' });
+      if (direct) return this.setState({ view: 'overview', realm: direct, eid: null, path: [], hinge: null, term: REALMS[direct].name, draft: '', log: logged(direct, ''), toast: '' });
+      say('Only Mercury and Albert Einstein are stubbed as searches in this prototype.')(); };
     // crossing a bridge; a realm already on the path is not added twice: the path is cut back to it (the loop rule)
     const crossTo = (target, hinge, label, sentence) => {
       if (!REALMS[target]) return say(`${(OTHER[target] || [target])[0]} would open its own realm across this bridge. It is not stubbed in this prototype.`);
       const i = s.path.findIndex(h => h.realm === target);
       if (i >= 0) { const h = s.path[i]; return open(h.eid, target, { path: s.path.slice(0, i), hinge: i > 0 ? s.path[i - 1].hinge : null }); }
       const T = REALMS[target], land = T.main;
-      return () => this.setState({ toast: '', hover: null, trail: false, view: 'entry', realm: target, eid: land, hinge: hinge || null,
+      return (ev) => mod(ev) ? openNew(target, land, true) : this.setState({ toast: '', hover: null, trail: false, view: 'entry', realm: target, eid: land, hinge: hinge || null,
         path: s.path.concat({ realm: s.realm, eid: s.eid, label, sentence, hinge: s.hinge }), visited: visit(target, land), log: logged(target, label) });
     };
     const back = () => { const h = s.path[s.path.length - 1]; return open(h.eid, h.realm, { path: s.path.slice(0, -1), hinge: h.hinge || null }); };
@@ -163,8 +197,8 @@ class Component extends DCLogic {
         const onPath = s.path.some(h => h.realm === target);
         bridges.push({ label: bname, name: o[0] });
         segs.push({ t: label, cls: s.hover === target ? 'lk x hot' : 'lk x', pick: crossTo(target, hinge, bname, plain),
-          enter: () => this.setState({ hover: target }), leave: () => { if (this.state.hover === target) this.setState({ hover: null }); },
-          card: { name: o[0], initials: o[1], meta: o[2], label: bname, sentence: plain, foot: !T ? 'Its realm is not stubbed in this prototype.' : onPath ? 'You came from there: this takes you back to where you left it.' : 'Click to cross. Back returns you here.' } });
+          enter: () => { clearTimeout(this._hv); this.setState({ hover: target }); }, leave: () => { clearTimeout(this._hv); this._hv = setTimeout(() => { if (this.state.hover === target) this.setState({ hover: null }); }, 350); },
+          card: { name: o[0], initials: o[1], meta: o[2], label: bname, sentence: plain, foot: !T ? 'Its realm is not stubbed in this prototype.' : onPath ? 'You came from there: this takes you back to where you left it.' : 'Click to cross. Back returns you here.', canNew: !!T && !onPath, openNew: T ? () => openNew(target, T.main, false) : null } });
       });
       segs.push({ t: ' ', cls: '', pick: null, enter: null, leave: null });
     });
@@ -224,14 +258,28 @@ class Component extends DCLogic {
         dot: `width:10px;height:10px;border-radius:999px;margin-top:5px;flex-shrink:0;background:${Rr.color}`,
         pick: v.length ? open(v[v.length - 1], l.realm, pi >= 0 ? { path: s.path.slice(0, pi) } : l.realm === s.realm ? {} : { path: [], hinge: null }) : set({ view: 'overview', realm: l.realm, path: [], hinge: null }) }; });
     const nRead = s.log.reduce((a, l) => a + s.visited[l.realm].length, 0), nBr = s.log.filter(l => l.via && l.via !== 'picked from the meanings').length;
-    const hints = { meaning: 'Pick a meaning', overview: 'Open any card, or read the overview in the banner', entry: s.path.length ? 'Explore here, then press Back or open your trail' : 'Solid links open here. Hover a dotted ↗ link to see where it crosses' };
+    const hints = { start: 'Type a term, or pick one. ⌘K opens a new search', meaning: 'Pick a meaning. ⌘-click opens it in a new search', overview: 'Open any card, or read the overview in the banner', entry: s.path.length ? 'Explore here, then press Back or open your trail' : 'Solid links open here. Hover a dotted ↗ link to see where it crosses' };
     const hero = e ? shape(e.type, 56, e) : {};
     const MK = ['mercury', 'element', 'god', 'freddie', 'project'];
+    const list = saved();
+    const searchRows = list.map(x => { const Rx = REALMS[x.realm], on = x.id === s.active;
+      const title = x.view === 'start' ? 'New search' : x.view === 'meaning' ? x.term : Rx.short;
+      const sub = x.view === 'start' ? 'Nothing searched yet' : x.view === 'meaning' ? '5 meanings' : x.path.length ? x.path.map(h => REALMS[h.realm].chip).concat(Rx.chip).join(' → ') : x.eid && x.eid !== Rx.main ? Rx.E[x.eid].short : 'Overview';
+      const col = x.view === 'start' || x.view === 'meaning' ? '#73726C' : Rx.color;
+      return { title, sub, on: on ? 'true' : 'false', dot: `background:${col}`, style: on ? 'background:var(--surface);box-shadow:0 1px 3px #14141314' : '', pick: switchTo(x.id), close: closeSearch(x.id) }; });
     const kicker = (k) => k.charAt(0) + k.slice(1).toLowerCase();
     return {
-      standalone: !P.embedded,
-      rootVars: `grid-template-columns:${P.embedded ? '' : '232px '}minmax(0,1fr) ${panel ? '420px' : '0px'}`,
-      isModel: view === 'model', showBar: view !== 'model', barStyle: `right:${panel ? 168 : 24}px`,
+      rootVars: `grid-template-columns:${s.sb ? '232px ' : ''}minmax(0,1fr) ${panel ? '420px' : '0px'}`,
+      sbOpen: s.sb, sbHidden: !s.sb, toggleSb: () => this.setState({ sb: !s.sb, switcher: false }), toggleSwitcher: () => this.setState({ switcher: !s.switcher }), switcherOpen: !s.sb && s.switcher,
+      searchRows, nSearches: String(list.length), multi: list.length > 1, newSearch,
+      nsSaveAll: say('Saves every open search, with its path and trail, as one project. Not stubbed here.'),
+      navHome: P.onNav ? () => P.onNav('home') : say('Goes to the landing page.'), navLibrary: P.onNav ? () => P.onNav('library') : say('Opens the Library.'),
+      navProjects: P.onNav ? () => P.onNav('projects') : say('Opens Projects.'), navSettings: P.onNav ? () => P.onNav('settings') : say('Opens Settings.'),
+      isStart: view === 'start', draft: s.draft, onDraft: (ev) => this.setState({ draft: ev.target.value }), onDraftKey: (ev) => { if (ev.key === 'Enter') resolve(ev.target.value); },
+      tryList: ['Mercury', 'Albert Einstein', 'Freddie Mercury'].map(l => ({ label: l, pick: () => resolve(l) })),
+      cardEnter: () => clearTimeout(this._hv), cardLeave: () => this.setState({ hover: null }),
+      termShown: s.term || 'Mercury',
+      isModel: view === 'model', showBar: view !== 'model' && view !== 'start', barStyle: `left:${s.sb ? 24 : 172}px;right:${panel ? 168 : 24}px`,
       barTyped: view === 'meaning', inRealm: view === 'overview' || view === 'entry', chain,
       curName: s.path.length ? R.chip : R.short, curTitle: s.path.length ? R.name + ' · overview' : R.name + ' · choose another meaning', curDot: `background:${C}`, curPick: s.path.length ? set({ view: 'overview' }) : set({ view: 'meaning' }),
       showBack: !!s.path.length, showFilter: s.path.length === 0, showTrailBtn: view !== 'meaning' && view !== 'model',
@@ -256,7 +304,7 @@ class Component extends DCLogic {
       segs, hasHover: !!hv, hv: hv || {}, hasBridges: bridges.length > 0, bridgeList: bridges,
       showBanner: !!last, fromTitle: LR ? LR.name : '', fromLabel: last ? last.label : '',
       toMeaning: set({ view: 'meaning' }), toMeaningVisited: set({ view: 'meaning' }), toOverview: set({ view: 'overview' }),
-      toSearch: P.onExit ? () => P.onExit() : set({ view: 'meaning' }),
+      toSearch: set({ view: 'start', draft: '' }),
       goBack, toggleTrail: () => this.setState({ trail: !s.trail, toast: '' }),
       nsSet: say('Explore opens the set level: this section on the globe, timeline and graph, with its list in the panel. It works like Explore in the search overview. Not stubbed here.'),
       nsLens: say('The view switch works as in the main mockup. Not stubbed here.'),
