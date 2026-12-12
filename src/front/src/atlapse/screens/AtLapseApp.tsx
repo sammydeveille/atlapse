@@ -1,0 +1,56 @@
+'use client';
+// The one screen: sidebar, header with the path, map and timeline always on,
+// reading panel. Mounted once by the Next route; nothing here imports Next.
+import '../ui/atlapse.css';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { intents, useApp, useView } from '../hooks';
+import { useResolvedTheme } from '../hooks/scenes';
+import { useBoot } from '../hooks/meanings';
+import { Sidebar } from './Sidebar';
+import { Header } from './Header';
+import { Stage } from './Stage';
+import { Panel } from './Panel';
+import { Settings } from './Settings';
+import { Library } from './Library';
+
+function Shell({ mapboxToken }: { mapboxToken: string }) {
+  const theme = useResolvedTheme();
+  const sidebarOpen = useApp((s) => s.prefs.sidebarOpen);
+  const page = useApp((s) => s.page);
+  const overlay = useApp((s) => s.overlay);
+  const v = useView();
+  const inSearch = page === 'search' && !!v;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        intents.newSearch();
+      }
+      if (e.key === 'Escape' && overlay) intents.closeOverlay();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [overlay]);
+
+  return (
+    <div className="at-root" data-theme={theme}>
+      {sidebarOpen && <Sidebar />}
+      <div className="at-main">
+        {inSearch && <Header />}
+        <Stage mapboxToken={mapboxToken} />
+        {page === 'library' && <Library />}
+      </div>
+      {inSearch && <Panel />}
+      {overlay === 'settings' && <Settings />}
+    </div>
+  );
+}
+
+export function AtLapseApp({ mapboxToken }: { mapboxToken: string }) {
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } }));
+  const [ready, setReady] = useState(false);
+  useBoot(() => setReady(true));
+  return <QueryClientProvider client={client}>{ready ? <Shell mapboxToken={mapboxToken} /> : null}</QueryClientProvider>;
+}
