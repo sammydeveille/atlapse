@@ -17,6 +17,18 @@ Sammy's rule for this phase: **fetch from Wikipedia and Wikidata, cache the raw 
 
 ## Run it
 
+In Docker (front end, API and Redis; reloads on edits to `src/`):
+
+```
+npm start                               # docker compose up -d: http://localhost:3000, API on :4100
+npm run log                             # follow the logs
+npm stop
+```
+
+The front end container uses `NEXT_PUBLIC_DATA=http`. The earlier prototype's tRPC server and Postgres are behind the `legacy` profile (`docker compose --profile legacy ...`), only needed for `/legacy`. After changing dependencies, rebuild with `npm run docker:rebuild`.
+
+Without Docker for the apps:
+
 ```
 npm run redis:up                        # only the redis container from infra/docker.yml
 npm run dev:api                         # API on :4100, warms the demo topics
