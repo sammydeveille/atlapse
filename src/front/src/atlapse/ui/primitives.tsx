@@ -1,6 +1,6 @@
 'use client';
 // The visual language, once: shape = type, quiet source marks, "sources differ".
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from 'react';
 import type { Alternative, EntryLite, EntryType, Source, SourceId } from '../data/contract';
 import { sourceMark, sourcesList } from '../domain/sources';
 import { formatTime } from '../domain/time';
@@ -38,14 +38,41 @@ export function TypeShape({ type, title, year, size = 36 }: { type: EntryType; t
  * the shape language still reads. Falls back to the plain shape if the image
  * is missing or fails to load.
  */
-export function EntryImage({ src, type, alt, width, height, fallback, style }: { src?: string; type: EntryType; alt: string; width: number; height: number; fallback: ReactNode; style?: CSSProperties }) {
+/**
+ * An entry's picture in a slot of a given size. Pictures come in every shape,
+ * so the slot adapts once the picture's own proportions are known:
+ * - `cover` (small slots): fills the slot; a portrait is cropped from near the top, where faces are.
+ * - `adapt`: the slot keeps its height and takes the picture's proportions (within limits), so nothing is cut.
+ * - `fit`: the whole picture inside the slot, over a blurred copy of itself when the shapes differ a lot.
+ */
+export function EntryImage({ src, type, alt, width, height, fallback, style, mode: asked = 'cover' }: { src?: string; type: EntryType; alt: string; width: number; height: number; fallback: ReactNode; style?: CSSProperties; mode?: 'cover' | 'adapt' | 'fit' }) {
+  // People stay in their round frame, cropped to the face.
+  const mode = type === 'person' && asked === 'adapt' ? 'cover' : asked;
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [src]);
+  const [ratio, setRatio] = useState<number | null>(null); // width / height of the picture itself
+  useEffect(() => { setFailed(false); setRatio(null); }, [src]);
   if (!src || failed) return <>{fallback}</>;
-  return (
+  const onLoad = (ev: SyntheticEvent<HTMLImageElement>) => {
+    const i = ev.currentTarget;
+    if (i.naturalWidth && i.naturalHeight) setRatio(i.naturalWidth / i.naturalHeight);
+  };
+  const portrait = ratio !== null && ratio < 0.9;
+  const w = mode === 'adapt' && ratio !== null ? Math.round(height * Math.min(1.6, Math.max(0.62, ratio))) : width;
+  const radius = type === 'person' && mode === 'cover' && width === height ? 999 : Math.min(12, Math.round(height / 5));
+  const frame: CSSProperties = { flexShrink: 0, width: w, height, borderRadius: radius, boxShadow: `0 0 0 1.5px ${TYPE_COLOR[type]}`, background: 'var(--at-slot)', transition: 'width 160ms ease-out' };
+  const img = (extra: CSSProperties, outer = true) => (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)}
-      style={{ flexShrink: 0, width, height, objectFit: 'cover', borderRadius: type === 'person' ? 999 : Math.min(12, Math.round(height / 5)), boxShadow: `0 0 0 1.5px ${TYPE_COLOR[type]}`, background: 'var(--at-slot)', ...style }} />
+    <img src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} onLoad={onLoad}
+      style={{ ...frame, objectFit: 'cover', objectPosition: portrait ? '50% 22%' : '50% 50%', ...extra, ...(outer ? style : {}) }} />
+  );
+  const mismatch = ratio !== null && Math.max(ratio / (width / height), (width / height) / ratio) > 1.35;
+  if (mode !== 'fit' || !mismatch) return img({});
+  return (
+    <span style={{ ...frame, position: 'relative', overflow: 'hidden', display: 'block', ...style }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" aria-hidden referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(14px) saturate(0.9)', transform: 'scale(1.25)', opacity: 0.55 }} />
+      {img({ position: 'relative', width: '100%', height: '100%', objectFit: 'contain', boxShadow: 'none', borderRadius: 0, background: 'transparent' }, false)}
+    </span>
   );
 }
 

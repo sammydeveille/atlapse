@@ -37,7 +37,7 @@ export function TopicPanel({ v }: { v: ViewState }) {
       <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', paddingRight: 36 }}>
         {seed?.thumb && (
           <button className="at-ghost" onClick={() => intents.open(seed.id)} title={`Open ${seed.title} (image from Wikimedia Commons; credit and licence on the entry)`} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', flexShrink: 0 }}>
-            <EntryImage src={seed.thumb} type={seed.type} alt={seed.title} width={seed.type === 'person' ? 84 : 112} height={84} fallback={null} />
+            <EntryImage src={seed.thumb} type={seed.type} alt={seed.title} width={seed.type === 'person' ? 84 : 112} height={84} fallback={null} mode="adapt" />
           </button>
         )}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
