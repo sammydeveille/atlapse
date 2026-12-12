@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Realm flow</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+.rf{--map:#F0EEE6;--paper:#FAF9F5;--surface:#FFFFFF;--ink:#141413;--muted:#73726C;--line:#E8E6DC;--line2:#D1CFC5;--slot:#F0EEE6;--clay:#D97757;--claytext:#A9502F;--blue:#2E6FA8;--teal:#2E7D74;--fig:#A64D87;--olive:#5E7A3E;--rust:#B5532E;
+  position:absolute;inset:0;display:grid;grid-template-columns:232px minmax(0,1fr) var(--pw,0px);background:var(--map);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:14px;overflow:hidden}
+.rf *{box-sizing:border-box}
+.serif{font-family:'Newsreader',Georgia,serif;font-weight:400}
+.muted{color:var(--muted)}
+.sb{background:var(--paper);border-right:1px solid var(--line);border-radius:0 16px 16px 0;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.sb .logo{font-family:'Newsreader',Georgia,serif;font-size:24px}
+.sb .logo{border:none;background:transparent;cursor:pointer;color:var(--ink);padding:0 6px 0 0}
+.sb button.row{border:none;background:transparent;font:inherit;cursor:pointer;text-align:left;width:100%}
+.sb button.row:hover{background:var(--slot);color:var(--ink)}
+.cornerbtn{position:absolute;z-index:31;top:20px;height:44px;min-width:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 6px 20px #14141314}
+.cornerbtn:hover{border-color:var(--line2)}
+.stackdot{width:12px;height:12px;border-radius:999px;border:2px solid var(--paper);margin-left:-5px}
+.stackdot:first-child{margin-left:0}
+.hdiv{width:1px;height:20px;background:var(--line);margin:0 6px}
+.hpath{display:flex;align-items:center;gap:2px;min-width:0;overflow:hidden;white-space:nowrap}
+.hcrumb{height:34px;padding:0 8px;border:none;border-radius:10px;background:transparent;font:inherit;font-size:14px;color:var(--muted);cursor:pointer;flex-shrink:0}
+.hcrumb:hover{background:var(--slot);color:var(--ink)}
+.hsep{color:var(--muted);font-size:14px;margin:0 2px}
+.hbridge{font-size:14px;margin:0 4px}
+.hlens{position:static !important}
+.hm-trail{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 10px;border:none;border-radius:10px;background:transparent;font:inherit;cursor:pointer}
+.hm-trail:hover{background:var(--slot)}
+.hm-bridge{font-family:'Newsreader',Georgia,serif;font-style:italic;font-size:13px;color:var(--claytext);padding:0 10px 0 28px}
+.mchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);font:inherit;font-size:12px;cursor:pointer}
+.mchip:hover{border-color:var(--ink)}
+.ptools{position:absolute;z-index:5;top:12px;right:12px;display:flex;align-items:center;gap:4px}
+.panel{position:relative}
+.moremenu{top:50px;left:60px;width:260px;padding:6px;display:flex;flex-direction:column;z-index:60}
+.seg{display:flex;gap:2px;padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:999px}
+.seg button{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:none;border-radius:999px;font:inherit;font-size:13px;cursor:pointer}
+.ovw{position:absolute;left:24px;right:24px;top:12px;bottom:16px;overflow:auto;display:flex;flex-direction:column;gap:28px;padding-bottom:16px}
+.rhead{min-height:236px !important;align-items:flex-start !important;padding:30px 34px 64px !important}
+.bfoot{position:absolute;left:34px;right:34px;bottom:18px;display:flex;align-items:center;gap:24px}
+.bstats{display:flex;gap:16px;font-size:12px;opacity:.85;white-space:nowrap}
+.bstat{display:inline-flex;align-items:center;gap:6px}
+.btl{position:relative;flex:1;height:14px;border-bottom:1px solid currentColor;opacity:.55}
+.btd{position:absolute;bottom:-4px;width:7px;height:7px;border-radius:999px;transform:translateX(-50%)}
+.hl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.hcard{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+.hcard:hover{transform:translateY(-3px);box-shadow:0 16px 40px #1414141F}
+.hart{height:128px;display:flex;align-items:center;justify-content:center}
+.hbody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px}
+.htitle{font-size:20px;line-height:1.2}
+.hex{font-size:13px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sech{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:0;border:none;background:transparent;cursor:pointer;color:var(--ink);text-align:left}
+.sech h2{margin:0;font-family:'Newsreader',Georgia,serif;font-weight:400;font-size:22px}
+.secgo{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:13px;color:var(--claytext);opacity:0;transition:opacity .15s}
+.sech:hover .secgo,.sech:focus .secgo{opacity:1}
+.sech:hover h2{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.article{position:absolute;left:24px;right:24px;top:12px;bottom:16px;overflow:auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;padding-bottom:24px}
+.toc{position:sticky;top:0;align-self:start;display:flex;flex-direction:column;gap:2px;padding-top:8px}
+.toch{font-size:12px;color:var(--muted);padding:6px 10px;letter-spacing:.02em}
+.tocrow{display:flex;justify-content:space-between;align-items:center;height:32px;padding:0 10px;border:none;border-radius:8px;background:transparent;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;text-align:left}
+.tocrow:hover{background:var(--slot)}
+.glance{margin-top:18px;padding:8px 6px 12px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.grow{display:flex;justify-content:space-between;padding:6px 10px;font-size:13px}
+.gtl{position:relative;height:14px;margin:8px 12px 0;border-bottom:1px solid var(--line2)}
+.artc{max-width:760px;padding-top:6px}
+.akick{font-size:12px;letter-spacing:.06em}
+.artc h1{margin:6px 0 4px;font-size:52px;line-height:1;font-weight:400}
+.adesc{margin:0 0 18px;font-size:16px;color:var(--muted)}
+.alead{margin:0 0 30px;font-size:19px;line-height:1.65;font-family:'Newsreader',Georgia,serif}
+.asec{margin-bottom:30px}
+.asec h2{margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:26px;font-weight:400}
+.arow{display:flex;gap:14px;padding:12px 8px;border-radius:12px;cursor:pointer}
+.arow:hover{background:#FFFFFFAA}
+.atext{min-width:0;display:flex;flex-direction:column;gap:2px}
+.atitle{font-size:15px;font-weight:500}
+.atext p{margin:0;font-size:14px;line-height:1.55;color:#3D3D3A}
+.stage{position:absolute;left:0;right:0;bottom:0}
+.topbar{position:absolute;z-index:45;top:0;left:0;right:0;height:56px;display:flex;align-items:center;gap:4px;padding:0 16px 0 18px;border-bottom:1px solid transparent}
+.titlebtn{display:flex;align-items:center;gap:7px;height:34px;padding:0 10px;margin-left:0;border:none;border-radius:10px;background:transparent;font:inherit;font-size:14px;font-weight:500;color:var(--ink);cursor:pointer;max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titlebtn:hover{background:var(--slot)}
+.headmenu{top:50px;width:340px;max-height:calc(100vh - 80px);overflow:auto;padding:8px;display:flex;flex-direction:column;gap:1px}
+.hm-new{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border:none;border-radius:10px;background:transparent;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.hm-new:hover,.hm-row:hover{background:var(--slot)}
+.hm-row{display:block;width:100%;text-align:left;height:32px;padding:0 10px;border:none;border-radius:8px;background:transparent;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-sep{height:1px;background:var(--line);margin:6px 4px}
+.danger{color:#B53A2E !important}
+.plusc{width:22px;height:22px;border-radius:999px;background:var(--clay);color:#FAF9F5;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb .newrow{color:var(--ink);font-weight:500;margin-bottom:4px}
+.sb .newrow .plusc{margin-left:-3px}
+.sblabel{font-size:12px;color:var(--muted);padding:14px 10px 4px}
+.clist{display:flex;flex-direction:column;gap:1px}
+.crow{position:relative;display:flex;align-items:center;height:32px;padding:0 6px 0 10px;border-radius:8px;cursor:pointer;flex-shrink:0}
+.crow:hover{background:#F0EEE6B3}
+.ct{flex:1;min-width:0;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmore{width:24px;height:24px;border:none;border-radius:6px;background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:pointer;flex-shrink:0;opacity:0}
+.crow:hover .cmore,.cmore:focus{opacity:1}
+.cmore:hover{background:var(--line);color:var(--ink)}
+.rmenu{position:absolute;z-index:70;top:30px;right:0;width:180px;padding:6px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 36px #14141329;display:flex;flex-direction:column}
+.rmenu button{text-align:left;height:32px;padding:0 10px;border:none;border-radius:8px;background:transparent;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.rmenu button:hover{background:var(--slot)}
+.newbtn{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:1px solid var(--line2);border-radius:12px;background:var(--surface);font:inherit;font-size:14px;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px #1414140D}
+.newbtn:hover{border-color:var(--ink)}
+.kbd{margin-left:auto;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+.slist{display:flex;flex-direction:column;gap:2px;margin:2px 0 8px 10px;padding-left:6px;border-left:1px solid var(--line)}
+.srow{position:relative;display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:10px;cursor:pointer}
+.srow:hover{background:var(--slot)}
+.srow:hover .stext{padding-right:22px}
+.sdot{width:9px;height:9px;border-radius:999px;flex-shrink:0}
+.stext{display:flex;flex-direction:column;min-width:0;flex:1}
+.st{font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx{position:absolute;right:6px;top:50%;transform:translateY(-50%);opacity:0;width:20px;height:20px;border:none;border-radius:6px;background:transparent;color:var(--muted);font-size:15px;line-height:1;cursor:pointer;flex-shrink:0}
+.srow:hover .sx,.sx:focus{opacity:1}
+.sx:hover{background:var(--line);color:var(--ink)}
+.saveall{text-align:left;margin:0 0 10px 24px;align-self:flex-start;border:none;background:transparent;font:inherit;font-size:12px;color:var(--claytext);cursor:pointer;padding:2px 0}
+.rnew{align-self:center;width:38px;height:38px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);margin-bottom:12px}
+.rlist{display:flex;flex-direction:column;align-items:center;gap:10px}
+.rdot{width:38px;height:38px;border-radius:12px;border:none;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:border-radius .15s}
+.rdot:hover{border-radius:999px}
+.newin{align-self:flex-start;display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);font:inherit;font-size:12px;cursor:pointer;color:var(--ink)}
+.newin .kbd{margin-left:6px}
+.sbox{width:min(640px,100%);height:52px;display:flex;align-items:center;gap:10px;padding:0 18px;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 32px #14141314}
+.sbox input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--ink)}
+.trychip{height:32px;padding:0 14px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);font:inherit;font-size:13px;cursor:pointer}
+.trychip:hover{border-color:var(--ink)}
+.sb .row{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;font-size:14px;color:var(--muted)}
+.sb .row.on{background:var(--slot);color:var(--ink);font-weight:500}
+.sb .row .n{margin-left:auto;font-size:12px}
+.main{position:relative;min-width:0}
+.bar{position:absolute;z-index:20;top:20px;height:44px;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 32px #14141314}
+.up{height:30px;padding:0 6px;border:none;border-radius:8px;background:transparent;font:inherit;font-size:14px;color:var(--muted);cursor:pointer}
+.up:hover{background:var(--slot);color:var(--ink)}
+.chip{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;font-size:14px;white-space:nowrap;border:1px solid var(--line2);background:var(--surface);cursor:pointer}
+.chip.now{border-color:var(--ink);font-weight:500;flex-shrink:0}
+.chip.past{color:var(--muted);background:transparent}
+.chip .dot{width:8px;height:8px;border-radius:999px}
+.bridge{font-family:'Newsreader',Georgia,serif;font-style:italic;font-size:15px;color:var(--claytext);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.ibtn{width:32px;height:32px;border:none;border-radius:999px;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer}
+.ibtn:hover{background:var(--slot);color:var(--ink)}
+.lens{position:absolute;z-index:20;top:20px;right:24px;height:44px;display:flex;align-items:center;gap:2px;padding:5px;background:var(--paper);border:1px solid var(--line);border-radius:999px}
+.lens span{width:40px;height:32px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.lens span.on{background:var(--ink);color:var(--paper)}
+.tlc{position:absolute;z-index:4;left:24px;right:24px;bottom:20px;height:64px;background:#FAF9F5F2;border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 32px #14141314}
+.tlc .ax{position:absolute;left:24px;right:70px;top:32px;height:1px;background:var(--line2)}
+.tlc .pt{cursor:pointer;position:absolute;top:32px;transform:translate(-50%,-50%);width:10px;height:10px}
+.tlc .lb{position:absolute;top:42px;transform:translateX(-50%);font-size:11px;color:var(--muted)}
+.tlc .end{position:absolute;right:20px;top:24px;font-size:12px;color:var(--muted)}
+.panel{background:var(--paper);border-left:1px solid var(--line);border-radius:16px 0 0 16px;box-shadow:-12px 0 40px #14141312;display:flex;flex-direction:column;min-width:0}
+.ph{min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.ph b{color:var(--ink);font-weight:500}
+.pb{flex:1;overflow:hidden;padding:20px 28px 24px;display:flex;flex-direction:column;gap:16px}
+.lk{color:var(--ink);text-decoration:underline;text-decoration-color:var(--ink);text-underline-offset:3px;text-decoration-thickness:1px;cursor:pointer}
+.lk.x{color:var(--claytext);text-decoration-style:dotted;text-decoration-color:var(--clay);text-decoration-thickness:2px}
+.lk.x::after{content:" ↗";font-size:12px}
+.lk.hot{background:#D977571F;border-radius:4px}
+.sec{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.sec h2{margin:0;font-family:'Newsreader',Georgia,serif;font-weight:400;font-size:22px}
+.sec .act{margin-left:auto;height:32px;padding:0 14px;border:1px solid var(--line2);border-radius:999px;font-size:13px;background:transparent}
+.tiles{display:flex;gap:16px;flex-wrap:wrap}
+.tile{width:150px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.tile .art{width:150px;height:150px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:600}
+.tile .t{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:12px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;cursor:pointer;position:relative;transition:box-shadow .15s,transform .15s}
+.card:hover{box-shadow:0 12px 32px #1414141F;transform:translateY(-2px)}
+.card h3{margin:0;font-family:'Newsreader',Georgia,serif;font-weight:400;font-size:24px;line-height:1.1}
+.card .meta{display:flex;flex-wrap:wrap;gap:6px}
+.card .meta span{height:24px;padding:0 9px;border-radius:999px;background:var(--slot);font-size:12px;display:inline-flex;align-items:center;color:var(--muted)}
+.ribbon{position:absolute;bottom:16px;right:16px;height:24px;padding:0 10px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:12px;display:inline-flex;align-items:center}
+.pop{position:absolute;z-index:40;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 48px #14141329}
+.note{font-size:12px;color:var(--muted)}
+.lensbox{position:absolute;left:24px;right:24px;top:8px;bottom:100px;display:flex;align-items:center;justify-content:center}
+.globe{position:relative;height:88%;aspect-ratio:1/1;max-width:88%}
+.gsvg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;transform:translate(-50%,-50%);border:2px solid #FAF9F5;padding:0;cursor:pointer;box-shadow:0 1px 3px #14141333}
+.pin .pl{position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);white-space:nowrap;font-size:13px;color:var(--ink);text-shadow:0 0 3px #FAF9F5,0 0 3px #FAF9F5}
+.anchor{position:absolute;left:0;top:0;display:flex;align-items:center;gap:10px;border:none;background:transparent;cursor:pointer;opacity:.85;padding:4px;border-radius:12px}
+.anchor:hover{opacity:1;background:#FAF9F5CC}
+.readbtn{align-self:flex-start;margin-top:14px;height:34px;padding:0 16px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer}
+.mgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.mcard{background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:transform .18s ease,box-shadow .18s ease}
+.mcard:hover{transform:translateY(-4px);box-shadow:0 18px 44px #1414141F}
+.cover{position:relative;height:200px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mbody{flex:1;padding:16px 18px 18px;display:flex;flex-direction:column;gap:4px}
+.mbody h3{margin:0;font-family:'Newsreader',Georgia,serif;font-weight:400;font-size:18px;line-height:1.2}
+.mbody p{margin:0;font-size:13px;line-height:1.4;color:var(--muted)}
+.mmeta{margin-top:auto;padding-top:10px;font-size:12px;color:var(--muted)}
+.vtag{position:absolute;top:12px;left:12px;height:26px;padding:0 10px;border-radius:999px;background:#FAF9F5EE;color:var(--ink);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.rhead{position:relative;flex-shrink:0;display:flex;align-items:center;gap:24px;min-height:190px;padding:28px 32px;border-radius:22px;overflow:hidden}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ccard{display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.ccard:hover{transform:translateY(-2px);box-shadow:0 10px 28px #1414141A}
+.ccard .t{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccard .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readtag{flex-shrink:0;height:22px;padding:0 8px;border-radius:999px;background:var(--slot);font-size:11px;color:var(--muted);display:inline-flex;align-items:center}
+.more{margin-left:auto;border:none;background:transparent;font:inherit;font-size:13px;color:var(--claytext);cursor:pointer;padding:4px 6px;border-radius:8px}
+.more:hover{background:#D9775714}
+.crumbs{display:flex;align-items:center;gap:4px;min-width:0;flex:1;overflow:hidden;white-space:nowrap}
+.help{position:relative;flex-shrink:0;width:22px;height:22px;border-radius:999px;border:1px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);cursor:help;outline:none}
+.help:hover,.help:focus{color:var(--ink);border-color:var(--ink)}
+.helptip{display:none;position:absolute;z-index:60;top:30px;right:-6px;width:280px;padding:12px 14px;background:var(--ink);color:var(--paper);border-radius:12px;font-size:12px;line-height:1.6;white-space:normal;text-align:left;box-shadow:0 12px 32px #14141333}
+.help:hover .helptip,.help:focus .helptip{display:block}
+.legend{display:flex;gap:18px;font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid var(--line)}
+.mbox{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.mbox b{font-weight:500}
+.arrow{font-size:20px;color:var(--muted);text-align:center}
+</style>
+</helmet>
+<div class="rf" style="{{rootVars}}">
+
+<sc-if value="{{sbOpen}}" hint-placeholder-val="{{ true }}">
+<nav class="sb" aria-label="Main">
+<div style="display:flex;align-items:center;padding:0 2px 14px 8px"><button class="logo" onClick="{{navHome}}">Atlas</button><span style="flex:1"></span><button class="ibtn" onClick="{{toggleSb}}" title="Close sidebar" aria-label="Close sidebar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M9 4v16"></path></svg></button></div>
+<button class="row newrow" onClick="{{newSearch}}"><span class="plusc"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>New search</button>
+<button class="row" onClick="{{nsAllSearches}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Searches</button>
+<button class="row" onClick="{{navLibrary}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.3l2.9-.8 3.5 14.4-2.9.8z"></path></svg>Library</button>
+<button class="row" onClick="{{navProjects}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Projects</button>
+<sc-if value="{{hasStarred}}" hint-placeholder-val="{{ false }}"><div class="sblabel">Starred</div><sc-for list="{{starredRows}}" as="r" hint-placeholder-count="2"><div class="crow" role="link" aria-current="{{r.on}}" style="{{r.style}}" onClick="{{r.pick}}" title="{{r.tip}}"><span class="ct">{{r.title}}</span><button class="cmore" style="{{r.moreStyle}}" onClick="{{r.more}}" aria-label="More options for {{r.title}}">⋯</button><sc-if value="{{r.menuOpen}}" hint-placeholder-val="{{ false }}"><div class="rmenu" role="menu" onClick="{{stop}}"><button role="menuitem" onClick="{{r.star}}">{{r.starLabel}}</button><button role="menuitem" onClick="{{nsRename}}">Rename</button><button role="menuitem" onClick="{{nsAddProject}}">Add to project</button><button role="menuitem" class="danger" onClick="{{r.close}}">Delete</button></div></sc-if></div></sc-for></sc-if>
+<div class="sblabel">Recents</div>
+<div class="clist"><sc-for list="{{recentRows}}" as="r" hint-placeholder-count="2"><div class="crow" role="link" aria-current="{{r.on}}" style="{{r.style}}" onClick="{{r.pick}}" title="{{r.tip}}"><span class="ct">{{r.title}}</span><button class="cmore" style="{{r.moreStyle}}" onClick="{{r.more}}" aria-label="More options for {{r.title}}">⋯</button><sc-if value="{{r.menuOpen}}" hint-placeholder-val="{{ false }}"><div class="rmenu" role="menu" onClick="{{stop}}"><button role="menuitem" onClick="{{r.star}}">{{r.starLabel}}</button><button role="menuitem" onClick="{{nsRename}}">Rename</button><button role="menuitem" onClick="{{nsAddProject}}">Add to project</button><button role="menuitem" class="danger" onClick="{{r.close}}">Delete</button></div></sc-if></div></sc-for></div>
+<div style="flex:1"></div>
+<button class="row" onClick="{{navSettings}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Settings</button>
+</nav>
+</sc-if>
+
+<section class="main" aria-label="Search and views">
+<sc-if value="{{showHeader}}" hint-placeholder-val="{{ true }}">
+<header class="topbar">
+<sc-if value="{{sbHidden}}" hint-placeholder-val="{{ false }}"><button class="ibtn" onClick="{{toggleSb}}" title="Open sidebar" aria-label="Open sidebar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M9 4v16"></path></svg></button><button class="ibtn" onClick="{{newSearch}}" title="New search (⌘K)" aria-label="New search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button><span class="hdiv"></span></sc-if>
+<sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}"><button class="ibtn" onClick="{{goBack}}" title="Back across the last bridge" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"></path></svg></button></sc-if>
+<nav class="hpath" aria-label="Where you are">
+<sc-for list="{{crumbs}}" as="c" hint-placeholder-count="3"><sc-if value="{{c.sep}}" hint-placeholder-val="{{ false }}"><span class="hsep">›</span></sc-if><sc-if value="{{c.isBridge}}" hint-placeholder-val="{{ false }}"><span class="bridge hbridge" title="{{c.title}}">{{c.label}} →</span></sc-if><sc-if value="{{c.isCrumb}}" hint-placeholder-val="{{ true }}"><button class="hcrumb" onClick="{{c.pick}}" title="{{c.title}}"><sc-if value="{{c.hasDot}}" hint-placeholder-val="{{ false }}"><span class="sdot" style="{{c.dot}}"></span></sc-if>{{c.label}}</button></sc-if><sc-if value="{{c.isMore}}" hint-placeholder-val="{{ false }}"><button class="hcrumb" onClick="{{toggleMore}}" title="Show the hidden levels" aria-expanded="{{moreOpenS}}">…</button></sc-if></sc-for>
+<sc-if value="{{titleSep}}" hint-placeholder-val="{{ false }}"><span class="hsep">›</span></sc-if>
+<button class="titlebtn" onClick="{{toggleHead}}" aria-expanded="{{headOpenS}}" aria-haspopup="menu"><sc-if value="{{titleDot}}" hint-placeholder-val="{{ true }}"><span class="sdot" style="{{curDot}}"></span></sc-if><span style="overflow:hidden;text-overflow:ellipsis">{{headTitle}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg></button>
+</nav>
+<sc-if value="{{moreOpen}}" hint-placeholder-val="{{ false }}"><div class="pop moremenu" role="menu"><sc-for list="{{moreList}}" as="m" hint-placeholder-count="2"><button class="hm-row" onClick="{{m.pick}}">{{m.label}}</button></sc-for></div></sc-if>
+<span style="flex:1"></span>
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{ false }}"><div class="seg" role="tablist" aria-label="How to show this realm"><button role="tab" aria-selected="{{cardsOn}}" style="{{cardsStyle}}" onClick="{{setCards}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Cards</button><button role="tab" aria-selected="{{articleOn}}" style="{{articleStyle}}" onClick="{{setArticle}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 10h16M4 14h10M4 18h12"></path></svg>Article</button></div></sc-if>
+<sc-if value="{{showLens}}" hint-placeholder-val="{{ false }}"><div class="lens hlens" aria-label="Views" onClick="{{nsLens}}"><span class="on" title="Globe · best fit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg></span><span title="Timeline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span title="Graph"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="7" r="2.5"></circle><circle cx="18" cy="6" r="2.5"></circle><circle cx="12" cy="18" r="2.5"></circle><path d="M8.3 8.2l2.6 7.6M15.8 7.3l-2.7 8.5M8.5 6.8h7"></path></svg></span></div></sc-if>
+<sc-if value="{{headOpen}}" hint-placeholder-val="{{ false }}">
+<div class="pop headmenu" role="menu" style="{{headMenuStyle}}">
+<sc-if value="{{hasTrailMenu}}" hint-placeholder-val="{{ false }}"><div class="sblabel" style="padding-top:4px">This search</div><sc-for list="{{trailGroups}}" as="g" hint-placeholder-count="2"><sc-if value="{{g.bridge}}" hint-placeholder-val="{{ false }}"><div class="hm-bridge">↓ {{g.bridge}}</div></sc-if><button class="hm-trail" style="{{g.hmStyle}}" onClick="{{g.pick}}"><span class="sdot" style="{{g.dot}}"></span><span class="stext"><span class="st">{{g.name}}</span><span class="ss">{{g.items}}</span></span><span class="ss" style="flex-shrink:0;margin-left:8px">{{g.hmFoot}}</span></button></sc-for></sc-if>
+<sc-if value="{{hasOtherMeanings}}" hint-placeholder-val="{{ false }}"><div class="sblabel">Other meanings of {{termShown}}</div><div style="display:flex;flex-wrap:wrap;gap:6px;padding:2px 8px 4px"><sc-for list="{{otherMeanings}}" as="m" hint-placeholder-count="3"><button class="mchip" onClick="{{m.pick}}"><span class="sdot" style="{{m.dot}}"></span>{{m.label}}</button></sc-for></div></sc-if>
+<sc-if value="{{sbHidden}}" hint-placeholder-val="{{ false }}"><div class="hm-sep"></div><button class="hm-new" onClick="{{newSearch}}"><span class="plusc"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>New search<span class="kbd">⌘K</span></button><div class="sblabel">Your searches</div><sc-for list="{{menuSearches}}" as="r" hint-placeholder-count="3"><button class="hm-row" style="{{r.style}}" onClick="{{r.pick}}">{{r.title}}</button></sc-for></sc-if>
+<div class="hm-sep"></div>
+<button class="hm-row" onClick="{{curStar}}">{{curStarLabel}} this search</button><button class="hm-row" onClick="{{nsRename}}">Rename</button><button class="hm-row" onClick="{{nsAddProject}}">Add to project</button><button class="hm-row danger" onClick="{{curDelete}}">Delete</button>
+</div>
+</sc-if>
+</header>
+</sc-if>
+<div class="stage" style="{{stageStyle}}">
+
+<sc-if value="{{isModel}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:24px;display:grid;grid-template-columns:1fr 1fr;gap:28px;overflow:hidden">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div class="serif" style="font-size:30px">How you move: up, across, back</div>
+<div class="muted" style="font-size:14px;line-height:1.55">Every search lives in a <b style="color:var(--ink);font-weight:500">realm</b>: the topic you are in right now. Inside a realm you go up and down four levels. Between realms you cross <b style="color:var(--ink);font-weight:500">bridges</b>, and every bridge is named by the sentence that links the two.</div>
+<div class="mbox"><b>0 · Prism</b><span class="muted">“Mercury” splits into five meanings. Pick one. Skipped when a word means one thing.</span></div>
+<div class="arrow">↓</div>
+<div class="mbox"><b>1 · Realm</b><span class="muted">One meaning: its banner, then everything in it by type.</span></div>
+<div class="arrow">↓</div>
+<div class="mbox"><b>2 · Set</b><span class="muted">One section explored: the views, timeline control and list are about it.</span></div>
+<div class="arrow">↓</div>
+<div class="mbox"><b>3 · Entry</b><span class="muted">One thing, read in the panel.</span></div>
+<div class="note">Up = wider, inside the realm you are in: click a level in the header. It never leaves the realm.</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<div class="serif" style="font-size:30px">Steps and bridges</div>
+<div class="mbox"><b>Step</b><span class="muted">A link whose target is already in this realm. Solid underline. The view stays, the ring moves, the trail grows by one.</span><span style="margin-top:6px">… shown by <span class="lk">Urbain Le Verrier</span> in 1859 …</span></div>
+<div class="mbox"><b>Bridge</b><span class="muted">A link to another realm. Dotted clay underline with ↗. Hovering shows where it goes and why (the sentence it sits in). Crossing re-picks the view; the realm you left stays visible as a faded anchor.</span><span style="margin-top:6px">… <span class="lk x">Albert Einstein</span> showed in 1915 …</span></div>
+<div class="mbox"><b>The header is the path</b><span class="muted">Where you have been, across: the term, then each realm, with the bridge you crossed between them in italics. The title ▾ holds the trail and the actions.</span>
+<span style="display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap"><span class="chip past"><span class="dot" style="background:var(--muted)"></span>Mercury · the planet</span><span class="bridge">explained its orbit →</span><span class="chip now"><span class="dot" style="background:var(--blue)"></span>Albert Einstein</span></span></div>
+<div class="mbox"><b>Back = across one bridge</b><span class="muted">Returns to the realm you came from, exactly where you left it. Back always undoes exactly one move.</span></div>
+<div class="mbox"><b>Trail = realms, not pages</b><span class="muted">The history groups by realm: each topic you drifted through, with the bridges between. Click one to drop back into it.</span></div>
+<div class="note">Wikipedia-first: meanings come from disambiguation pages, types, dates and places from Wikidata, and a bridge's label is the sentence around the link. Nothing is guessed.</div>
+</div>
+</div>
+</sc-if>
+
+
+<sc-if value="{{isMeaning}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:24px;right:24px;top:16px;bottom:20px;display:flex;flex-direction:column;justify-content:center;gap:24px;padding-bottom:60px">
+<h1 class="serif" style="margin:0;font-size:44px;line-height:1">Which Mercury?</h1>
+<div class="mgrid">
+<div class="mcard" onClick="{{pick.mercury}}"><div class="cover" style="background:radial-gradient(circle at 70% 15%,#3A3936 0%,#1F1E1D 75%)"><span style="position:absolute;inset:0;background-image:radial-gradient(1px 1px at 18% 24%,#FAF9F5AA 50%,transparent 51%),radial-gradient(1px 1px at 78% 18%,#FAF9F599 50%,transparent 51%),radial-gradient(1.5px 1.5px at 86% 70%,#FAF9F5AA 50%,transparent 51%),radial-gradient(1px 1px at 12% 78%,#FAF9F588 50%,transparent 51%),radial-gradient(1px 1px at 60% 88%,#FAF9F577 50%,transparent 51%)"></span><svg width="124" height="124" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="mgA" cx="36%" cy="32%"><stop offset="0" stop-color="#E4E1D9"></stop><stop offset="0.7" stop-color="#9A968D"></stop><stop offset="1" stop-color="#5E5B55"></stop></radialGradient></defs><circle cx="60" cy="60" r="56" fill="url(#mgA)"></circle><circle cx="42" cy="44" r="9" fill="#00000014"></circle><circle cx="74" cy="72" r="15" fill="#00000012"></circle><circle cx="70" cy="34" r="5" fill="#00000016"></circle><circle cx="40" cy="80" r="6" fill="#00000012"></circle></svg><sc-if value="{{vm.mercury}}" hint-placeholder-val="{{ false }}"><span class="vtag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"></path></svg>{{vt.mercury}}</span></sc-if></div><div class="mbody"><h3>Planet</h3><p>The smallest planet, closest to the Sun</p><span class="mmeta">{{mm.mercury}}</span></div></div>
+<div class="mcard" onClick="{{pick.element}}"><div class="cover" style="background:#2E7D7414"><div style="width:104px;height:116px;border-radius:10px;background:var(--surface);border:1.5px solid var(--teal);display:flex;flex-direction:column;padding:8px 10px;color:var(--teal);box-shadow:0 10px 24px #2E7D7422"><span style="font-size:12px">80</span><span style="font-size:42px;font-weight:600;line-height:1.05;text-align:center;margin-top:4px">Hg</span><span style="font-size:11px;text-align:center;color:var(--ink)">Mercury</span><span style="font-size:10px;text-align:center;color:var(--muted)">200.59</span></div><sc-if value="{{vm.element}}" hint-placeholder-val="{{ false }}"><span class="vtag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"></path></svg>{{vt.element}}</span></sc-if></div><div class="mbody"><h3>Element</h3><p>A metal that is liquid at room temperature</p><span class="mmeta">{{mm.element}}</span></div></div>
+<div class="mcard" onClick="{{pick.god}}"><div class="cover" style="background:#A64D8714"><span class="serif" style="font-size:104px;line-height:1;color:var(--fig)">☿</span><sc-if value="{{vm.god}}" hint-placeholder-val="{{ false }}"><span class="vtag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"></path></svg>{{vt.god}}</span></sc-if></div><div class="mbody"><h3>God</h3><p>Roman god of messages, trade and travel</p><span class="mmeta">{{mm.god}}</span></div></div>
+<div class="mcard" onClick="{{pick.freddie}}"><div class="cover" style="background:#B5532E14"><span style="width:112px;height:112px;border-radius:999px;background:#B5532E24;color:var(--rust);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:600;box-shadow:0 0 0 8px #B5532E10">FM</span><sc-if value="{{vm.freddie}}" hint-placeholder-val="{{ false }}"><span class="vtag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"></path></svg>{{vt.freddie}}</span></sc-if></div><div class="mbody"><h3>Freddie Mercury</h3><p>Singer and songwriter of Queen, 1946–1991</p><span class="mmeta">{{mm.freddie}}</span></div></div>
+<div class="mcard" onClick="{{pick.project}}"><div class="cover" style="background:#5E7A3E14"><span style="width:116px;height:100px;border-radius:14px;background:var(--surface);border:1px solid var(--line2);box-shadow:inset 0 6px 0 var(--olive),0 10px 24px #5E7A3E22;display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="serif" style="font-size:36px;line-height:1">1958</span><span class="note">to 1963</span></span><sc-if value="{{vm.project}}" hint-placeholder-val="{{ false }}"><span class="vtag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"></path></svg>{{vt.project}}</span></sc-if></div><div class="mbody"><h3>Project Mercury</h3><p>NASA's first human spaceflights</p><span class="mmeta">{{mm.project}}</span></div></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isStart}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:24px;right:24px;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding-bottom:60px">
+<h1 class="serif" style="margin:0;font-size:40px;font-weight:400">What are you curious about?</h1>
+<div class="sbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#73726C" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input value="{{draft}}" onChange="{{onDraft}}" onKeyDown="{{onDraftKey}}" placeholder="Search a person, place, period, idea or pattern" aria-label="Search"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><span class="note" style="align-self:center">Try</span><sc-for list="{{tryList}}" as="t" hint-placeholder-count="3"><button class="trychip" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isCards}}" hint-placeholder-val="{{ false }}">
+<div class="ovw">
+<div class="rhead" style="{{coverStyle}}">
+<sc-if value="{{coverSpace}}" hint-placeholder-val="{{ true }}"><span style="position:absolute;inset:0;background-image:radial-gradient(1px 1px at 18% 24%,#FAF9F5AA 50%,transparent 51%),radial-gradient(1px 1px at 78% 18%,#FAF9F599 50%,transparent 51%),radial-gradient(1.5px 1.5px at 86% 70%,#FAF9F5AA 50%,transparent 51%),radial-gradient(1px 1px at 12% 78%,#FAF9F588 50%,transparent 51%),radial-gradient(1px 1px at 60% 88%,#FAF9F577 50%,transparent 51%)"></span></sc-if>
+<div style="position:relative;display:flex;flex-direction:column;gap:6px;min-width:0"><span style="font-size:12px;letter-spacing:.04em;opacity:.7">{{cover.kicker}}</span><span class="serif" style="font-size:48px;line-height:1">{{cover.title}}</span><span style="font-size:15px;opacity:.85">{{cover.desc}}</span><span style="font-size:12px;opacity:.6;margin-top:6px">{{cover.meta}}</span><button class="readbtn" style="{{readBtnStyle}}" onClick="{{openMain}}">Read about {{cover.title}} →</button></div>
+<span style="flex:1"></span>
+<sc-if value="{{coverSpace}}" hint-placeholder-val="{{ true }}"><span style="position:relative;margin-right:12px"><svg width="150" height="150" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="mgB" cx="36%" cy="32%"><stop offset="0" stop-color="#E4E1D9"></stop><stop offset="0.7" stop-color="#9A968D"></stop><stop offset="1" stop-color="#5E5B55"></stop></radialGradient></defs><circle cx="60" cy="60" r="56" fill="url(#mgB)"></circle><circle cx="42" cy="44" r="9" fill="#00000014"></circle><circle cx="74" cy="72" r="15" fill="#00000012"></circle><circle cx="70" cy="34" r="5" fill="#00000016"></circle><circle cx="40" cy="80" r="6" fill="#00000012"></circle></svg></span></sc-if>
+<sc-if value="{{artInitials}}" hint-placeholder-val="{{ false }}"><span style="{{artCircle}}">{{cover.initials}}</span></sc-if>
+<sc-if value="{{artElement}}" hint-placeholder-val="{{ false }}"><span style="position:relative;margin-right:12px;width:120px;height:134px;border-radius:12px;background:var(--surface);border:1.5px solid var(--teal);display:flex;flex-direction:column;padding:10px 12px;color:var(--teal);box-shadow:0 12px 28px #2E7D7422"><span style="font-size:13px">80</span><span style="font-size:48px;font-weight:600;line-height:1.05;text-align:center;margin-top:4px">Hg</span><span style="font-size:12px;text-align:center;color:var(--ink)">Mercury</span><span style="font-size:11px;text-align:center;color:var(--muted)">200.59</span></span></sc-if>
+<sc-if value="{{artSymbol}}" hint-placeholder-val="{{ false }}"><span class="serif" style="position:relative;margin-right:20px;font-size:130px;line-height:1;color:var(--fig)">☿</span></sc-if>
+<sc-if value="{{artDate}}" hint-placeholder-val="{{ false }}"><span style="position:relative;margin-right:12px;width:140px;height:118px;border-radius:16px;background:var(--surface);border:1px solid var(--line2);box-shadow:inset 0 7px 0 var(--olive),0 12px 28px #5E7A3E22;display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="serif" style="font-size:42px;line-height:1">1958</span><span class="note">to 1963</span></span></sc-if>
+<div class="bfoot"><div class="bstats"><sc-for list="{{typeStats}}" as="ts" hint-placeholder-count="4"><span class="bstat"><span style="{{ts.glyph}}"></span>{{ts.n}} {{ts.label}}</span></sc-for></div><div class="btl" aria-hidden="true"><sc-for list="{{bannerDots}}" as="d" hint-placeholder-count="6"><span class="btd" style="{{d.style}}" title="{{d.title}}"></span></sc-for></div></div>
+</div>
+<div><div class="sec"><h2>Start here</h2><span class="note">the most connected entries</span></div>
+<div class="hl"><sc-for list="{{highlights}}" as="h" hint-placeholder-count="3"><div class="hcard" onClick="{{h.pick}}"><div class="hart" style="{{h.bg}}"><span style="{{h.art}}">{{h.text}}<sc-if value="{{h.pin}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></sc-if><sc-if value="{{h.bulb}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"></path></svg></sc-if></span></div><div class="hbody"><span class="note">{{h.kind}}</span><span class="serif htitle">{{h.title}}</span><span class="hex">{{h.excerpt}}</span></div></div></sc-for></div></div>
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="3">
+<div>
+<button class="sech" onClick="{{sec.openSet}}" title="Open this set on the map and timeline"><span style="{{sec.glyph}}"></span><h2>{{sec.title}}</h2><span class="note">{{sec.n}}</span><span class="secgo">Open set<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"></path></svg></span></button>
+<div class="cgrid">
+<sc-for list="{{sec.tiles}}" as="t" hint-placeholder-count="3"><div class="ccard" onClick="{{t.pick}}"><span style="{{t.art}}">{{t.text}}<sc-if value="{{t.pin}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></sc-if><sc-if value="{{t.bulb}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"></path></svg></sc-if></span><span style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1"><span class="t">{{t.title}}</span><span class="s">{{t.sub}}</span></span><sc-if value="{{t.read}}" hint-placeholder-val="{{ false }}"><span class="readtag" title="You have read this">Read</span></sc-if></div></sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{isArticle}}" hint-placeholder-val="{{ false }}">
+<div class="article">
+<aside class="toc" aria-label="Contents"><div class="toch">Contents</div><button class="tocrow" onClick="{{openMain}}">Overview</button><sc-for list="{{articleSecs}}" as="sec" hint-placeholder-count="4"><button class="tocrow" onClick="{{sec.openSet}}"><span>{{sec.title}}</span><span class="note">{{sec.n}}</span></button></sc-for>
+<div class="glance"><div class="toch">At a glance</div><sc-for list="{{glance}}" as="g" hint-placeholder-count="4"><div class="grow"><span class="note">{{g.k}}</span><span>{{g.v}}</span></div></sc-for><div class="gtl" aria-hidden="true"><sc-for list="{{glanceDots}}" as="d" hint-placeholder-count="5"><span class="btd" style="{{d.style}}" title="{{d.title}}"></span></sc-for></div></div>
+</aside>
+<article class="artc">
+<span class="akick" style="color:{{lifeColor}}">{{cover.kicker}}</span>
+<h1 class="serif">{{cover.title}}</h1>
+<p class="adesc">{{cover.desc}}</p>
+<p class="alead"><sc-for list="{{mainSegs}}" as="g" hint-placeholder-count="5"><span class="{{g.cls}}" onClick="{{g.pick}}">{{g.t}}</span></sc-for></p>
+<sc-for list="{{articleSecs}}" as="sec" hint-placeholder-count="3"><section class="asec"><h2 class="serif">{{sec.title}}</h2>
+<sc-for list="{{sec.rows}}" as="r" hint-placeholder-count="3"><div class="arow" onClick="{{r.pick}}"><span style="{{r.art}}">{{r.text}}<sc-if value="{{r.pin}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></sc-if><sc-if value="{{r.bulb}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"></path></svg></sc-if></span><div class="atext"><div><span class="atitle">{{r.title}}</span><span class="note"> · {{r.sub}}</span><sc-if value="{{r.read}}" hint-placeholder-val="{{ false }}"><span class="readtag" style="margin-left:8px">Read</span></sc-if></div><p>{{r.excerpt}}</p></div></div></sc-for>
+</section></sc-for>
+</article>
+</div>
+</sc-if>
+
+<sc-if value="{{noMap}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:24px;right:24px;top:16px;bottom:100px;overflow:auto;display:flex;flex-direction:column;gap:20px">
+<div class="note">Nothing here has a place, so the entries are shown instead of a map.</div>
+<sc-for list="{{noMapSections}}" as="sec" hint-placeholder-count="2"><div><div class="sec"><h2>{{sec.title}}</h2><span class="note">{{sec.n}}</span></div><div class="cgrid">
+<sc-for list="{{sec.tiles}}" as="t" hint-placeholder-count="3"><div class="ccard" style="{{t.onStyle}}" onClick="{{t.pick}}"><span style="{{t.art}}">{{t.text}}<sc-if value="{{t.pin}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></sc-if><sc-if value="{{t.bulb}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"></path></svg></sc-if></span><span style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1"><span class="t">{{t.title}}</span><span class="s">{{t.sub}}</span></span></div></sc-for>
+</div></div></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{showMap}}" hint-placeholder-val="{{ false }}">
+<div class="lensbox"><div class="globe">
+<sc-if value="{{lensMercury}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 100 100" class="gsvg" aria-hidden="true"><defs><radialGradient id="mgL" cx="38%" cy="32%"><stop offset="0" stop-color="#E4E1D9"></stop><stop offset="1" stop-color="#9A968D"></stop></radialGradient></defs><circle cx="50" cy="50" r="46" fill="url(#mgL)" stroke="#D1CFC5" stroke-width="1.6"></circle><circle cx="37" cy="40" r="7" fill="#0000000F"></circle><circle cx="59" cy="60" r="12" fill="#0000000D"></circle><circle cx="64" cy="34" r="4" fill="#00000012"></circle><circle cx="42" cy="68" r="5" fill="#0000000F"></circle><circle cx="27" cy="55" r="2.5" fill="#00000012"></circle></svg></sc-if>
+<sc-if value="{{lensEarth}}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 100 100" class="gsvg" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#FAF9F5" stroke="#D1CFC5" stroke-width="1.6"></circle><ellipse cx="50" cy="50" rx="46" ry="15" fill="none" stroke="#E8E6DC" stroke-width=".4"></ellipse><ellipse cx="50" cy="50" rx="46" ry="31" fill="none" stroke="#E8E6DC" stroke-width=".4"></ellipse><ellipse cx="50" cy="50" rx="20" ry="46" fill="none" stroke="#E8E6DC" stroke-width=".4"></ellipse><ellipse cx="50" cy="50" rx="38" ry="46" fill="none" stroke="#E8E6DC" stroke-width=".4"></ellipse><line x1="4" y1="50" x2="96" y2="50" stroke="#E8E6DC" stroke-width=".4"></line><line x1="50" y1="4" x2="50" y2="96" stroke="#E8E6DC" stroke-width=".4"></line></svg></sc-if>
+<svg viewBox="0 0 100 100" class="gsvg" aria-hidden="true" style="pointer-events:none"><path d="{{lifePath}}" fill="none" stroke="{{lifeColor}}" stroke-width=".5" stroke-dasharray="1.2 1.4"></path><path d="{{anchorPath}}" fill="none" stroke="#D97757" stroke-width=".45" stroke-dasharray=".6 1.4"></path></svg>
+<sc-for list="{{pins}}" as="p" hint-placeholder-count="3"><button class="pin" style="{{p.style}}" onClick="{{p.pick}}" title="{{p.tip}}" aria-label="{{p.tip}}"><span class="pl" style="{{p.lstyle}}">{{p.label}}</span></button></sc-for>
+<sc-if value="{{showAnchor}}" hint-placeholder-val="{{ false }}"><button class="anchor" onClick="{{goBack}}" title="Back to {{anchorName}}"><span style="{{anchorOrb}}"></span><span style="display:flex;flex-direction:column;align-items:flex-start;text-align:left"><span class="note">From {{anchorName}}</span><span class="bridge" style="font-size:13px">{{anchorLabel}}</span></span></button></sc-if>
+</div></div>
+</sc-if>
+
+<sc-if value="{{showTlc}}" hint-placeholder-val="{{ false }}">
+<div class="tlc" aria-label="Timeline control">
+<div class="ax"></div>
+<sc-for list="{{tl}}" as="p" hint-placeholder-count="5"><span class="pt" style="{{p.style}}" title="{{p.tip}}" onClick="{{p.pick}}"></span><span class="lb" style="{{p.lbStyle}}">{{p.label}}</span></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position:absolute;z-index:60;left:50%;bottom:104px;transform:translateX(-50%);max-width:560px;padding:10px 16px;border-radius:14px;background:var(--ink);color:var(--paper);font-size:13px;line-height:1.45;box-shadow:0 12px 32px #14141333">{{toast}}</div>
+</sc-if>
+<div class="note" style="position:absolute;z-index:3;right:24px;bottom:4px">{{hint}}</div>
+
+</div>
+</section>
+
+<sc-if value="{{showPanel}}" hint-placeholder-val="{{ false }}">
+<aside class="panel" aria-label="Reading">
+<div class="ptools"><span class="help" tabindex="0" aria-label="How links work">?<span class="helptip" role="tooltip"><b>How links work</b><br><span class="lk" style="color:inherit;text-decoration-color:currentColor">Solid links</span> open in this topic: the view stays put.<br><span style="text-decoration:underline dotted #D97757 2px;text-underline-offset:3px">Dotted links ↗</span> cross to another topic. Hover one to see where it goes and why. Back always returns you.</span></span><button class="ibtn" onClick="{{closePanel}}" title="Close (up one level)" aria-label="Close">×</button></div>
+<div class="pb" style="overflow:auto">
+<sc-if value="{{isSetPanel}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:4px;padding-right:40px"><span class="note" style="color:var(--blue)">{{setKicker}}</span><span class="serif" style="font-size:30px;line-height:1.05">{{setTitle}}</span><span class="muted">{{setSub}}</span></div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{setRows}}" as="t" hint-placeholder-count="4"><div class="ccard" style="{{t.onStyle}}" onClick="{{t.pick}}"><span style="{{t.art}}">{{t.text}}<sc-if value="{{t.pin}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></sc-if><sc-if value="{{t.bulb}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"></path></svg></sc-if></span><span style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1"><span class="t">{{t.title}}</span><span class="s">{{t.sub}}</span></span><sc-if value="{{t.read}}" hint-placeholder-val="{{ false }}"><span class="readtag">Read</span></sc-if></div></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{isEntryPanel}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{showBanner}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-right:56px;border-radius:12px;background:#D9775714;border:1px solid #D9775740">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9502F" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"></path></svg>
+<div style="flex:1;display:flex;flex-direction:column"><span class="note">You crossed here from <b style="font-weight:500;color:var(--ink)">{{fromTitle}}</b></span><span class="bridge">{{fromLabel}}</span></div>
+<button onClick="{{goBack}}" style="height:30px;padding:0 12px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);font:inherit;font-size:12px;cursor:pointer">Back</button></div>
+</sc-if>
+<div style="display:flex;align-items:center;gap:14px;padding-right:56px"><span style="{{heroStyle}}">{{heroText}}<sc-if value="{{heroPin}}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></sc-if><sc-if value="{{heroBulb}}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"></path></svg></sc-if></span><div style="min-width:0"><div class="note" style="color:var(--blue)">{{e.kind}}</div><div class="serif" style="font-size:30px;line-height:1.05">{{e.title}}</div><div class="muted">{{e.sub}}</div></div></div>
+<p style="margin:0;font-size:16px;line-height:1.7"><sc-for list="{{segs}}" as="g" hint-placeholder-count="5"><span class="{{g.cls}}" onClick="{{g.pick}}" onMouseEnter="{{g.enter}}" onMouseLeave="{{g.leave}}">{{g.t}}</span></sc-for></p>
+<sc-if value="{{hasHover}}" hint-placeholder-val="{{ false }}">
+<div class="pop" role="tooltip" onMouseEnter="{{cardEnter}}" onMouseLeave="{{cardLeave}}" style="position:relative;padding:14px 16px;display:flex;flex-direction:column;gap:8px;border-color:#D9775766">
+<span class="note" style="color:var(--claytext)">This link crosses to another realm ↗</span>
+<div style="display:flex;align-items:center;gap:12px"><span style="width:40px;height:40px;border-radius:999px;background:#2E6FA824;color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px">{{hv.initials}}</span><div><b style="font-weight:500">{{hv.name}}</b><div class="note">{{hv.meta}}</div></div></div>
+<div style="padding:8px 10px;border-left:2px solid var(--clay);background:#D977570F"><span class="bridge">{{hv.label}}</span><div class="note" style="margin-top:2px">From this entry: “{{hv.sentence}}”</div></div>
+<span class="note">{{hv.foot}}</span>
+<sc-if value="{{hv.canNew}}" hint-placeholder-val="{{ false }}"><button class="newin" onClick="{{hv.openNew}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Open in a new search<span class="kbd">⌘ click</span></button></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{hasBridges}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:6px"><span class="note" style="font-weight:600;color:var(--ink)">Bridges from here</span>
+<sc-for list="{{bridgeList}}" as="b" hint-placeholder-count="2"><span class="note"><span class="bridge">{{b.label}}</span> → {{b.name}}</span></sc-for></div>
+</sc-if>
+</sc-if>
+</div>
+</aside>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"select","options":["model","meaning","realm","entry","bridge","crossed","trail","meaningAgain","multi","hidden","article","set","start"],"default":"model"},"embedded":{"editor":null},"onExit":{"editor":null},"onNav":{"editor":null},"extra":{"editor":null},"recents":{"editor":null},"open":{"editor":null},"focus":{"editor":null},"query":{"editor":null},"$preview":{"width":1440,"height":900}}'>
+// Stub data for the realm prototype: six realms (the five meanings of "Mercury", and Albert Einstein).
+// In entry texts, [label|id] is a step (same realm) and [label|>realm@hinge|bridge name] is a bridge.
+// @hinge names the entry in the target realm that the two realms share (ringed on the map and timeline).
+// A bridge's hover shows the sentence it sits in, taken from the text itself.
+// Pins: at [lon, lat] on Earth, or xy [x%, y%] on Mercury's surface.
+const REALMS = {
+  mercury: { name: 'Mercury, the planet', short: 'Mercury · the planet', chip: 'Planet', color: '#2E6FA8', main: 'planet', lens: 'mercury', range: [1600, 2025], placesTitle: 'Places on Mercury',
+    cover: { kicker: 'PLANET', title: 'Mercury', desc: 'The smallest planet, closest to the Sun', art: 'space' }, E: {
+    planet: { type: 'place', kind: 'Planet', title: 'Mercury', short: 'Mercury', sub: 'Planet · closest to the Sun',
+      text: "Mercury is the smallest planet in the Solar System and the closest to the Sun, going round it every 88 days. It has almost no atmosphere, so its surface swings from about 430 °C by day to −180 °C at night. Spacecraft such as [Mariner 10|mariner] and [MESSENGER|messenger] have mapped its cratered surface, including [Caloris Planitia|caloris]. Its orbit puzzled astronomers until [Albert Einstein|>einstein@berlin|explained its orbit] in 1915, see [perihelion precession|precession]. It is named after the [Roman god|>god|is named after]." },
+    precession: { type: 'idea', kind: 'Idea', title: 'Perihelion precession of Mercury', short: 'Perihelion precession', sub: 'Explained in 1915', tile: 'Why the orbit creeps', y: 1915,
+      text: "Mercury's orbit is not a fixed ellipse: the point where it passes closest to the Sun creeps forward a little every century. In 1859 [Urbain Le Verrier|leverrier] showed that the pull of the other planets leaves part of this shift unexplained, and proposed an unseen planet, [Vulcan|vulcan], to account for it. No such planet was ever found. In 1915 [Albert Einstein|>einstein@berlin|explained its orbit] showed that [general relativity|>relativity|first tested by] predicts the missing amount exactly, one of the first tests the new theory passed." },
+    vulcan: { type: 'idea', kind: 'Idea', title: 'Vulcan', short: 'Vulcan', sub: 'Proposed in 1859, never found', tile: "A planet that wasn't there",
+      text: "Vulcan was a planet proposed by [Urbain Le Verrier|leverrier] in 1859 to orbit inside Mercury's path and explain the [shift in its orbit|precession]. Several astronomers reported seeing it cross the Sun, but none of the sightings held up. After [Albert Einstein|>einstein@berlin|made it unnecessary] explained the shift in 1915 without any extra planet, Vulcan was dropped." },
+    leverrier: { type: 'person', kind: 'Person', title: 'Urbain Le Verrier', short: 'Urbain Le Verrier', initials: 'UL', sub: '1811–1877 · Paris', tile: '1811–1877 · Paris', y: 1859,
+      text: "Urbain Le Verrier was a French mathematician who, in 1846, worked out where an unseen planet had to be from the wobble of Uranus, which led straight to the discovery of [Neptune|>neptune|predicted the position of]. He then turned to Mercury and in 1859 found that its orbit shifts more than the known planets can explain, the puzzle later called the [perihelion precession|precession]. He blamed a hidden planet, [Vulcan|vulcan]." },
+    gassendi: { type: 'person', kind: 'Person', title: 'Pierre Gassendi', short: 'Pierre Gassendi', initials: 'PG', sub: '1592–1655 · Provence', tile: '1592–1655 · Provence',
+      text: "Pierre Gassendi was a French priest, philosopher and astronomer. On 7 November 1631 he became the first person to see a [transit of Mercury|transit], following a prediction by [Johannes Kepler|>kepler|followed a prediction by]." },
+    colombo: { type: 'person', kind: 'Person', title: 'Giuseppe Colombo', short: 'Giuseppe Colombo', initials: 'GC', sub: '1920–1984 · Padua', tile: '1920–1984 · Padua',
+      text: "Giuseppe Colombo was an Italian mathematician and engineer at the University of Padua. In 1965 he explained that Mercury turns exactly three times for every two trips around the Sun. He also designed the orbit that let [Mariner 10|mariner] fly past Mercury three times, and Europe's [BepiColombo|bepi] mission is named after him." },
+    transit: { type: 'event', kind: 'Event', title: 'First transit of Mercury observed', short: 'First transit observed', sub: '7 November 1631 · Paris', tile: 'Paris · Pierre Gassendi', y: 1631,
+      text: "On 7 November 1631 [Pierre Gassendi|gassendi] watched from Paris as Mercury crossed the face of the Sun, the first transit of a planet anyone had observed. It confirmed a prediction by [Johannes Kepler|>kepler|was predicted by], although Mercury looked far smaller than expected." },
+    mariner: { type: 'event', kind: 'Event', title: 'Mariner 10 flyby', short: 'Mariner 10 flyby', sub: '1974–1975 · NASA', tile: 'First spacecraft visit', y: 1974,
+      text: "NASA's Mariner 10 flew past Mercury three times in 1974 and 1975, the first spacecraft to visit it. The repeated passes used an orbit worked out by [Giuseppe Colombo|colombo]. It photographed under half the surface, including part of [Caloris Planitia|caloris], and found that Mercury has a magnetic field." },
+    messenger: { type: 'event', kind: 'Event', title: 'MESSENGER in orbit', short: 'MESSENGER in orbit', sub: '2011–2015 · NASA', tile: 'Mapped the whole planet', y: 2011,
+      text: "In March 2011 MESSENGER became the first spacecraft to orbit Mercury. Over four years it mapped the whole planet, imaged [Caloris Planitia|caloris] and young craters such as [Hokusai|hokusai], and found water ice in polar craters that never see sunlight. It ended by crashing into the surface in 2015." },
+    bepi: { type: 'event', kind: 'Event', title: 'BepiColombo launched', short: 'BepiColombo launched', sub: 'October 2018 · ESA and JAXA', tile: 'Europe and Japan', y: 2018,
+      text: "BepiColombo, a joint mission of the European and Japanese space agencies, launched in October 2018 on a long cruise to Mercury, using flybys of Earth, Venus and Mercury itself to slow down. It is named after [Giuseppe Colombo|colombo], whose orbit work made the repeated visits of [Mariner 10|mariner] possible." },
+    caloris: { type: 'place', kind: 'Place on Mercury', title: 'Caloris Planitia', short: 'Caloris Planitia', sub: 'Impact basin · about 1,550 km across', tile: 'Impact basin · 1,550 km', xy: [59, 60],
+      text: "Caloris Planitia is one of the largest impact basins in the Solar System, about 1,550 km across, made when a large body struck Mercury early in its history. [Mariner 10|mariner] saw only half of it in 1974. [MESSENGER|messenger] later imaged it whole, showing lava-filled plains inside a ring of mountains." },
+    hokusai: { type: 'place', kind: 'Place on Mercury', title: 'Hokusai crater', short: 'Hokusai crater', sub: 'Young rayed crater', tile: 'Named after the artist', xy: [37, 40],
+      text: "Hokusai is a young crater with some of the longest bright rays on Mercury, streaks of thrown-out rock that run for thousands of kilometres. Mercury's craters are named after artists, writers and composers, and this one is named after [Katsushika Hokusai|>hokusai|is named after]. [MESSENGER|messenger] mapped its rays in detail." }
+  } },
+  element: { name: 'Mercury, the element', short: 'Mercury · the element', chip: 'Element', color: '#2E7D74', main: 'hg', lens: 'earth', center: [-25, 25], zoom: 1, range: [1450, 2030],
+    cover: { kicker: 'ELEMENT', title: 'Mercury', desc: 'The only metal that is liquid at room temperature', art: 'element' }, E: {
+    hg: { type: 'work', kind: 'Element', title: 'Mercury (Hg)', short: 'Mercury (Hg)', sub: 'Element 80 · liquid metal',
+      text: "Mercury is a heavy, silvery metal and the only metal that is liquid at room temperature. Its symbol, Hg, comes from the Latin hydrargyrum, water-silver, and its name from the [Roman god|>god|is named after]. Alchemists linked it with the [planet Mercury|>mercury|shares its symbol with], and the two share the sign ☿. Most of it has come from cinnabar ore, mined for centuries at [Almadén|almaden]. It was used in [thermometers|thermometer] for nearly three centuries, but it is toxic, as the poisoning at [Minamata|minamata] showed." },
+    almaden: { type: 'place', kind: 'Place', title: 'Almadén', short: 'Almadén', sub: 'Spain · mined from Roman times to 2003', tile: 'The richest mercury mine', at: [-4.84, 38.77],
+      text: "Almadén in central Spain sits on the richest deposit of cinnabar, the red ore of mercury, ever found. It was mined from Roman times until 2003 and produced about a third of all the mercury ever used. Its mining landscape is a UNESCO World Heritage Site, shared with [Idrija|idrija]." },
+    idrija: { type: 'place', kind: 'Place', title: 'Idrija', short: 'Idrija', sub: 'Slovenia · mined for 500 years', tile: 'Second-largest mine', at: [14.03, 46.0], y: 1490,
+      text: "Idrija in Slovenia was the second-largest mercury mine in the world, worked for about 500 years from its discovery around 1490 until it closed in the 1990s. Together with [Almadén|almaden] it is listed by UNESCO as the Heritage of Mercury." },
+    huancavelica: { type: 'place', kind: 'Place', title: 'Huancavelica', short: 'Huancavelica', sub: 'Peru · from the 1560s', tile: 'Mercury for colonial silver', at: [-74.97, -12.79], y: 1564,
+      text: "The mine at Huancavelica in Peru supplied the mercury that Spanish colonial mines used to extract silver, including at Potosí, from the 1560s. It was the Americas' answer to [Almadén|almaden]. Work there was forced and deadly, and the mine became known as the mine of death." },
+    thermometer: { type: 'work', kind: 'Object', title: 'Mercury thermometer', short: 'Mercury thermometer', sub: '1714 · Daniel Gabriel Fahrenheit', tile: 'Fahrenheit, 1714', y: 1714,
+      text: "In 1714 Daniel Gabriel Fahrenheit made the first reliable mercury thermometer, using the way the metal expands evenly as it warms. Mercury thermometers and barometers were standard for nearly 300 years, until concern over its toxicity led many countries to phase them out. The [Minamata Convention|convention] restricts their sale." },
+    minamata: { type: 'event', kind: 'Event', title: 'Minamata disease', short: 'Minamata disease', sub: '1956 · Kumamoto, Japan', tile: 'Poisoning from factory waste', y: 1956,
+      text: "In 1956 doctors in Minamata, Japan, identified a disease caused by eating fish poisoned with methylmercury from a chemical factory's waste. Thousands of people were affected over the following decades. The disaster gave its name to the [Minamata Convention|convention] on mercury." },
+    convention: { type: 'event', kind: 'Event', title: 'Minamata Convention', short: 'Minamata Convention', sub: '2013 · treaty on mercury', tile: 'Global treaty', y: 2013,
+      text: "The Minamata Convention, agreed in 2013 and in force from 2017, is a global treaty to cut the use and release of mercury. It is named after the [poisoning at Minamata|minamata] and restricts products such as [thermometers|thermometer]." }
+  } },
+  god: { name: 'Mercury, the god', short: 'Mercury · the god', chip: 'God', color: '#A64D87', main: 'god', lens: 'earth', center: [9, 43], zoom: 5, range: [-600, 300],
+    cover: { kicker: 'ROMAN GOD', title: 'Mercury', desc: 'God of messages, trade, travellers and thieves', art: 'symbol' }, E: {
+    god: { type: 'idea', kind: 'God', title: 'Mercury', short: 'Mercury', sub: 'Roman god of messages and trade',
+      text: "Mercury was the Roman god of messages, trade, travellers, luck and thieves, and the guide of souls to the underworld. The Romans saw him as their form of the Greek god [Hermes|>hermes|is the Roman form of]. He is shown with a winged hat, winged sandals and the [caduceus|caduceus], a staff twined with two snakes. His name lives on in the [planet|>mercury|gave his name to] and the [metal|>element|gave his name to]." },
+    temple: { type: 'place', kind: 'Place', title: 'Temple of Mercury, Rome', short: 'Temple of Mercury', sub: '495 BC · by the Circus Maximus', tile: 'Rome, 495 BC', at: [12.48, 41.88], y: -495,
+      text: "The Temple of Mercury in Rome was dedicated in 495 BC on the slope above the [Circus Maximus|circus], where traders met, a fitting place for a god of commerce. Its anniversary fell on 15 May, the festival of the [Mercuralia|mercuralia]." },
+    circus: { type: 'place', kind: 'Place', title: 'Circus Maximus', short: 'Circus Maximus', sub: 'Rome · chariot-racing stadium', tile: 'Rome', at: [12.49, 41.89],
+      text: "The Circus Maximus was Rome's great chariot-racing stadium, in the valley between the Aventine and Palatine hills. The [Temple of Mercury|temple] stood on the slope above it." },
+    mercuralia: { type: 'event', kind: 'Festival', title: 'Mercuralia', short: 'Mercuralia', sub: '15 May · festival of merchants', tile: '15 May',
+      text: "The Mercuralia, held on 15 May, was the festival of merchants. Traders sprinkled their heads and goods with water from a sacred spring near the Porta Capena to wash away the lies of the past year and ask [Mercury|god] for profit, a custom described by Ovid. It marked the anniversary of the [temple|temple]." },
+    caduceus: { type: 'work', kind: 'Symbol', title: 'Caduceus', short: 'Caduceus', sub: 'Staff of the messenger', tile: 'Staff with two snakes',
+      text: "The caduceus is the staff carried by [Mercury|god] and Hermes: a short rod with two snakes wound around it, often topped with wings. It marked heralds and messengers, who could pass safely. It is often confused with the single-snake rod of Asclepius, the true symbol of medicine." },
+    puy: { type: 'place', kind: 'Place', title: 'Temple of Mercury, Puy de Dôme', short: 'Puy de Dôme', sub: '2nd century · Gaul', tile: 'Gaul, 2nd century', at: [2.96, 45.77], y: 150,
+      text: "On the summit of the Puy de Dôme in central France stand the ruins of a large temple to Mercury, built in the 2nd century, when the Gauls worshipped him as one of their chief gods. Julius Caesar wrote that [Mercury|god] was the god the Gauls honoured most." }
+  } },
+  freddie: { name: 'Freddie Mercury', short: 'Freddie Mercury', chip: 'Freddie Mercury', color: '#B5532E', main: 'freddie', lens: 'earth', center: [35, 28], zoom: 1.1, life: true, range: [1940, 1995],
+    cover: { kicker: 'PERSON', title: 'Freddie Mercury', desc: 'Singer, songwriter and frontman of Queen', art: 'initials', initials: 'FM' }, E: {
+    freddie: { type: 'person', kind: 'Person', title: 'Freddie Mercury', short: 'Freddie Mercury', initials: 'FM', sub: '1946–1991 · born in Zanzibar', at: [39.19, -6.16], y: 1946, pl: 'Zanzibar · 1946',
+      text: "Freddie Mercury, born Farrokh Bulsara in [Zanzibar|zanzibar] in 1946, was the singer and main songwriter of [Queen|queen]. He went to school in [Panchgani|panchgani] in India and moved to England with his family in 1964. Known for his vocal range and his stage presence, he wrote [Bohemian Rhapsody|rhapsody] and led one of the most celebrated sets in rock at [Live Aid|liveaid]. He died in London in 1991." },
+    zanzibar: { type: 'place', kind: 'Place', title: 'Stone Town, Zanzibar', short: 'Zanzibar', sub: 'Birthplace · 1946', tile: 'Birthplace',
+      text: "[Freddie Mercury|freddie] was born in Stone Town, Zanzibar, then a British protectorate, where his father worked for the colonial government. The family, Parsis of Indian descent, left for England in 1964 after the revolution there." },
+    panchgani: { type: 'place', kind: 'Place', title: 'Panchgani', short: 'Panchgani', sub: 'India · school years', tile: 'Boarding school, from 1954', at: [73.8, 17.92], y: 1954, pl: 'Panchgani · 1954',
+      text: "From the age of eight [Freddie Mercury|freddie] went to St. Peter's School, a boarding school in Panchgani near Bombay, where he took piano lessons and formed his first band, the Hectics." },
+    queen: { type: 'person', kind: 'Band', title: 'Queen', short: 'Queen', initials: 'Q', sub: 'Band · formed in London, 1970', tile: 'Formed 1970', at: [-0.12, 51.5], y: 1970, pl: 'London · 1970',
+      text: "Queen formed in London in 1970, with [Freddie Mercury|freddie] on vocals, Brian May on guitar, Roger Taylor on drums and, from 1971, John Deacon on bass. They became one of the best-selling bands in the world, with songs such as [Bohemian Rhapsody|rhapsody]." },
+    rhapsody: { type: 'work', kind: 'Song', title: 'Bohemian Rhapsody', short: 'Bohemian Rhapsody', sub: '1975 · single', tile: 'Single, 1975', y: 1975,
+      text: "Bohemian Rhapsody, written by [Freddie Mercury|freddie] and released by [Queen|queen] in 1975, runs nearly six minutes with no chorus, moving from ballad to opera to hard rock. It spent nine weeks at number one in the UK and returned to the top after his death in 1991." },
+    montreux: { type: 'place', kind: 'Place', title: 'Montreux', short: 'Montreux', sub: 'Switzerland · recording home', tile: 'Mountain Studios, 1979', at: [6.91, 46.43], y: 1979, pl: 'Montreux · 1979',
+      text: "[Queen|queen] bought Mountain Studios in Montreux, on Lake Geneva, in 1979, and [Freddie Mercury|freddie] spent much of his last years there. A statue of him looks out over the lake." },
+    liveaid: { type: 'event', kind: 'Event', title: 'Live Aid', short: 'Live Aid', sub: '13 July 1985 · Wembley Stadium', tile: 'Wembley, 1985', y: 1985,
+      text: "At the Live Aid concert at Wembley Stadium on 13 July 1985, [Queen|queen] played a set of about 20 minutes that is often ranked as the greatest live performance in rock. The concert raised money for famine relief in [Ethiopia|>ethiopia|raised money for]." }
+  } },
+  project: { name: 'Project Mercury', short: 'Project Mercury', chip: 'Project Mercury', color: '#5E7A3E', main: 'program', lens: 'earth', center: [-95, 25], zoom: 1, range: [1955, 1966],
+    cover: { kicker: 'PROGRAMME', title: 'Project Mercury', desc: "NASA's first human spaceflights, 1958 to 1963", art: 'date' }, E: {
+    program: { type: 'event', kind: 'Programme', title: 'Project Mercury', short: 'Project Mercury', sub: '1958–1963 · NASA', y: 1958,
+      text: "Project Mercury was the first human spaceflight programme of the United States, run by NASA from 1958 to 1963. It aimed to put a person into orbit and bring them back safely, in a race with the Soviet Union. Its seven astronauts, the [Mercury Seven|seven], flew six crewed missions from [Cape Canaveral|cape], including [Freedom 7|freedom] and [Friendship 7|friendship]. It was named after the [Roman messenger god|>god|was named after]." },
+    seven: { type: 'person', kind: 'Group', title: 'Mercury Seven', short: 'Mercury Seven', initials: 'M7', sub: 'Astronauts · chosen in 1959', tile: 'Chosen in 1959', y: 1959,
+      text: "In April 1959 NASA introduced its first seven astronauts: Scott Carpenter, Gordon Cooper, John Glenn, Gus Grissom, Wally Schirra, Alan Shepard and Deke Slayton. All but Slayton flew Mercury missions, including [Alan Shepard|freedom], [John Glenn|friendship] and [Gordon Cooper|faith]." },
+    cape: { type: 'place', kind: 'Place', title: 'Cape Canaveral', short: 'Cape Canaveral', sub: 'Florida · launch site', tile: 'Every launch', at: [-80.6, 28.4],
+      text: "Every crewed Mercury flight launched from Cape Canaveral in Florida, on Redstone rockets for the first two suborbital flights and Atlas rockets for the orbital ones, including [Friendship 7|friendship]." },
+    freedom: { type: 'event', kind: 'Flight', title: 'Freedom 7', short: 'Freedom 7', sub: '5 May 1961 · Alan Shepard', tile: 'First American in space', y: 1961,
+      text: "On 5 May 1961 Alan Shepard flew Freedom 7 on a 15-minute suborbital flight from [Cape Canaveral|cape], becoming the first American in space, three weeks after Yuri Gagarin's orbital flight. He splashed down in the Atlantic." },
+    friendship: { type: 'event', kind: 'Flight', title: 'Friendship 7', short: 'Friendship 7', sub: '20 February 1962 · John Glenn', tile: 'First American orbit', y: 1962,
+      text: "On 20 February 1962 John Glenn orbited the Earth three times in Friendship 7, the first American to do so, launched from [Cape Canaveral|cape]. The flight lasted just under five hours." },
+    faith: { type: 'event', kind: 'Flight', title: 'Faith 7', short: 'Faith 7', sub: 'May 1963 · Gordon Cooper', tile: 'Last Mercury flight', y: 1963, at: [-176.4, 27.3], pl: 'Pacific splashdown',
+      text: "The last Mercury flight, Faith 7, carried Gordon Cooper around the Earth 22 times on 15 and 16 May 1963, more than a day in space. He splashed down in the Pacific, and the [programme|program] handed over to Project Gemini." }
+  } },
+  einstein: { name: 'Albert Einstein', short: 'Albert Einstein', chip: 'Einstein', color: '#2E6FA8', main: 'einstein', lens: 'earth', center: [-30, 45], zoom: 1.4, life: true, range: [1875, 1958],
+    cover: { kicker: 'PERSON', title: 'Albert Einstein', desc: 'Physicist who changed how we understand space, time and gravity', art: 'initials', initials: 'AE' }, E: {
+    einstein: { type: 'person', kind: 'Person', title: 'Albert Einstein', short: 'Albert Einstein', initials: 'AE', sub: '1879–1955 · born in Ulm', at: [9.99, 48.4], y: 1879, pl: 'Ulm · 1879',
+      text: "Albert Einstein was a German-born physicist whose theories of relativity changed how we understand space, time and gravity. He worked out his early ideas while employed at the patent office in [Bern|bern], where in 1905 he published four [landmark papers|papers]. He completed general relativity in [Berlin|berlin] in 1915, left Germany in 1933, and spent the rest of his life in [Princeton|princeton]. His work on light also helped found [quantum theory|>quantum|helped found]." },
+    papers: { type: 'work', kind: 'Work', title: 'Annus mirabilis papers', short: 'Annus mirabilis papers', sub: '1905 · Annalen der Physik', tile: '1905 · four papers', y: 1905,
+      text: "In 1905, while working at the patent office in [Bern|bern], [Einstein|einstein] published four papers in a single year: on light arriving in packets, on the jiggling of tiny particles, on special relativity, and on the link between mass and energy, E = mc². Together they reshaped physics." },
+    bern: { type: 'place', kind: 'Place', title: 'Bern', short: 'Bern', sub: '1902–1909 · Swiss patent office', tile: 'Patent office years', at: [7.45, 46.95], y: 1902, pl: 'Bern · 1902',
+      text: "[Einstein|einstein] worked as a technical expert at the Swiss patent office in Bern from 1902 to 1909. In his spare time he wrote the [1905 papers|papers] that made his name." },
+    berlin: { type: 'place', kind: 'Place', title: 'Berlin', short: 'Berlin', sub: '1914–1932 · general relativity', tile: 'General relativity, 1915', at: [13.4, 52.52], y: 1915, pl: 'Berlin · 1915',
+      text: "[Einstein|einstein] moved to Berlin in 1914 and completed general relativity there in November 1915. One of its first successes was explaining [Mercury's orbit|>mercury@precession|explained]. He left Germany at the end of 1932 and did not return after the Nazis came to power, settling in [Princeton|princeton]." },
+    princeton: { type: 'place', kind: 'Place', title: 'Princeton', short: 'Princeton', sub: '1933–1955 · Institute for Advanced Study', tile: 'Institute for Advanced Study', at: [-74.66, 40.35], y: 1933, pl: 'Princeton · 1933',
+      text: "From 1933 [Einstein|einstein] worked at the Institute for Advanced Study in Princeton, New Jersey, and lived there until his death in 1955. He spent his last decades searching for a theory that would unite gravity and electromagnetism." }
+  } }
+};
+// Bridges to realms that are not stubbed: what the hover card shows
+const OTHER = { relativity: ['General relativity', 'GR', 'Idea · 1915'], neptune: ['Neptune', 'N', 'Planet · found 1846'], kepler: ['Johannes Kepler', 'JK', 'Person · 1571–1630'], hokusai: ['Katsushika Hokusai', 'KH', 'Person · 1760–1849 · Edo'], quantum: ['Quantum theory', 'QT', 'Idea · from 1900'], hermes: ['Hermes', 'H', 'Greek god'], ethiopia: ['Ethiopia', 'ET', 'Country'] };
+const TYPES = [['person', 'People'], ['event', 'Events'], ['place', 'Places'], ['idea', 'Ideas'], ['work', 'Works and objects']];
+const fy = (y) => y < 0 ? `${-y} BC` : String(y);
+const V0 = () => Object.fromEntries(Object.keys(REALMS).map(k => [k, []]));
+// one search = one snapshot of these keys; switching saves the current one and loads the other
+const SNAP = ['view', 'realm', 'eid', 'path', 'hinge', 'visited', 'log', 'term', 'draft', 'setType'];
+const pickSnap = (o) => Object.fromEntries(SNAP.map(k => [k, o[k]]));
+// a typed term: Mercury goes through the Prism; a realm whose name matches opens; else an entry whose title matches opens in its realm
+const findTerm = (raw) => { const t = (raw || '').trim().toLowerCase(); if (!t) return null;
+  if (t === 'mercury') return { prism: true };
+  const direct = { 'albert einstein': 'einstein', einstein: 'einstein', 'freddie mercury': 'freddie', 'project mercury': 'project', 'mercury (element)': 'element', hg: 'element' }[t];
+  if (direct) return { realm: direct };
+  const keys = Object.keys(REALMS).filter(k => !k.startsWith('f_'));
+  const byName = keys.find(k => REALMS[k].name.toLowerCase().includes(t)); if (byName) return { realm: byName };
+  for (const k of keys) for (const id of Object.keys(REALMS[k].E)) if (REALMS[k].E[id].title.toLowerCase() === t) return { realm: k, eid: id };
+  if (t.length >= 4) for (const k of keys) for (const id of Object.keys(REALMS[k].E)) if (REALMS[k].E[id].title.toLowerCase().includes(t)) return { realm: k, eid: id };
+  return null; };
+const blank = () => ({ view: 'start', realm: 'mercury', eid: null, path: [], hinge: null, visited: V0(), log: [], term: '', draft: '', setType: null });
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    if (p.extra) Object.assign(REALMS, p.extra);
+    const st = p.step || 'model';
+    const seeded = { ...V0(), mercury: ['transit', 'leverrier', 'precession'] }, base = { toast: '', hover: null, trail: false, path: [], hinge: null, realm: 'mercury', eid: null, visited: V0(), log: [], term: 'Mercury', draft: '', sb: true, head: false, menuFor: null, more: false, mode: 'cards', setType: null };
+    const hop = { realm: 'mercury', eid: 'precession', label: 'explained its orbit', sentence: 'In 1915 Albert Einstein showed that general relativity predicts the missing amount exactly, one of the first tests the new theory passed.' };
+    const cross = { view: 'entry', realm: 'einstein', eid: 'einstein', hinge: 'berlin', path: [hop], visited: { ...seeded, einstein: ['einstein'] }, log: [{ realm: 'mercury', via: '' }, { realm: 'einstein', via: 'explained its orbit' }] };
+    const S = {
+      model: { view: 'model' }, meaning: { view: 'meaning' }, realm: { view: 'overview', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
+      article: { view: 'overview', mode: 'article', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
+      set: { view: 'set', setType: 'place', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
+      start: { view: 'start', term: '' },
+      entry: { view: 'entry', eid: 'precession', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
+      bridge: { view: 'entry', eid: 'precession', hover: 'einstein', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
+      crossed: cross, trail: { ...cross, head: true },
+      meaningAgain: { view: 'meaning', visited: { ...seeded, einstein: ['einstein'] }, log: cross.log },
+      multi: { view: 'entry', eid: 'precession', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
+      hidden: { view: 'entry', eid: 'precession', visited: seeded, log: [{ realm: 'mercury', via: '' }], sb: false, head: true }
+    };
+    this.state = { ...base, ...S[st] };
+    // open searches; the boards for concurrent searches start with three
+    const more = st === 'multi' || st === 'hidden' ? [
+      { id: 2, ...blank(), view: 'overview', realm: 'god', term: 'Mercury, the god', log: [{ realm: 'god', via: '' }], starred: true },
+      { id: 4, ...blank(), view: 'overview', realm: 'einstein', term: 'Albert Einstein', log: [{ realm: 'einstein', via: '' }] },
+      { id: 3, ...blank(), view: 'entry', realm: 'freddie', eid: 'liveaid', term: 'Freddie Mercury', visited: { ...V0(), freddie: ['freddie', 'liveaid'] }, log: [{ realm: 'freddie', via: '' }] }] : [];
+    this.state.searches = [{ id: 1, t: 9, ...pickSnap(this.state) }].concat(more.map((m, k) => ({ t: 5 - k, ...m })));
+    this.state.active = 1; this.state.nextId = 5;
+    // the main mockup's other searches (the old demos), each a realm in this layout
+    if (p.recents) {
+      this.state.searches[0].t = 100;
+      p.recents.forEach((r, i) => { if (!REALMS[r.realm]) return; const id = this.state.nextId++;
+        this.state.searches.push({ id, t: 90 - i, ...blank(), view: r.focus ? 'entry' : 'overview', realm: r.realm, eid: r.focus, term: r.label, visited: { ...V0(), [r.realm]: r.focus ? [r.focus] : [] }, log: [{ realm: r.realm, via: '' }] }); });
+      const key = p.open && p.open.startsWith('f_') ? p.open : p.open && !['mercury', 'new', 'query'].includes(p.open) ? 'd_' + p.open : null;
+      let want = key ? this.state.searches.find(x => x.realm === key) : null;
+      if (p.open === 'new' || p.open === 'query') {
+        const hit = p.open === 'query' ? findTerm(p.query) : null, base = { id: this.state.nextId++, t: 300, ...blank() };
+        if (hit && hit.prism) Object.assign(base, { view: 'meaning', term: 'Mercury' });
+        else if (hit) Object.assign(base, { view: hit.eid ? 'entry' : 'overview', realm: hit.realm, eid: hit.eid || null, term: REALMS[hit.realm].name, visited: { ...V0(), [hit.realm]: hit.eid ? [hit.eid] : [] }, log: [{ realm: hit.realm, via: '' }] });
+        else if (p.open === 'query') Object.assign(base, { draft: p.query || '' });
+        this.state.searches.push(base); Object.assign(this.state, pickSnap(base), { active: base.id, toast: p.open === 'query' && !hit ? `No results for “${p.query}” in this prototype. Try Mercury, Einstein, Van Gogh or Miles Davis.` : '' });
+      }
+      // a realm that is not among the recents gets a search of its own
+      if (!want && key && REALMS[key]) { want = { id: this.state.nextId++, ...blank(), view: 'overview', realm: key, term: REALMS[key].name, log: [{ realm: key, via: '' }] }; this.state.searches.push(want); }
+      if (want && p.focus && REALMS[want.realm].E[p.focus]) Object.assign(want, { view: 'entry', eid: p.focus, visited: { ...want.visited, [want.realm]: want.visited[want.realm].filter(x => x !== p.focus).concat(p.focus) } });
+      if (want) { want.t = 200; Object.assign(this.state, pickSnap(want), { active: want.id }); }
+    }
+  }
+  renderVals() {
+    const P = this.props, s = this.state, R = REALMS[s.realm], E = R.E, e = s.eid ? E[s.eid] : null, view = s.view, panel = view === 'entry';
+    const set = (patch) => () => this.setState({ toast: '', hover: null, trail: false, head: false, menuFor: null, more: false, ...patch });
+    const saved = () => s.searches.map(x => x.id === s.active ? { ...x, ...pickSnap(s) } : x);
+    const switchTo = (id) => () => { if (id === s.active) return this.setState({ head: false, menuFor: null }); const list = saved().map(x => x.id === id ? { ...x, t: Date.now() } : x), t = list.find(x => x.id === id); this.setState({ searches: list, active: id, ...pickSnap(t), toast: '', hover: null, trail: false, head: false, menuFor: null }); };
+    const addSearch = (snap, bg, note) => { const id = s.nextId, list = saved().concat({ id, t: Date.now(), ...snap });
+      if (bg) { clearTimeout(this._t); this.setState({ searches: list, nextId: id + 1, hover: null, toast: note }); this._t = setTimeout(() => this.setState({ toast: '' }), 3200); }
+      else this.setState({ searches: list, active: id, nextId: id + 1, ...snap, toast: '', hover: null, trail: false, head: false, menuFor: null }); };
+    const newSearch = () => addSearch(blank(), false);
+    // open a realm (or one entry of it) in a new search; ⌘/Ctrl-click opens it in the background, like a browser tab
+    const openNew = (rk, eid, bg) => { const T = REALMS[rk], id0 = eid || T.main;
+      addSearch({ ...blank(), view: 'entry', realm: rk, eid: id0, term: T.name, visited: { ...V0(), [rk]: [id0] }, log: [{ realm: rk, via: 'opened from ' + REALMS[s.realm].chip + ' in a new search' }] }, bg, `Added to your searches: ${id0 === T.main ? T.name : T.E[id0].title}`); };
+    const closeSearch = (id) => (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation();
+      const list = saved(), i = list.findIndex(x => x.id === id), rest = list.filter(x => x.id !== id);
+      if (!rest.length) { const b = { id: s.nextId, ...blank() }; return this.setState({ searches: [b], active: b.id, nextId: s.nextId + 1, ...pickSnap(b), menuFor: null, head: false }); }
+      if (id !== s.active) return this.setState({ searches: rest, menuFor: null });
+      const t = rest[Math.max(0, i - 1)]; this.setState({ searches: rest, active: t.id, ...pickSnap(t), hover: null, trail: false, menuFor: null, head: false }); };
+    const toggleStar = (id) => (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this.setState({ searches: saved().map(x => x.id === id ? { ...x, starred: !x.starred } : x), menuFor: null, head: false }); };
+    const mod = (ev) => ev && (ev.metaKey || ev.ctrlKey);
+    const say = (t) => () => { clearTimeout(this._t); this.setState({ toast: t }); this._t = setTimeout(() => this.setState({ toast: '' }), 3200); };
+    const logged = (rk, via) => s.log.some(l => l.realm === rk) ? s.log : s.log.concat({ realm: rk, via });
+    const visit = (rk, eid) => ({ ...s.visited, [rk]: s.visited[rk].filter(x => x !== eid).concat(eid) });
+    const open = (eid, rk = s.realm, extra = {}) => (ev) => mod(ev) ? openNew(rk, eid, true) : set({ view: 'entry', realm: rk, eid, visited: visit(rk, eid), log: logged(rk, ''), ...extra })();
+    // a meaning starts a new branch; the old one stays in the trail
+    const pickMeaning = (rk) => (ev) => mod(ev) ? addSearch({ ...blank(), view: 'overview', realm: rk, term: REALMS[rk].name, log: [{ realm: rk, via: '' }] }, true, `Added to your searches: ${REALMS[rk].name}`) : set({ view: 'overview', realm: rk, eid: null, path: [], hinge: null, log: logged(rk, 'picked from the meanings') })();
+    // a new search: Mercury goes through the Prism; a term with one meaning skips it
+    const resolve = (raw) => { const hit = findTerm(raw); if (!(raw || '').trim()) return;
+      if (hit && hit.prism) return this.setState({ view: 'meaning', term: 'Mercury', draft: '', toast: '' });
+      if (hit) return this.setState({ view: hit.eid ? 'entry' : 'overview', realm: hit.realm, eid: hit.eid || null, path: [], hinge: null, term: REALMS[hit.realm].name, draft: '', visited: hit.eid ? visit(hit.realm, hit.eid) : s.visited, log: logged(hit.realm, ''), toast: '' });
+      say(`No results for “${raw.trim()}” in this prototype. Try Mercury, Einstein, Van Gogh or Miles Davis.`)(); };
+    // crossing a bridge; a realm already on the path is not added twice: the path is cut back to it (the loop rule)
+    const crossTo = (target, hinge, label, sentence) => {
+      if (!REALMS[target]) return say(`${(OTHER[target] || [target])[0]} would open its own realm across this bridge. It is not stubbed in this prototype.`);
+      const i = s.path.findIndex(h => h.realm === target);
+      if (i >= 0) { const h = s.path[i]; return open(h.eid, target, { path: s.path.slice(0, i), hinge: i > 0 ? s.path[i - 1].hinge : null }); }
+      const T = REALMS[target], land = T.main;
+      return (ev) => mod(ev) ? openNew(target, land, true) : this.setState({ toast: '', hover: null, trail: false, view: 'entry', realm: target, eid: land, hinge: hinge || null,
+        path: s.path.concat({ realm: s.realm, eid: s.eid, label, sentence, hinge: s.hinge }), visited: visit(target, land), log: logged(target, label) });
+    };
+    const back = () => { const h = s.path[s.path.length - 1]; return open(h.eid, h.realm, { path: s.path.slice(0, -1), hinge: h.hinge || null }); };
+    const goBack = s.path.length ? back() : set({ view: 'overview' });
+    // entry text → segments
+    const segs = [], bridges = [];
+    if (e) e.text.split(/(?<=\.)\s+(?![^\[]*\])/).forEach(sent => {
+      const plain = sent.replace(/\[([^|\]]+)\|[^\]]*\]/g, '$1');
+      sent.split(/(\[[^\]]+\])/).forEach(part => {
+        const m = part.match(/^\[([^|]+)\|(>?)([^|\]@]+)(?:@([^|\]]+))?(?:\|([^\]]+))?\]$/);
+        if (!m) { if (part) segs.push({ t: part, cls: '', pick: null, enter: null, leave: null }); return; }
+        const [, label, isB, target, hinge, bname] = m;
+        if (!isB) { segs.push({ t: label, cls: 'lk', pick: open(target), enter: null, leave: null }); return; }
+        const T = REALMS[target], o = T ? [T.name, T.cover.initials || T.chip.slice(0, 2), T.cover.kicker.charAt(0) + T.cover.kicker.slice(1).toLowerCase() + ' · ' + T.cover.desc] : (OTHER[target] || [label, label.slice(0, 2), '']);
+        const onPath = s.path.some(h => h.realm === target);
+        bridges.push({ label: bname, name: o[0] });
+        segs.push({ t: label, cls: s.hover === target ? 'lk x hot' : 'lk x', pick: crossTo(target, hinge, bname, plain),
+          enter: () => { clearTimeout(this._hv); this.setState({ hover: target }); }, leave: () => { clearTimeout(this._hv); this._hv = setTimeout(() => { if (this.state.hover === target) this.setState({ hover: null }); }, 350); },
+          card: { name: o[0], initials: o[1], meta: o[2], label: bname, sentence: plain, foot: !T ? 'Its realm is not stubbed in this prototype.' : onPath ? 'You came from there: this takes you back to where you left it.' : 'Click to cross. Back returns you here.', canNew: !!T && !onPath, openNew: T ? () => openNew(target, T.main, false) : null } });
+      });
+      segs.push({ t: ' ', cls: '', pick: null, enter: null, leave: null });
+    });
+    const segsOf = (en) => { const out = []; en.text.split(/(?<=\.)\s+(?![^\[]*\])/).forEach(sent => { sent.split(/(\[[^\]]+\])/).forEach(part => { const m = part.match(/^\[([^|]+)\|(>?)([^|\]@]+)(?:@([^|\]]+))?(?:\|([^\]]+))?\]$/); if (!m) { if (part) out.push({ t: part, cls: '', pick: null }); return; } out.push(m[2] ? { t: m[1], cls: 'lk x', pick: crossTo(m[3], m[4], m[5], plainOfS(sent)) } : { t: m[1], cls: 'lk', pick: open(m[3]) }); }); out.push({ t: ' ', cls: '', pick: null }); }); return out; };
+    const plainOfS = (t) => t.replace(/\[([^|\]]+)\|[^\]]*\]/g, '$1');
+    const hvSeg = s.hover != null && segs.find(g => g.card && g.cls.includes('hot')), hv = hvSeg && hvSeg.card;
+    const C = R.color;
+    const shape = (t, size, ent, col = C) => {
+      const b = `width:${size}px;height:${size}px;flex-shrink:0;display:flex;align-items:center;justify-content:center;`;
+      if (t === 'person') return { style: b + `border-radius:999px;background:${col}24;color:${col};font-weight:600;font-size:${size > 60 ? 20 : 16}px`, text: ent.initials };
+      if (t === 'event') return { style: b + `border-radius:12px;border:1px solid var(--line2);background:var(--surface);box-shadow:inset 0 4px 0 ${col};font-family:'Newsreader',Georgia,serif;font-size:${ent.y && ent.y < 0 ? 12 : 16}px;color:var(--ink)`, text: ent.y != null ? fy(ent.y) : '' };
+      if (t === 'place') return { style: b + `border-radius:14px;background:${col}1A;color:${col}`, pin: true };
+      if (t === 'idea') return { style: b + `border-radius:999px;border:2px dashed ${col};color:${col}`, bulb: true };
+      return { style: b + `border-radius:4px;border:1px solid var(--line2);background:var(--surface);box-shadow:inset 0 -7px 0 ${col};color:${col};font-weight:600`, text: '¶' };
+    };
+    const ids = Object.keys(E), listed = ids.filter(id => id !== R.main);
+    const sections = TYPES.map(([t, label]) => {
+      const list = listed.filter(id => E[id].type === t); if (!list.length) return null;
+      const title = t === 'place' && R.placesTitle ? R.placesTitle : label, noun = t === 'person' ? 'people' : t === 'work' ? 'works' : label.toLowerCase();
+      return { title, n: list.length, act: `Explore ${noun} on the views →`, tiles: list.map(id => { const sh = shape(t, 52, E[id]); return { title: E[id].short, sub: E[id].tile || E[id].sub, art: sh.style, text: sh.text || '', pin: !!sh.pin, bulb: !!sh.bulb, read: s.visited[s.realm].includes(id), onStyle: id === s.eid ? 'border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)' : '', pick: open(id) }; }) };
+    }).filter(Boolean);
+    // timeline control: dated entries; the open entry is larger and dark, the shared moment (hinge) is ringed
+    const [y0, y1] = R.range, X = (y) => 3 + (y - y0) / (y1 - y0) * 94;
+    let lastX = -99;
+    const tl = ids.filter(id => E[id].y != null && E[id].y >= y0 && E[id].y <= y1 && !(view === 'set' && E[id].type !== s.setType)).sort((a, b) => E[a].y - E[b].y).map(id => { const en = E[id], on = id === s.eid, ring = id === s.hinge, crowd = X(en.y) - lastX < 4 && !on; if (!crowd) lastX = X(en.y);
+      return { label: crowd ? '' : fy(en.y), tip: en.title + ' · ' + fy(en.y), pick: open(id), lbStyle: `left:${X(en.y)}%;${on ? 'color:var(--ink);font-weight:600' : ''}`,
+        style: `left:${X(en.y)}%;width:${on ? 14 : 10}px;height:${on ? 14 : 10}px;background:${on ? 'var(--ink)' : C};border-radius:${en.type === 'person' ? '999px' : '2px'};${en.type === 'person' ? '' : 'transform:translate(-50%,-50%) rotate(45deg);'}${ring ? 'box-shadow:0 0 0 3px #FAF9F5,0 0 0 5px #D97757;' : ''}` }; });
+    // lens: Mercury's surface or the Earth, orthographic, centred on the realm
+    const proj = (en) => {
+      if (en.xy) return { x: en.xy[0], y: en.xy[1] };
+      if (!en.at || R.lens !== 'earth') return null;
+      const rad = Math.PI / 180, [l0, p0] = R.center, [l, ph] = en.at, dl = (l - l0) * rad, f0 = p0 * rad, f = ph * rad;
+      if (Math.sin(f0) * Math.sin(f) + Math.cos(f0) * Math.cos(f) * Math.cos(dl) <= 0) return null;
+      const x = Math.cos(f) * Math.sin(dl), y = Math.cos(f0) * Math.sin(f) - Math.sin(f0) * Math.cos(f) * Math.cos(dl), k = R.zoom || 1;
+      const px = 50 + x * 44 * k, py = 50 - y * 44 * k; return Math.hypot(px - 50, py - 50) > 46 ? null : { x: px, y: py };
+    };
+    const placed = [], pins = [];
+    ids.forEach(id => { const en = E[id], q = proj(en); if (!q || (view === 'set' && en.type !== s.setType)) return; const on = id === s.eid, ring = id === s.hinge, crowd = placed.some(o => Math.hypot(o.x - q.x, o.y - q.y) < 3.5);
+      placed.push({ ...q, id, yr: en.y });
+      const sz = on ? 16 : 12;
+      pins.push({ tip: en.title, pick: open(id), label: crowd && !on ? '' : (en.pl || en.short), lstyle: on ? 'font-weight:600' : '',
+        style: `left:${q.x}%;top:${q.y}%;width:${sz}px;height:${sz}px;border-radius:${en.type === 'place' ? '50% 50% 50% 0;transform:translate(-50%,-50%) rotate(-45deg)' : '999px'};background:${on ? 'var(--ink)' : C};${ring ? 'outline:2px solid #D97757;outline-offset:3px;' : ''}`.replace(';transform:translate(-50%,-50%) rotate(-45deg);', ';transform:translate(-50%,-50%) rotate(-45deg);') });
+    });
+    pins.forEach(p => { if (p.style.includes('rotate(-45deg)')) p.lstyle += ';transform:translateY(-50%) rotate(45deg);transform-origin:left center'; });
+    const life = R.life ? placed.filter(o => o.yr != null).sort((a, b) => a.yr - b.yr) : [];
+    const lifePath = life.length > 1 ? 'M' + life.map(o => `${o.x.toFixed(1)} ${o.y.toFixed(1)}`).join(' L') : '';
+    const last = s.path[s.path.length - 1], hingeAt = s.hinge && placed.find(o => o.id === s.hinge);
+    const anchorPath = last && hingeAt ? `M7 7 C 25 6, ${(hingeAt.x - 8).toFixed(1)} ${(hingeAt.y - 18).toFixed(1)}, ${hingeAt.x.toFixed(1)} ${hingeAt.y.toFixed(1)}` : '';
+    const LR = last ? REALMS[last.realm] : null;
+    // path in the bar: earlier realms as chips with the bridge between; long paths collapse to the last two
+    const chainAll = s.path.map((h, i) => ({ name: REALMS[h.realm].chip, title: 'Back to ' + REALMS[h.realm].name, dot: `background:${REALMS[h.realm].color}`, label: h.label, sentence: h.sentence || '', hasLabel: true, pick: open(h.eid, h.realm, { path: s.path.slice(0, i), hinge: h.hinge || null }) }));
+    const chain = chainAll.length > 1 ? [{ name: '…', title: 'Earlier realms: open your trail', dot: 'display:none', label: '', sentence: '', hasLabel: false, pick: () => this.setState({ trail: true }) }].concat(chainAll.slice(-1)) : chainAll;
+    // trail: realms in the order first reached, with how each was reached
+    const trailGroups = s.log.map((l, gi) => { const Rr = REALMS[l.realm], v = s.visited[l.realm], here = l.realm === s.realm && view !== 'meaning';
+      const pi = s.path.findIndex(h => h.realm === l.realm);
+      return { bridge: gi > 0 ? l.via : '', name: Rr.name, items: v.length ? v.map(id => Rr.E[id].short).join(' · ') : 'Nothing opened yet',
+        footText: here ? 'You are here' : v.length ? 'Return here: ' + Rr.E[v[v.length - 1]].short : '', foot: here ? '' : 'color:var(--claytext)',
+        box: `display:flex;gap:12px;padding:10px 12px;border-radius:12px;cursor:pointer;border:${here ? '1.5px solid var(--ink)' : '1px solid var(--line)'}`,
+        dot: `width:10px;height:10px;border-radius:999px;margin-top:5px;flex-shrink:0;background:${Rr.color}`,
+        pick: v.length ? open(v[v.length - 1], l.realm, pi >= 0 ? { path: s.path.slice(0, pi) } : l.realm === s.realm ? {} : { path: [], hinge: null }) : set({ view: 'overview', realm: l.realm, path: [], hinge: null }) }; });
+    const nRead = s.log.reduce((a, l) => a + s.visited[l.realm].length, 0), nBr = s.log.filter(l => l.via && l.via !== 'picked from the meanings').length;
+    const hints = { start: '', meaning: '', overview: '', set: 'Pick an entry, or click a level in the header to go up', entry: s.path.length ? 'Back returns across the bridge. The title ▾ shows your trail' : 'Solid links open here. Hover a dotted ↗ link to see where it crosses' };
+    const hero = e ? shape(e.type, 56, e) : {};
+    const MK = ['mercury', 'element', 'god', 'freddie', 'project'];
+    // ---- Levels: Prism › Realm › Set › Entry. The header is the one breadcrumb; every level above is clickable (Up),
+    // crossings show as bridges, and a long path folds into "…".
+    const typeLabel = (t, Rr = R) => t === 'place' && Rr.placesTitle ? Rr.placesTitle : (TYPES.find(x => x[0] === t) || [0, ''])[1];
+    const openSet = (t) => set({ view: 'set', setType: t, eid: null });
+    const items = [];
+    if (s.term === 'Mercury' && view !== 'meaning' && view !== 'start') items.push({ isCrumb: true, label: 'Mercury', title: 'All meanings of Mercury', pick: set({ view: 'meaning' }), hasDot: false });
+    s.path.forEach((h, i) => { const Rh = REALMS[h.realm];
+      items.push({ isCrumb: true, label: Rh.chip, title: 'Back to ' + Rh.name, hasDot: true, dot: `background:${Rh.color}`, pick: open(h.eid, h.realm, { path: s.path.slice(0, i), hinge: h.hinge || null }) });
+      items.push({ isBridge: true, label: h.label, title: h.sentence || '' }); });
+    let lastLvl = null;
+    if (view === 'overview' || view === 'set' || view === 'entry') {
+      const realmCrumb = { isCrumb: true, label: s.term === 'Mercury' || s.path.length ? R.chip : R.name, title: R.name + ' · overview', hasDot: true, dot: `background:${R.color}`, pick: set({ view: 'overview', setType: null, eid: null }) };
+      if (view === 'overview') lastLvl = realmCrumb; else items.push(realmCrumb);
+      if (view === 'set') lastLvl = { label: typeLabel(s.setType) };
+      if (view === 'entry') { if (s.eid !== R.main) items.push({ isCrumb: true, label: typeLabel(e.type), title: 'All ' + typeLabel(e.type).toLowerCase() + ' in ' + R.name, pick: openSet(e.type), hasDot: false }); lastLvl = { label: e.short }; }
+    }
+    let crumbs = items, moreList = [];
+    if (items.length > 5) { const keep = items.slice(-3), hidden = items.slice(1, -3); moreList = hidden.filter(x => x.isCrumb).map(x => ({ label: x.label, pick: x.pick })); crumbs = [items[0], { isMore: true }].concat(keep); }
+    crumbs = crumbs.map((c, i) => ({ isCrumb: !!c.isCrumb, isBridge: !!c.isBridge, isMore: !!c.isMore, label: c.label || '', title: c.title || '', pick: c.pick || null, hasDot: !!c.hasDot, dot: c.dot || '', sep: i > 0 && !crumbs[i - 1].isBridge && !c.isBridge }));
+    const titleSep = crumbs.length > 0 && !crumbs[crumbs.length - 1].isBridge;
+    const headTitleX = view === 'start' ? 'New search' : view === 'meaning' ? (s.term || 'Mercury') : lastLvl ? lastLvl.label : R.name;
+    // ---- the Realm screen: banner details, highlights, article
+    const plainOf = (t) => (t || '').replace(/\[([^|\]]+)\|[^\]]*\]/g, '$1');
+    const firstSentence = (t) => { const p0 = plainOf(t).split(/(?<=\.)\s+/)[0] || ''; return p0.length > 150 ? p0.slice(0, 147) + '…' : p0; };
+    const inbound = {}; ids.forEach(id => (E[id].text.match(/\|([a-z0-9_]+)\]/gi) || []).forEach(m => { const t = m.slice(1, -1); if (t !== id) inbound[t] = (inbound[t] || 0) + 1; }));
+    const featured = listed.slice().sort((a, b) => (inbound[b] || 0) - (inbound[a] || 0)).slice(0, 3);
+    const highlights = featured.map(id => { const en = E[id], sh = shape(en.type, 76, en); return { title: en.short, kind: en.kind + (en.y != null ? ' · ' + fy(en.y) : ''), excerpt: firstSentence(en.text), art: sh.style.replace('width:76px;height:76px', 'width:76px;height:76px;box-shadow:0 10px 26px ' + C + '26'), text: sh.text || '', pin: !!sh.pin, bulb: !!sh.bulb, bg: `background:linear-gradient(135deg, ${C}10, ${C}2A)`, pick: open(id) }; });
+    const typeStats = sections.map(sec => ({ n: sec.n, label: sec.title.replace(' on Mercury', '').toLowerCase(), glyph: 'width:8px;height:8px;flex-shrink:0;background:currentColor;' + ({ People: 'border-radius:999px', Events: 'transform:rotate(45deg);width:7px;height:7px', Ideas: 'border-radius:999px;background:transparent;border:1.5px solid currentColor;box-sizing:border-box' }[sec.title] || (sec.title.startsWith('Places') ? 'border-radius:50% 50% 50% 0;transform:rotate(-45deg)' : 'border-radius:1px')) }));
+    const dotsIn = ids.filter(id => E[id].y != null && E[id].y >= y0 && E[id].y <= y1), dotAt = (id) => `left:${(2 + (E[id].y - y0) / (y1 - y0) * 96).toFixed(1)}%`;
+    const bannerDots = dotsIn.map(id => ({ title: E[id].title + ' · ' + fy(E[id].y), style: dotAt(id) + ';background:' + (R.cover.art === 'space' ? '#FAF9F5' : C) }));
+    const glanceDots = dotsIn.map(id => ({ title: E[id].title + ' · ' + fy(E[id].y), style: dotAt(id) + ';background:' + C }));
+    const articleSecs = sections.map(sec => ({ ...sec, rows: sec.tiles.map(t0 => { const id = listed.find(x => E[x].short === t0.title), en = E[id], sh = shape(en.type, 40, en); return { title: en.title, sub: en.sub, excerpt: firstSentence(en.text), art: sh.style, text: sh.text || '', pin: !!sh.pin, bulb: !!sh.bulb, read: t0.read, pick: t0.pick }; }) }));
+    const glance = [['Entries', String(ids.length)], ['Span', `${fy(R.range[0] < 0 ? R.range[0] : Math.min(...ids.filter(i => E[i].y != null).map(i => E[i].y).concat([R.range[1]])))} to ${R.range[1] >= 2020 ? 'today' : fy(R.range[1])}`], ['Places', String(ids.filter(i => E[i].at || E[i].xy).length)], ['Bridges out', String(new Set(ids.flatMap(i => (E[i].text.match(/\|>([a-z_]+)/g) || []).map(m => m.slice(2)))).size)]].map(([k, v]) => ({ k, v }));
+    const list = saved();
+    // titles as in Claude: what the search is about, plus where it has crossed to
+    const titleOf = (x) => x.view === 'start' ? 'New search' : x.view === 'meaning' ? x.term : x.path.length ? REALMS[x.path[0].realm].name + ' → ' + REALMS[x.realm].chip : REALMS[x.realm].name;
+    const rowOf = (x) => { const on = x.id === s.active, title = titleOf(x), menuOpen = s.menuFor === x.id;
+      return { title, tip: title, on: on ? 'page' : 'false', style: on ? 'background:var(--slot);font-weight:500' : '', pick: switchTo(x.id), menuOpen, moreStyle: menuOpen ? 'opacity:1' : '',
+        more: (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this.setState({ menuFor: menuOpen ? null : x.id }); }, star: toggleStar(x.id), starLabel: x.starred ? 'Unstar' : 'Star', close: closeSearch(x.id) }; };
+    const newestFirst = list.slice().sort((a, b) => (b.t || 0) - (a.t || 0));
+    const starredRows = newestFirst.filter(x => x.starred).map(rowOf), recentRows = newestFirst.filter(x => !x.starred).map(rowOf), cur = list.find(x => x.id === s.active);
+    const kicker = (k) => k.charAt(0) + k.slice(1).toLowerCase();
+    return {
+      rootVars: `grid-template-columns:${s.sb ? '232px ' : ''}minmax(0,1fr) ${panel || view === 'set' ? '420px' : '0px'}`,
+      sbOpen: s.sb, sbHidden: !s.sb, toggleSb: () => this.setState({ sb: !s.sb, head: false, menuFor: null }), stageStyle: 'top:56px',
+      starredRows, recentRows, hasStarred: starredRows.length > 0, newSearch, stop: (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); },
+      toggleHead: () => this.setState({ head: !s.head, menuFor: null }), headOpen: s.head && view !== 'model', headOpenS: s.head ? 'true' : 'false', curTitle2: titleOf(cur), curStar: toggleStar(s.active), curStarLabel: cur.starred ? 'Unstar' : 'Star', curDelete: closeSearch(s.active),
+      nsAllSearches: say('Searches lists every search you have run, with its own search box, like Chats in Claude. Not stubbed here.'),
+      nsRename: say('Rename turns the title into a text field. Not stubbed here.'), nsAddProject: say('Add to project files this search, with its path and trail, into a project. Not stubbed here.'),
+      navHome: P.onNav ? () => P.onNav('home') : say('Goes to the landing page.'), navLibrary: P.onNav ? () => P.onNav('library') : say('Opens the Library.'),
+      navProjects: P.onNav ? () => P.onNav('projects') : say('Opens Projects.'), navSettings: P.onNav ? () => P.onNav('settings') : say('Opens Settings.'),
+      isStart: view === 'start', draft: s.draft, onDraft: (ev) => this.setState({ draft: ev.target.value }), onDraftKey: (ev) => { if (ev.key === 'Enter') resolve(ev.target.value); },
+      tryList: ['Mercury', 'Albert Einstein', 'Van Gogh', 'Miles Davis'].map(l => ({ label: l, pick: () => resolve(l) })),
+      cardEnter: () => clearTimeout(this._hv), cardLeave: () => this.setState({ hover: null }),
+      termShown: s.term || 'Mercury',
+      isModel: view === 'model', showHeader: view !== 'model',
+      hasTermCrumb: s.term === 'Mercury' && (view === 'overview' || view === 'entry'),
+      headTitle: view === 'start' ? 'New search' : view === 'meaning' ? (s.term || 'Mercury') : (s.term === 'Mercury' || s.path.length ? R.chip : R.name),
+      hasTrailMenu: s.log.length > 0 && view !== 'start', hasOtherMeanings: s.term === 'Mercury' && view !== 'start',
+      otherMeanings: MK.filter(k => !(view !== 'meaning' && k === s.realm)).map(k => ({ label: REALMS[k].chip, dot: `background:${REALMS[k].color}`, pick: pickMeaning(k) })),
+      menuSearches: newestFirst.map(rowOf), headMenuStyle: `left:${(s.sb ? 0 : 92) + (s.path.length ? 40 : 0) + 16}px`,
+      barTyped: view === 'meaning', inRealm: view === 'overview' || view === 'entry', chain,
+      curName: s.path.length ? R.chip : R.short, curTitle: s.path.length ? R.name + ' · overview' : R.name + ' · choose another meaning', curDot: view === 'start' || view === 'meaning' ? 'background:#73726C' : `background:${C}`, curPick: s.path.length ? set({ view: 'overview' }) : set({ view: 'meaning' }),
+      showBack: !!s.path.length, showFilter: s.path.length === 0, showTrailBtn: view !== 'meaning' && view !== 'model',
+      trailCount: s.log.length + (s.log.length === 1 ? ' realm' : ' realms'), trailN: String(s.log.length),
+      isMeaning: view === 'meaning',
+      pick: Object.fromEntries(MK.map(k => [k, pickMeaning(k)])), vm: Object.fromEntries(MK.map(k => [k, s.visited[k].length > 0])),
+      vt: Object.fromEntries(MK.map(k => [k, `Visited · ${s.visited[k].length} read`])), mm: Object.fromEntries(MK.map(k => [k, `${kicker(REALMS[k].cover.kicker)} · ${Object.keys(REALMS[k].E).length} entries`])),
+      isOverview: view === 'overview', sections: sections.map(sec => ({ ...sec, openSet: openSet(TYPES.find(t => typeLabel(t[0]) === sec.title)[0]), glyph: (typeStats.find(x => x.n === sec.n && sec.title.toLowerCase().startsWith(x.label.split(' ')[0])) || typeStats[0]).glyph })),
+      noMapSections: view === 'set' ? sections.filter(sec => sec.title === typeLabel(s.setType)) : sections,
+      crumbs, titleSep, headTitle: headTitleX, titleDot: view !== 'start', moreList, moreOpen: s.more, moreOpenS: s.more ? 'true' : 'false', toggleMore: () => this.setState({ more: !s.more, head: false }),
+      isCards: view === 'overview' && s.mode !== 'article', isArticle: view === 'overview' && s.mode === 'article', cardsOn: s.mode !== 'article' ? 'true' : 'false', articleOn: s.mode === 'article' ? 'true' : 'false',
+      cardsStyle: s.mode !== 'article' ? 'background:var(--ink);color:var(--paper)' : 'background:transparent;color:var(--muted)', articleStyle: s.mode === 'article' ? 'background:var(--ink);color:var(--paper)' : 'background:transparent;color:var(--muted)',
+      setCards: () => this.setState({ mode: 'cards' }), setArticle: () => this.setState({ mode: 'article' }),
+      highlights, typeStats, bannerDots, glanceDots, bannerDotColor: R.cover.art === 'space' ? '#FAF9F5' : C, articleSecs, glance, mainSegs: segsOf(E[R.main]), mainTitle: E[R.main].title,
+      isSetPanel: view === 'set', isEntryPanel: view === 'entry', setKicker: R.name, setTitle: view === 'set' ? typeLabel(s.setType) : '', setSub: view === 'set' ? `${listed.filter(id => E[id].type === s.setType).length} in this realm` : '',
+      setRows: view === 'set' ? (sections.find(sec => sec.title === typeLabel(s.setType)) || { tiles: [] }).tiles.map(t => ({ ...t, onStyle: '' })) : [],
+      closePanel: view === 'entry' ? (s.eid === R.main ? set({ view: 'overview', eid: null }) : openSet(e.type)) : set({ view: 'overview', setType: null }),
+      cover: { ...R.cover, meta: `${ids.length} entries · ${fy(Math.min(...ids.filter(i => E[i].y != null).map(i => E[i].y)))} to ${R.range[1] >= 2020 ? 'today' : fy(Math.max(...ids.filter(i => E[i].y != null).map(i => E[i].y)))} · from Wikipedia` },
+      coverSpace: R.cover.art === 'space', artInitials: R.cover.art === 'initials', artElement: R.cover.art === 'element', artSymbol: R.cover.art === 'symbol', artDate: R.cover.art === 'date',
+      artCircle: `position:relative;margin-right:12px;width:132px;height:132px;border-radius:999px;background:${C}24;color:${C};display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:600;box-shadow:0 0 0 10px ${C}10`,
+      coverStyle: R.cover.art === 'space' ? 'background:radial-gradient(circle at 80% 10%,#3A3936 0%,#1F1E1D 70%);color:#FAF9F5' : `background:linear-gradient(120deg,${C}12,${C}2E);color:var(--ink)`,
+      readBtnStyle: R.cover.art === 'space' ? 'border:1px solid #FAF9F555;background:#FAF9F514;color:#FAF9F5' : 'border:1px solid var(--line2);background:var(--surface);color:var(--ink)',
+      openMain: open(R.main),
+      showLens: panel || view === 'set', showMap: (panel || view === 'set') && pins.length > 0, noMap: (panel || view === 'set') && pins.length === 0, lensMercury: R.lens === 'mercury', lensEarth: R.lens === 'earth', pins, lifePath, lifeColor: C, anchorPath,
+      showAnchor: !!last, anchorName: LR ? LR.name : '', anchorLabel: last ? last.label + (s.hinge && E[s.hinge] && E[s.hinge].y != null ? ', ' + fy(E[s.hinge].y) : '') : '',
+      anchorOrb: LR ? (LR.cover.art === 'space' ? 'width:40px;height:40px;border-radius:999px;flex-shrink:0;background:radial-gradient(circle at 36% 32%,#E4E1D9,#9A968D 70%,#5E5B55)' : `width:40px;height:40px;border-radius:999px;flex-shrink:0;background:${LR.color}33;box-shadow:0 0 0 4px ${LR.color}14`) : '',
+      showTlc: panel || view === 'set', tl,
+      isTrail: s.trail, trailGroups: trailGroups.map(g => ({ ...g, hmStyle: g.footText === 'You are here' ? 'background:var(--slot)' : '', hmFoot: g.footText === 'You are here' ? 'You are here' : '' })), trailSummary: `${s.log.length} ${s.log.length === 1 ? 'realm' : 'realms'}, ${nBr} ${nBr === 1 ? 'bridge' : 'bridges'}, ${nRead} entries read`,
+      showPanel: panel || view === 'set', e: e || {}, realmShort: R.short, typeCrumb: e ? (s.eid === R.main ? 'Overview' : TYPES.find(t => t[0] === e.type)[1]) : '',
+      heroStyle: hero.style || '', heroText: hero.text || '', heroPin: !!hero.pin, heroBulb: !!hero.bulb,
+      segs, hasHover: !!hv, hv: hv || {}, hasBridges: bridges.length > 0, bridgeList: bridges,
+      showBanner: !!last, fromTitle: LR ? LR.name : '', fromLabel: last ? last.label : '',
+      toMeaning: set({ view: 'meaning' }), toMeaningVisited: set({ view: 'meaning' }), toOverview: set({ view: 'overview' }),
+      toSearch: set({ view: 'start', draft: '' }),
+      goBack, toggleTrail: () => this.setState({ trail: !s.trail, toast: '' }),
+      nsSet: say('Explore opens the set level: this section on the globe, timeline and graph, with its list in the panel. It works like Explore in the search overview. Not stubbed here.'),
+      nsLens: say('The view switch works as in the main mockup. Not stubbed here.'),
+      hasToast: !!s.toast, toast: s.toast, hint: hints[view] || ''
+    };
+  }
+}
+</script>
+</body>
+</html>

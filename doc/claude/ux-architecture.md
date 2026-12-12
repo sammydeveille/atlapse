@@ -1,6 +1,6 @@
 # AtLapse: UX architecture
 
-Snapshot of the agreed interface, 10 December 2026. This is the source of truth for the UI. The design canvas "Atlas of time" (https://claude.ai/artifact/ASkXCeFbjuKBcUZThyRS1X) shows it, and `design/mockup-engine.js` implements its logic. When the canvas and this document disagree, this document wins and the canvas should be fixed.
+Snapshot of the agreed interface, updated 12 December 2026. This is the source of truth for the UI's detailed rules. The consolidated screen catalogue, with screenshots, is `ui-spec.md`. Where an older section below describes the floating search bar, the panel's breadcrumbs or the results panel, `ui-spec.md` supersedes it. The design canvas "Atlas of time" (https://claude.ai/artifact/ASkXCeFbjuKBcUZThyRS1X) shows it, and `design/mockup-engine.js` implements its logic. When the canvas and this document disagree, this document wins and the canvas should be fixed.
 
 ## 1. Principles
 
@@ -148,6 +148,14 @@ A busy researcher keeps several searches going at once, for example Mercury and 
   - **Left:** the open-sidebar button and **+** (only when the sidebar is hidden), **‹ Back** (only after a crossing), then **the path as the title**: the term (when it went through the Prism) › each realm crossed, with the bridge name in italics between › the current realm with **▾**. For example "Mercury › Planet *explained its orbit →* Einstein ▾". Clicking the term opens the Prism, and clicking an earlier realm returns to it.
   - **Right:** the view switch.
   - The panel header is the same height, so the two line up.
+- **The header is the one breadcrumb** (round 30): term › Realm › Set › Entry, with crossings as bridges.
+  - Every level above the current one is clickable (Up).
+  - More than five levels fold into "…" with a menu.
+  - The panel has no breadcrumbs, only ? and ×. × goes up one level.
+- **Set level** (round 30): a type within a realm (for example Places on Mercury). Its entries are on the map and timeline, with the list in the panel. It opens from a section title on the Realm, from the type level in the header, or from × on an entry.
+- **Realm screen** (round 30): a **Cards / Article** switch in the header.
+  - **Cards:** banner (counts by type, mini timeline), "Start here" (the three most-linked entries), and sections whose titles open their Set.
+  - **Article:** encyclopedia layout with Contents, At a glance, the lead text with live links, and rich rows per type.
 - **The title ▾ menu** has:
   - **This search:** the trail, realms in the order reached, with the bridges between them. Click one to return.
   - **Other meanings of the term**, as chips.

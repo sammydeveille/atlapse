@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500;600&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="{{rootStyle}}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<h2 style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 30px; line-height: 1">{{title}}</h2>
+<button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line2,#D1CFC5); background: var(--surface,#FFFFFF); color: inherit; font: inherit; font-size: 13px; cursor: pointer">{{newLabel}}</button>
+</div>
+<sc-if value="{{showFilters}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+<button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+<div style="flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin: 0 -8px; padding: 0 8px">
+<sc-for list="{{rows}}" as="c" hint-placeholder-count="4">
+<button onClick="{{c.pick}}" style="{{c.style}}">
+<span style="{{c.stack}}"></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px">{{c.title}}</span>
+<span style="font-size: 13px; color: var(--muted,#73726C)">{{c.meta}}</span>
+</span>
+<span style="{{c.badge}}">{{c.visLabel}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"collections":{"editor":null},"maxHeight":{"editor":null},"title":{"editor":null},"newLabel":{"editor":null},"hideFilters":{"editor":null},"flat":{"editor":null},"$preview":{"width":400,"height":520}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { filter: 'all' }; }
+  renderVals() {
+    const cols = this.props.collections ?? [{ title: 'Writing was invented more than once', vis: 'public', meta: '4 entries · 3300 BCE to 600 BCE', colors: ['#0F5F5C'], on: true }, { title: 'Saved entries', vis: 'private', meta: '2 entries', colors: ['#3B4BA8'] }];
+    const f = this.state.filter;
+    const V = { public: ['Public', '#2F7D4F'], team: ['Team', '#2E6FA8'], private: ['Private', 'var(--muted,#73726C)'], search: ['Search', 'var(--muted,#73726C)'] };
+    const filters = [['all', 'All'], ['public', 'Public'], ['team', 'Team'], ['private', 'Private']].map(([k, label]) => ({ label, on: f === k, pick: () => this.setState({ filter: k }),
+      style: `min-height:32px;padding:0 12px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;border:1px solid ${f===k?'var(--ink,#141413)':'var(--line2,#D1CFC5)'};background:${f===k?'var(--ink,#141413)':'transparent'};color:${f===k?'var(--paper,#FAF9F5)':'var(--ink,#141413)'}` }));
+    const rows = cols.filter(c => f === 'all' || c.vis === f).map(c => ({ ...c, visLabel: V[c.vis][0],
+      stack: `flex-shrink:0;width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg, ${c.colors[0]}, ${(c.colors[1] || c.colors[0])}99);box-shadow:4px -4px 0 -1px var(--paper,#FAF9F5), 4px -4px 0 0 var(--line2,#D1CFC5)`,
+      badge: `flex-shrink:0;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid currentColor;color:${V[c.vis][1]}`,
+      pick: c.pick ?? (() => {}), style: `display:flex;align-items:center;gap:14px;width:100%;padding:10px;border-radius:12px;font:inherit;color:inherit;text-align:left;cursor:pointer;border:1px solid ${c.on?'#D97757':'transparent'};background:${c.on?'var(--selbg,#F0EEE6)':'transparent'}` }));
+    return { rootStyle: this.props.flat ? 'position:absolute;inset:0;overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:16px 24px 20px;font-family:Inter, system-ui, sans-serif;color:var(--ink,#141413)' : 'width:100%;max-height:' + (this.props.maxHeight ?? '100vh') + ';box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:20px 20px 16px;background:var(--paper,#FAF9F5);border:1px solid var(--line,#E8E6DC);border-radius:18px;box-shadow:0 12px 40px var(--shadow,#14141314);font-family:Inter, system-ui, sans-serif;color:var(--ink,#141413)', showFilters: !this.props.hideFilters, title: this.props.title ?? 'Your library', newLabel: this.props.newLabel ?? '+ New factbook', filters, rows, maxHeight: this.props.maxHeight ?? '100vh' };
+  }
+}
+</script>
+</body>
+</html>

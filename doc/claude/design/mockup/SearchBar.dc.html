@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+.sugrow:hover{background:var(--slot,#F0EEE6)}
+.sbup:hover{background:var(--slot,#F0EEE6);color:var(--ink,#141413)}body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: 100%; font-family: Inter, system-ui, sans-serif; color: var(--ink,#141413)">
+<div style="display: flex; flex-direction: column; gap: {{cardGap}}; padding: {{cardPad}}; box-sizing: border-box; background: var(--paper,#FAF9F5); border: 1px solid {{border}}; border-radius: 20px; box-shadow: 0 10px 32px var(--shadow,#14141314)">
+<div style="display: flex; align-items: center; gap: 8px">
+<div style="flex: 1; display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 12px; min-width: 0">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" style="stroke: var(--muted,#73726C); flex-shrink: 0" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<sc-if value="{{hasCrumb}}" hint-placeholder-val="{{ false }}"><button class="sbup" onClick="{{onCrumb}}" title="Back to the start of Search" aria-label="Back to the start of Search" style="flex-shrink: 0; height: 30px; margin-left: -6px; padding: 0 6px; border: none; border-radius: 8px; background: transparent; font: inherit; font-size: 14px; color: var(--muted,#73726C); cursor: pointer">Search</button><span aria-hidden="true" style="flex-shrink: 0; margin-left: -6px; color: var(--muted,#73726C)">›</span></sc-if>
+<label style="flex: 1; display: flex; align-items: center; min-width: 0">
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Search the atlas</span>
+<input value="{{query}}" onChange="{{onQuery}}" onFocus="{{onFocus}}" onKeyDown="{{onKey}}" placeholder="Search a person, place, period, idea or pattern" style="flex: 1; min-width: 0; height: 40px; border: none; outline: none; font: inherit; font-size: 16px; color: inherit; background: transparent">
+</label>
+</div>
+
+<button onClick="{{toggleFilters}}" aria-pressed="{{filtersOpen}}" aria-label="Filters" title="Filters" style="{{filterBtn}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"></path></svg></button>
+</div>
+<sc-if value="{{hasChipRow}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: {{chipPad}}">
+<sc-if value="{{hasChips}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: var(--muted,#73726C)">{{chipsLead}}</span></sc-if>
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="2">
+<button onClick="{{c.remove}}" aria-label="Remove {{c.type}} {{c.label}}" style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line2,#D1CFC5); background: var(--surface,#FFFFFF); color: inherit; font: inherit; font-size: 12px; cursor: pointer"><span title="{{c.type}}" style="display: flex; color: var(--muted,#73726C)"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{c.icon}}"></path></svg></span>{{c.label}}<span aria-hidden="true" style="color: var(--muted,#73726C)">×</span></button>
+</sc-for>
+<sc-if value="{{hasSrcChip}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{src.toggle}}" style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--line2,#D1CFC5); background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer"><span style="color: var(--muted,#73726C)">Sources</span>{{src.chipLabel}}</button>
+</sc-if>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{filtersOpen}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="Filters" style="position: absolute; z-index: 40; top: calc(100% + 8px); left: 0; right: 0; max-height: 520px; overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 16px; background: var(--paper,#FAF9F5); border: 1px solid var(--line,#E8E6DC); border-radius: 16px; box-shadow: 0 18px 48px var(--shadow,#14141314)">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; color: var(--muted,#73726C)">Kind</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{kindList}}" as="k" hint-placeholder-count="4"><button onClick="{{k.pick}}" aria-pressed="{{k.on}}" style="{{k.style}}">{{k.label}}</button></sc-for></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; color: var(--muted,#73726C)">Concept</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{conceptList}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}"><span style="{{c.dot}}"></span>{{c.label}}</button></sc-for></div>
+</div>
+<button onClick="{{toggleComputed}}" role="switch" aria-checked="{{showComputed}}" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 32px; padding: 0; border: none; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer">Show links computed by the system<span style="{{switchTrack}}"><span style="{{switchKnob}}"></span></span></button>
+<div style="display: flex; flex-direction: column; gap: 2px; padding-top: 12px; border-top: 1px solid var(--line,#E8E6DC)">
+<span style="font-size: 12px; color: var(--muted,#73726C); margin-bottom: 4px">{{srcTitle}}</span>
+<span style="font-size: 12px; line-height: 1.4; color: var(--muted,#73726C); margin-bottom: 4px">{{src.head}}</span>
+<sc-for list="{{srcRows}}" as="r" hint-placeholder-count="6">
+<button role="checkbox" aria-checked="{{r.on}}" onClick="{{r.pick}}" title="{{r.detail}}" style="display: flex; align-items: center; gap: 12px; padding: 7px 4px; border: none; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer">
+<span style="{{r.box}}">{{r.tick}}</span><span style="flex: 1; font-size: 14px">{{r.name}}</span>
+<sc-if value="{{r.routed}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: var(--accentText,#A9502F)">picked</span></sc-if>
+</button>
+</sc-for>
+<sc-if value="{{src.canReset}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{src.reset}}" style="margin-top: 6px; height: 32px; border: none; border-radius: 999px; background: var(--slot,#F0EEE6); color: inherit; font: inherit; font-size: 13px; cursor: pointer">Go back to automatic</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{hasSuggestions}}" hint-placeholder-val="{{ false }}">
+<div role="listbox" aria-label="Suggestions" style="position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; right: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--paper,#FAF9F5); border: 1px solid var(--line,#E8E6DC); border-radius: 16px; box-shadow: 0 18px 48px var(--shadow,#14141314)">
+<sc-for list="{{sugGroups}}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 1px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 2px 8px 4px; color: var(--muted,#73726C)"><span aria-hidden="true" style="{{g.glyph}}"></span><span style="font-size: 12px; font-weight: 500">{{g.kind}}</span></div>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="2">
+<button class="sugrow" role="option" onClick="{{it.pick}}" style="display: flex; align-items: center; gap: 12px; padding: 6px 8px; border: none; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer">
+<span aria-hidden="true" style="{{it.badge}}"><sc-if value="{{it.showStrip}}" hint-placeholder-val="{{ false }}"><span style="{{it.strip}}"></span></sc-if><sc-if value="{{it.showInitials}}" hint-placeholder-val="{{ false }}">{{it.initials}}</sc-if><sc-if value="{{it.showYear}}" hint-placeholder-val="{{ false }}"><span style="display: flex; flex-direction: column; align-items: center; line-height: 1.05"><span style="font-size: 11px; font-weight: 600">{{it.yearBig}}</span><span style="font-size: 8px; color: var(--muted,#73726C)">{{it.era}}</span></span></sc-if><sc-if value="{{it.showIcon}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="{{it.iconStyle}}"><path d="{{it.icon}}"></path></svg></sc-if></span>
+<span style="flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.title}}</span>
+<span style="flex-shrink: 0; max-width: 55%; font-size: 12px; color: var(--muted,#73726C); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.sub}}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"compact":{"editor":null},"onCrumb":{"editor":null},"query":{"editor":null},"onQuery":{"editor":null},"onFocus":{"editor":null},"onKey":{"editor":null},"chips":{"editor":null},"typing":{"editor":null},"suggestions":{"editor":null},"sources":{"editor":null},"filtersOpen":{"editor":null},"toggleFilters":{"editor":null},"kinds":{"editor":null},"concepts":{"editor":null},"hideComputed":{"editor":null},"toggleComputed":{"editor":null},"$preview":{"width":760,"height":120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = this.props, noop = () => {};
+    const src = P.sources ?? { routing: 'manual', open: false, toggle: noop, close: noop, list: [], pillLabel: 'Sources · 3', chipLabel: 'Wikipedia, Wikidata and 1 more', head: 'Choose where to search', canReset: false };
+    const chips = P.chips ?? [], typing = !!P.typing && (P.suggestions ?? []).length > 0;
+    const hasSrcChip = !!src.chipLabel;
+    return { query: P.query ?? '', onQuery: P.onQuery ?? noop, onFocus: P.onFocus ?? noop, onKey: P.onKey ?? noop,
+      border: typing ? '#D97757' : 'var(--line,#E8E6DC)', chips, hasChips: chips.length > 0, chipsLead: typing ? 'Understood as' : 'Searching for',
+      hasChipRow: chips.length > 0 || hasSrcChip, hasSrcChip, src, showPill: src.showPill ?? true, srcTitle: src.routing === 'auto' ? 'Sources for this search' : 'Sources',
+      srcPill: `flex-shrink:0;display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line2,#D1CFC5);background:${src.open?'var(--ink,#141413)':'var(--surface,#FFFFFF)'};color:${src.open?'var(--paper,#FAF9F5)':'var(--ink,#141413)'}`,
+      srcRows: (src.list ?? []).map(r => ({ ...r, tick: r.on ? '✓' : '', box: `flex-shrink:0;width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#FFFFFF;border:1.5px solid ${r.on?'#D97757':'var(--line2,#D1CFC5)'};background:${r.on?'#D97757':'transparent'}` })),
+      filtersOpen: !!P.filtersOpen, toggleFilters: P.toggleFilters ?? noop,
+      hasCrumb: !!P.compact && !!P.onCrumb, onCrumb: P.onCrumb ?? noop,
+      cardPad: P.compact ? '0 4px' : '8px', cardGap: P.compact ? '0' : '8px', chipPad: P.compact ? '0 8px 10px' : '0 8px 4px',
+      filterBtn: `flex-shrink:0;width:34px;height:34px;padding:0;border:none;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:${P.filtersOpen?'var(--ink,#141413)':'transparent'};color:${P.filtersOpen?'var(--paper,#FAF9F5)':'var(--muted,#73726C)'}`,
+      hasSuggestions: typing && !P.filtersOpen,
+      // same five types and shapes as the results panel, smaller
+      sugGroups: (P.suggestions ?? []).map(g => { const ty = g.type || 'work', gb = 'flex-shrink:0;width:8px;height:8px;background:currentColor;';
+        return { kind: g.kind, glyph: ty === 'recent' ? 'display:none' : ty === 'person' ? gb + 'border-radius:999px' : ty === 'event' ? gb + 'transform:rotate(45deg);width:7px;height:7px' : ty === 'place' ? gb + 'border-radius:50% 50% 50% 0;transform:rotate(-45deg)' : ty === 'idea' ? 'flex-shrink:0;width:8px;height:8px;border-radius:999px;border:1.5px solid currentColor;box-sizing:border-box' : gb + 'border-radius:1px',
+          items: g.items.map(it => { const t2 = it.type || ty, c = it.color || '#73726C', base = 'position:relative;overflow:hidden;flex-shrink:0;width:30px;height:30px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;';
+            const badge = t2 === 'person' ? base + `border-radius:999px;background:${c}24;color:${c};font-size:11px;font-weight:600`
+              : t2 === 'event' ? base + `border-radius:7px;border:1px solid var(--line2,#D1CFC5);background:var(--surface,#FFFFFF);color:var(--ink,#141413);box-shadow:inset 0 2px 0 ${c}`
+              : t2 === 'place' ? base + `overflow:visible;width:24px;height:24px;margin:3px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${c}24;color:${c}`
+              : t2 === 'idea' ? base + `border-radius:999px;border:1.5px dashed ${c};color:${c}`
+              : t2 === 'recent' ? base + `border-radius:999px;background:var(--slot,#F0EEE6);color:var(--muted,#73726C)`
+              : base + `border-radius:3px;border:1px solid var(--line2,#D1CFC5);background:var(--surface,#FFFFFF);color:${c};padding-bottom:4px`;
+            return { ...it, badge, showStrip: t2 === 'work', strip: `position:absolute;left:0;right:0;bottom:0;height:4px;background:${c}`, showInitials: t2 === 'person', showYear: t2 === 'event' && !!it.yearBig,
+              showIcon: t2 !== 'person' && !(t2 === 'event' && it.yearBig), iconStyle: t2 === 'place' ? 'transform:rotate(45deg)' : '' }; }) }; }),
+      kindList: (P.kinds ?? []).map(k => ({ ...k, style: `min-height:30px;padding:0 12px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;border:1px solid ${k.on?'var(--ink,#141413)':'var(--line2,#D1CFC5)'};background:${k.on?'var(--ink,#141413)':'var(--surface,#FFFFFF)'};color:${k.on?'var(--paper,#FAF9F5)':'var(--ink,#141413)'}` })),
+      conceptList: (P.concepts ?? []).map(c => ({ ...c, dot: `width:7px;height:7px;border-radius:999px;background:${c.on ? 'var(--paper,#FAF9F5)' : c.color}`, style: `display:flex;align-items:center;gap:7px;min-height:30px;padding:0 12px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;border:1px solid ${c.on?'var(--ink,#141413)':'var(--line2,#D1CFC5)'};background:${c.on?'var(--ink,#141413)':'var(--surface,#FFFFFF)'};color:${c.on?'var(--paper,#FAF9F5)':'var(--ink,#141413)'}` })),
+      showComputed: !P.hideComputed, toggleComputed: P.toggleComputed ?? noop,
+      switchTrack: `flex-shrink:0;position:relative;width:40px;height:24px;border-radius:999px;background:${!P.hideComputed?'#D97757':'var(--line2,#D1CFC5)'}`, switchKnob: `position:absolute;top:3px;left:${!P.hideComputed?19:3}px;width:18px;height:18px;border-radius:999px;background:#FFFFFF` };
+  }
+}
+</script>
+</body>
+</html>

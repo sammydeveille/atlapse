@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gallery layer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500;600&display=swap">
+<style>
+.gact:hover{background:var(--slot,#F0EEE6)}
+body{margin:0}
+.gtile .gart{transition:transform .15s ease, box-shadow .15s ease}
+.gtile:hover .gart,.gtile:focus-visible .gart{transform:translateY(-2px);box-shadow:0 10px 24px var(--shadow,#14141324)}
+.gscroll{scrollbar-width:thin;scroll-behavior:smooth}
+</style>
+</helmet>
+<div style="position: absolute; inset: 0">
+<div ref="{{rootRef}}" class="gscroll" style="position: absolute; inset: 0; {{scrollAxes}} box-sizing: border-box; padding: 4px 4px 14px; font-family: Inter, system-ui, sans-serif; color: var(--ink,#141413)">
+<div style="{{trackStyle}}">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<section aria-label="{{g.label}}" style="flex-shrink: 0; display: flex; flex-direction: column; gap: 12px">
+<div style="{{headRow}}">
+<span style="{{g.dot}}"></span>
+<h2 style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 22px">{{g.label}}</h2>
+<span style="font-size: 12px; color: var(--muted,#73726C)">{{g.count}}</span>
+<sc-if value="{{g.hasAction}}" hint-placeholder-val="{{ false }}"><span style="flex: 1"></span><button class="gact" onClick="{{g.actionPick}}" style="height: 32px; padding: 0 14px; border: 1px solid var(--line2,#D1CFC5); border-radius: 999px; background: transparent; color: var(--ink,#141413); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap">{{g.actionLabel}} →</button></sc-if>
+</div>
+<div style="{{gridStyle}}">
+<sc-for list="{{g.items}}" as="t" hint-placeholder-count="5">
+<button class="gtile" onClick="{{t.pick}}" title="{{t.title}}" style="{{t.tileStyle}}">
+<span class="gart" data-picture-slot role="img" aria-label="{{t.kind}}: {{t.title}}" style="{{t.artStyle}}"><sc-if value="{{t.hasArtText}}" hint-placeholder-val="{{ false }}"><span>{{t.artText}}</span></sc-if><sc-if value="{{t.noArtText}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.icon}}"></path></svg></sc-if><sc-if value="{{t.hasMarks}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="{{t.lineMark}}"></span><sc-for list="{{t.marks}}" as="mk" hint-placeholder-count="4"><span aria-hidden="true" style="{{mk.style}}"></span></sc-for></sc-if></span>
+<span style="display: flex; flex-direction: column; gap: 1px; min-width: 0; width: 100%">
+<span style="font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.title}}</span>
+<span style="font-size: 12px; color: var(--muted,#73726C)">{{t.year}}</span>
+</span>
+</button>
+</sc-for>
+</div>
+</section>
+</sc-for>
+<sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}">
+<p style="{{noteStyle}}">{{note}}</p>
+</sc-if>
+</div>
+</div>
+<sc-if value="{{horizontal}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="position: absolute; top: 0; right: 0; bottom: 14px; width: 56px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--map,#F0EEE6))"></span></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"groups":{"editor":null},"note":{"editor":null},"direction":{"editor":null},"$preview":{"width":960,"height":700}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { h: 420 }; }
+  componentDidMount() {
+    if (!this.el) return;
+    if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(() => { const r = this.el.getBoundingClientRect(); if (r.height && Math.abs(r.height - this.state.h) > 2) this.setState({ h: r.height }); }); this.ro.observe(this.el); }
+    // a mouse wheel scrolls the shelf sideways
+    this.onWheel = (ev) => { if (this.props.direction === 'vertical') return; if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) { this.el.scrollLeft += ev.deltaY; ev.preventDefault(); } };
+    this.el.addEventListener('wheel', this.onWheel, { passive: false });
+  }
+  componentWillUnmount() { if (this.ro) this.ro.disconnect(); if (this.el && this.onWheel) this.el.removeEventListener('wheel', this.onWheel); }
+  renderVals() {
+    // A shelf for works you look at or listen to: one row, left to right in date order, one section per concept,
+    // scrolling sideways. Tiles take the height available and their shape from the work (square covers, a painting's own proportions).
+    // Stack two or three tiles per column when the height allows; order runs down each column, then right, so time still reads left to right
+    // Two directions: sideways for results that run through time; downwards for Library and Projects, where tiles wrap into rows
+    const horizontal = this.props.direction !== 'vertical';
+    const avail = this.state.h - 18 - 34 - 12, CAP = 46, GAP = 16;
+    const rows = Math.max(1, Math.min(3, Math.floor((avail + GAP) / (130 + CAP + GAP))));
+    const artH = horizontal ? Math.max(110, Math.min(232, Math.floor((avail + GAP) / rows) - CAP - GAP)) : 150;
+    const tileOf = (t) => ({ ...t, noArtText: !t.hasArtText, tileStyle: `justify-self:start;width:${Math.round((t.a || 1) * artH)}px;display:flex;flex-direction:column;gap:8px;padding:0;border:none;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer` });
+    const icon = 'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4';
+    const demoArt = 'aspect-ratio:1;width:100%;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#2E6FA8;background:linear-gradient(140deg, #2E6FA833, #2E6FA80F);border:1px solid #2E6FA82E';
+    const demo = [{ label: 'Cool and modal', count: '3 works', dot: 'width:8px;height:8px;border-radius:999px;background:#2E6FA8',
+      items: [['Birth of the Cool', '1957'], ['Kind of Blue', '1959'], ['Sketches of Spain', '1960']].map(([title, year]) => ({ a: 1, title, year, kind: 'Album', icon, pick: () => {}, artStyle: demoArt })) }];
+    const groups = (this.props.groups ?? demo).map(g => ({ ...g, items: g.items.map(tileOf) }));
+    return { headRow: horizontal ? 'position:sticky;left:0;display:flex;align-items:center;gap:8px;white-space:nowrap' : 'display:flex;align-items:center;gap:8px;white-space:nowrap;width:100%', noteStyle: horizontal ? 'flex-shrink:0;align-self:center;width:220px;margin:0;font-size:13px;line-height:1.5;color:var(--muted,#73726C)' : 'order:-1;margin:0;font-size:14px;line-height:1.5;color:var(--muted,#73726C)', horizontal, scrollAxes: horizontal ? 'overflow-x: auto; overflow-y: hidden;' : 'overflow-x: hidden; overflow-y: auto;',
+      trackStyle: horizontal ? 'display:flex;align-items:flex-start;gap:40px;width:max-content;min-height:100%;padding-right:48px' : 'display:flex;flex-direction:column;gap:32px;padding-bottom:24px',
+      gridStyle: horizontal ? `display:grid;grid-auto-flow:column;grid-template-rows:repeat(${rows}, auto);grid-auto-columns:max-content;gap:${GAP}px 14px;align-items:start` : `display:flex;flex-wrap:wrap;gap:${GAP + 4}px 16px;align-items:flex-start`, rootRef: (el) => { this.el = el; }, groups, note: this.props.note ?? '', hasNote: !!this.props.note };
+  }
+}
+</script>
+</body>
+</html>

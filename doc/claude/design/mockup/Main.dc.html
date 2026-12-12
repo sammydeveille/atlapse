@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Atlas of time</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0;overflow:hidden}
+a{color:inherit}a:hover{color:#D97757}
+/* the view settings cog stays tucked away until the switch is hovered, focused or its menu is open */
+.lens-cog{display:flex;align-items:center;max-width:0;opacity:0;overflow:hidden;transition:max-width .2s ease,opacity .2s ease}
+/* panel header: the width switch shows only its current choice until hovered; the close button appears on header hover */
+.phead .wsel button[aria-checked="false"]{max-width:0;padding:0;opacity:0;overflow:hidden;transition:max-width .2s ease,opacity .2s ease}
+.phead .wsel:hover button[aria-checked="false"],.phead .wsel:focus-within button[aria-checked="false"]{max-width:30px;opacity:1}
+/* the close button takes no room until the header is hovered, so the width switch sits flush with the right edge */
+.phead .pclose{max-width:0;margin-left:0;opacity:0;overflow:hidden;transition:max-width .2s ease,margin-left .2s ease,opacity .2s ease}
+.phead:hover .pclose,.phead:focus-within .pclose{max-width:30px;margin-left:6px;opacity:1}
+.crumbmenu button:hover{background:var(--slot)}
+.ctxup:hover{background:var(--slot);color:var(--ink)}
+/* the top-left box gives the view switch room while its cog is out */
+.tbox{transition:right .2s ease,left .25s ease,top .4s ease}
+.tbox:has(.ctxname) > svg{display:none}
+.ctxname{font-size:14px;font-weight:500;padding:0 6px 0 2px;white-space:nowrap}
+.tbox label{background:var(--paper);border:1px solid var(--line);border-radius:999px;height:36px;padding:0 14px;max-width:440px}
+.tbox label input{background:transparent}
+section:has(.lens:hover) .tbox,section:has(.lens:focus-within) .tbox,section:has(.lens [aria-expanded="true"]) .tbox{right:calc(var(--lr) + 46px) !important}
+.lens:hover .lens-cog,.lens:focus-within .lens-cog,.lens:has([aria-expanded="true"]) .lens-cog{max-width:44px;opacity:1}
+</style>
+</helmet>
+<div style="{{themeVars}}position: relative; width: 100%; height: 100vh; min-width: 1200px; display: grid; grid-template-columns: {{gridCols}}; transition: grid-template-columns .25s ease; overflow: hidden; background: var(--map); font-family: Inter, system-ui, sans-serif; color: var(--ink); transition: grid-template-columns 0.35s ease">
+
+<div style="{{sbWrapStyle}}">
+<dc-import name="Sidebar" go-home="{{goHome}}" open="{{sidebarOpen}}" toggle="{{toggleSidebar}}" view="{{viewName}}" go-search="{{goSearch}}" go-library="{{goLibrary}}" go-projects="{{goProjects}}" go-settings="{{goSettings}}" settings-on="{{settingsOn}}" recents="{{recentsSide}}" library-items="{{libraryItems}}" project-items="{{projectItems}}" hint-size="100%,100%"></dc-import>
+</div>
+
+<section aria-label="Search and map" style="position: relative; min-width: 0; height: 100%; overflow: hidden">
+<sc-if value="{{sidebarHidden}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{toggleSidebar}}" aria-label="Show sidebar" title="Show sidebar" style="position: absolute; z-index: 31; top: 20px; left: 20px; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--glass); color: var(--ink); box-shadow: 0 6px 20px var(--shadow); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M9 4v16"></path></svg></button>
+</sc-if>
+<div style="position: absolute; inset: 0">
+<sc-if value="{{isGlobe}}" hint-placeholder-val="{{ true }}">
+<dc-import name="MapLayer" pins="{{pins}}" threads="{{threads}}" center="{{center}}" bottom-pad="{{bottomPad}}" top-pad="{{topPad}}" cx-ratio="{{cxRatio}}" dim="{{dimLens}}" spin="{{spin}}" hint-size="100%,100%"></dc-import>
+</sc-if>
+<sc-if value="{{isGallery}}" hint-placeholder-val="{{ false }}">
+<div style="{{galleryStyle}}">
+<dc-import name="GalleryLayer" groups="{{galleryGroups}}" note="{{galleryNote}}" direction="{{galleryDirection}}" hint-size="100%,100%"></dc-import>
+</div>
+</sc-if>
+<sc-if value="{{isGraph}}" hint-placeholder-val="{{ false }}">
+<dc-import name="GraphLayer" nodes="{{gNodes}}" edges="{{gEdges}}" bottom-pad="{{bottomPad}}" top-pad="{{topPad}}" left-pad="{{leftPad}}" dim="{{dimLens}}" hint-size="100%,100%"></dc-import>
+</sc-if>
+</div>
+
+<sc-if value="{{hasIdleHint}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; z-index: 5; top: 46%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; font-family: 'Newsreader', Georgia, serif; font-size: 30px; color: var(--muted)">{{idleHint}}</div>
+</sc-if>
+<sc-if value="{{showCtx}}" hint-placeholder-val="{{ false }}">
+<div class="tbox" style="{{ctxStyle}}">
+<sc-if value="{{topSearch}}" hint-placeholder-val="{{ false }}"><span class="ctxname">{{ctxSectionName}}</span></sc-if>
+<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: var(--muted)"><path d="{{ctxIcon}}"></path></svg>
+<sc-if value="{{topSearch}}" hint-placeholder-val="{{ false }}">
+<label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden">{{topPlaceholder}}</span><input value="{{topQ}}" onChange="{{onTopQ}}" placeholder="{{topPlaceholder}}" style="flex: 1; min-width: 0; height: 40px; border: none; outline: none; background: transparent; font: inherit; font-size: 15px; color: var(--ink)"></label>
+
+<div role="radiogroup" aria-label="Who can see them" style="flex-shrink: 0; display: flex; gap: 2px; padding: 3px; margin-right: -10px; border-radius: 999px; background: var(--slot)">
+<sc-for list="{{visFilter}}" as="vf" hint-placeholder-count="4"><button role="radio" aria-checked="{{vf.current}}" onClick="{{vf.pick}}" style="{{vf.style}}">{{vf.label}}</button></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ctxHasTitle}}" hint-placeholder-val="{{ false }}"><button class="ctxup" onClick="{{ctxUp}}" title="{{ctxUpLabel}}" aria-label="{{ctxUpLabel}}" style="flex-shrink: 0; height: 30px; margin-left: -6px; padding: 0 6px; border: none; border-radius: 8px; background: transparent; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer">{{ctxSection}}</button></sc-if>
+<sc-if value="{{ctxHasTitle}}" hint-placeholder-val="{{ false }}">
+<span aria-hidden="true" style="flex-shrink: 0; color: var(--muted)">›</span>
+<span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ctxTitle}}</span>
+<span style="flex-shrink: 0; font-size: 12px; color: var(--muted)">{{ctxMeta}}</span>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{showBar}}" hint-placeholder-val="{{ true }}">
+<div class="tbox" style="{{barWrapStyle}}">
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ false }}">
+<div style="text-align: center; display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'Newsreader', Georgia, serif; font-size: 38px; line-height: 1.1; letter-spacing: -0.01em">What are you curious about?</span>
+</div>
+</sc-if>
+<dc-import name="SearchBar" compact="{{barCompact}}" on-crumb="{{barCrumb}}" query="{{query}}" on-query="{{onQuery}}" on-focus="{{onFocusSearch}}" on-key="{{onKeySearch}}" chips="{{chips}}" typing="{{hasSuggestions}}" suggestions="{{suggestions}}" sources="{{sources}}" filters-open="{{filtersOpen}}" toggle-filters="{{toggleFilters}}" kinds="{{kindOpts}}" concepts="{{concepts}}" hide-computed="{{hideComputed}}" toggle-computed="{{toggleComputed}}" hint-size="100%,60px"></dc-import>
+</div>
+</sc-if>
+
+<sc-if value="{{notHome}}" hint-placeholder-val="{{ true }}">
+<div style="{{lensBarStyle}}">
+<div class="lens" role="group" aria-label="Show results on" style="display: flex; align-items: center; gap: 2px; height: 44px; box-sizing: border-box; padding: 5px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 6px 20px var(--shadow)">
+<sc-for list="{{lensOpts}}" as="lo" hint-placeholder-count="3">
+<button onClick="{{lo.pick}}" aria-pressed="{{lo.current}}" aria-label="{{lo.label}}" title="{{lo.title}}" style="{{lo.style}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{lo.icon}}"></path></svg></button>
+</sc-for>
+<span class="lens-cog"><span aria-hidden="true" style="flex-shrink: 0; width: 1px; height: 18px; margin: 0 4px 0 2px; background: var(--line2)"></span>
+<button onClick="{{toggleLensMenu}}" aria-expanded="{{lensMenuOpen}}" aria-label="View settings" title="View settings" style="{{lensCog}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button></span>
+</div>
+<sc-if value="{{lensMenuOpen}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="View settings" style="width: 260px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 16px 40px var(--shadow)">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; color: var(--muted)">Why this view</span>
+<span style="font-size: 13px; line-height: 1.4">{{why}}</span>
+<sc-for list="{{bars3}}" as="b" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: {{b.iconColor}}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.icon}}"></path></svg><span style="width: 44px">{{b.label}}</span><span style="{{b.style}}"></span></span></sc-for>
+</div>
+<sc-if value="{{layerManual}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{resetLayer}}" style="height: 32px; border: 1px solid var(--line2); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer">Let the atlas choose</button>
+</sc-if>
+<sc-if value="{{hasRoles}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="font-size: 12px; color: var(--muted)">Places</span>
+<div role="group" aria-label="Place shown" style="display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--slot)">
+<button onClick="{{setMade}}" aria-pressed="{{roleMade.current}}" style="{{roleMade.style}}">Made in</button>
+<button onClick="{{setHeld}}" aria-pressed="{{roleHeld.current}}" style="{{roleHeld.style}}">Held at</button>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{showColumn}}" hint-placeholder-val="{{ true }}">
+<div style="{{colStyle}}">
+<sc-if value="{{isLibrary}}" hint-placeholder-val="{{ false }}">
+<dc-import name="LibraryList" max-height="{{cardMax}}" collections="{{collections}}" title="Your library" new-label="+ New factbook" hint-size="340px,420px"></dc-import>
+</sc-if>
+<sc-if value="{{isSettings}}" hint-placeholder-val="{{ false }}">
+<dc-import name="SettingsCard" demo-list="{{demoList}}" demo-value="{{demoValue}}" on-demo="{{onDemo}}" max-height="{{cardMax}}" theme="{{themeName}}" on-theme="{{onTheme}}" routing="{{routingName}}" on-routing="{{onRouting}}" hint-size="340px,560px"></dc-import>
+</sc-if>
+</div>
+
+</sc-if>
+<sc-if value="{{showMiniBar}}" hint-placeholder-val="{{ true }}">
+<div style="{{tlWrapStyle}}">
+<dc-import name="Timeline" row-modes="{{tlRowModes}}" on-open-view="{{openTimelineView}}" aria-label="Timeline control" detail="{{tlDetail}}" events="{{ticks}}" until="{{until}}" on-until="{{onUntil}}" caption="{{caption}}" min="{{tlMin}}" max="{{tlMax}}" scale="{{tlScale}}" rows="{{tlDetailRows}}" series="{{series}}" note="{{qNote}}" hint-size="100%,64px"></dc-import>
+</div>
+</sc-if>
+</section>
+
+<aside aria-label="Details" style="{{asideStyle}}">
+<sc-if value="{{hasCrumbs}}" hint-placeholder-val="{{ false }}">
+<nav class="phead" aria-label="Where you are" style="position: relative; z-index: 3; flex-shrink: 0; display: flex; align-items: center; gap: 2px; min-height: 52px; padding: 8px 12px 8px 16px; box-sizing: border-box; border-bottom: 1px solid var(--line)">
+<div style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; overflow: hidden">
+<sc-if value="{{hasCrumbMenu}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{toggleCrumbMenu}}" aria-expanded="{{crumbMenuOpen}}" aria-label="{{crumbMenuTitle}}" title="{{crumbMenuTitle}}" style="flex-shrink: 0; height: 26px; padding: 0 8px; border: none; border-radius: 6px; background: var(--slot); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer">…</button><span aria-hidden="true" style="flex-shrink: 0; color: var(--muted); padding: 0 2px">›</span>
+</sc-if>
+<sc-for list="{{crumbs}}" as="c" hint-placeholder-count="2">
+<button onClick="{{c.pick}}" aria-current="{{c.last}}" title="{{c.label}}" style="{{c.style}}">{{c.label}}</button><span aria-hidden="true" style="{{c.sepStyle}}">›</span>
+</sc-for>
+</div>
+<sc-if value="{{hasWidths}}" hint-placeholder-val="{{ true }}">
+<div class="wsel" role="radiogroup" aria-label="Panel width" style="flex-shrink: 0; display: flex; gap: 2px; padding: 2px; margin-left: 8px; border-radius: 999px; background: var(--slot)">
+<sc-for list="{{widthOpts}}" as="wo" hint-placeholder-count="3">
+<button role="radio" aria-checked="{{wo.current}}" aria-label="{{wo.label}} panel" title="{{wo.label}}" onClick="{{wo.pick}}" style="{{wo.style}}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{wo.icon}}"></path></svg></button>
+</sc-for>
+</div>
+</sc-if>
+<button class="pclose" onClick="{{closePanel}}" aria-label="Close panel" title="Close" style="flex-shrink: 0; width: 30px; height: 30px; padding: 0; border: none; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<sc-if value="{{crumbMenuOpen}}" hint-placeholder-val="{{ false }}">
+<div class="crumbmenu" role="menu" aria-label="Go up to" style="position: absolute; top: 46px; left: 12px; width: 260px; padding: 6px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 16px 40px var(--shadow)">
+<sc-for list="{{crumbMenu}}" as="cm" hint-placeholder-count="3">
+<button role="menuitem" onClick="{{cm.pick}}" style="{{cm.style}}">{{cm.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+</nav>
+</sc-if>
+<div style="position: relative; flex: 1; min-height: 0">
+<sc-if value="{{panelIsResults}}" hint-placeholder-val="{{ false }}">
+<dc-import name="SearchResults" flat="{{ true }}" groups="{{resultGroups}}" type-row="{{typeRow}}" query="{{query}}" results="{{results}}" concepts="{{concepts}}" count="{{count}}" tray="{{tray}}" on-clear="{{onClear}}" showing="{{showing}}" trail="{{trail}}" has-expand="{{hasExpand}}" clear-expand="{{clearExpand}}" searched="{{sources.searched}}" open-sources="{{toggleFilters}}" hint-size="100%,100%"></dc-import>
+</sc-if>
+<sc-if value="{{panelIsProject}}" hint-placeholder-val="{{ false }}">
+<dc-import name="LibraryList" flat="{{ true }}" collections="{{projectContents}}" title="{{projectTitle}}" new-label="+ Add" hide-filters="{{ true }}" hint-size="100%,100%"></dc-import>
+</sc-if>
+<sc-if value="{{panelIsSettings}}" hint-placeholder-val="{{ false }}">
+<dc-import name="SettingsCard" flat="{{ true }}" demo-list="{{demoList}}" demo-value="{{demoValue}}" on-demo="{{onDemo}}" theme="{{themeName}}" on-theme="{{onTheme}}" routing="{{routingName}}" on-routing="{{onRouting}}" hint-size="100%,100%"></dc-import>
+</sc-if>
+<sc-if value="{{panelIsDetail}}" hint-placeholder-val="{{ true }}">
+<dc-import name="DetailPanel" mode="{{panelMode}}" entry="{{entry}}" related="{{related}}" overview="{{overview}}" compare="{{compare}}" on-back="{{onBack}}" back-label="{{backLabel}}" in-tray="{{focusInTray}}" on-toggle-tray="{{onToggleFocus}}" saved="{{saved}}" on-save="{{onSave}}" save-text="{{saveText}}" widths="{{widths}}" width="{{width}}" expands="{{expands}}" wonders="{{wonders}}" hint-size="100%,100%"></dc-import>
+</sc-if>
+</div>
+<sc-if value="{{hasFooter}}" hint-placeholder-val="{{ false }}">
+<div style="flex-shrink: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--paper)">
+<sc-if value="{{footSave}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{footSaveDo}}" style="{{footSaveStyle}}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>{{footSaveLabel}}</button>
+</sc-if>
+<sc-if value="{{footFactbook}}" hint-placeholder-val="{{ false }}">
+<button style="flex: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border: 1px solid var(--line2); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"></path></svg>Share</button>
+<button style="flex: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border: none; border-radius: 999px; background: #D97757; color: #141413; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>Present</button>
+</sc-if>
+</div>
+</sc-if>
+</aside>
+<sc-if value="{{isRealm}}" hint-placeholder-val="{{ false }}">
+<div style="{{realmStyle}}"><dc-import name="RealmFlow" step="meaning" embedded="{{ true }}" on-exit="{{realmExit}}" on-nav="{{realmNav}}" extra="{{realmExtra}}" recents="{{realmRecents}}" open="{{realmOpen}}" focus="{{realmFocus}}" query="{{realmQuery}}" hint-size="100%,100%"></dc-import></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"realm":{"editor":null},"dark":{"editor":"boolean","default":false},"routing":{"editor":"enum","options":["manual","auto"],"default":"manual"},"demo":{"editor":"enum","options":["writing","revolutions","fermat","vangogh","plebiscites","waves","volcanoes","photo","blues","miles","dialectics","co2"],"default":"writing"},"preset":{"editor":"enum","options":["home","search","layout","collapsed","srcManual","srcAuto","miles","milesTimeline","libraryTop","projectsTop","searchTop","browseParis","curious","projects","read","compare","graph","library","settings","revolutions","fermat","vangogh","vangoghHeld","plebiscites","waves","wavesModel","wavesGlobe","volcanoes","photo","blues","dialectics","co2","present","empty","typeEntity","typeParse","answerEntity","answerSet","answerPattern","refine","expand"],"default":"home"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // Views: search, library, settings. Inside search the panel follows the selection:
+  // open -> entry. 2+ picked -> comparison. 1 picked -> entry. Else -> overview.
+  // The lens follows the shape of the data: globe when most has a place, graph when not. Timeline rows when time leads, a chart for series.
+  constructor(p) { super(p);
+    const demo = p.demo || 'writing';
+    const P = { search: {}, read: { focus: 'jikji', concept: 'printing' }, compare: { sel: ['uruk', 'anyang', 'byblos', 'oaxaca'] }, graph: { q: 'idea' }, library: { view: 'library', coll: 'twice' }, libraryTop: { view: 'library' }, browseParis: { view: 'browse', q: 'paris', browseQ: 'paris', hasSearched: true }, searchTop: { view: 'start' }, realmMercury: { view: 'realm', q: 'mercury', hasSearched: true }, projectsTop: { view: 'projects' }, settings: { settings: true }, settingsLib: { view: 'library', settings: true },
+      revolutions: { sel: ['doi', 'ddhc', 'caiman'] }, fermat: { focus: 'flt' }, vangogh: { focus: 'starry' }, vangoghHeld: { focus: 'starry', role: 'held' }, plebiscites: { focus: 'p1804' },
+      waves: { focus: 'weq' }, wavesModel: { focus: 'sw' }, wavesGlobe: { sel: ['indian', 'tohoku'] }, volcanoes: {}, photo: { focus: 'muybridge' }, blues: { sel: ['rjrec', 'rollin', 'stoneslp'] }, dialectics: { focus: 'tas' }, co2: {}, present: { sel: ['doi', 'ddhc', 'caiman'], width: 'present' },
+      empty: {}, typeEntity: { demo: 'vangogh', q: 'van g', typing: true }, typeParse: { demo: 'vangogh', q: 'paintings in Arles 1880s', typing: true },
+      answerEntity: { demo: 'vangogh', q: 'van gogh' }, answerSet: { demo: 'volcanoes', q: 'eruptions' }, answerPattern: { demo: 'plebiscites', q: 'coups followed by plebiscites' },
+      refine: { demo: 'vangogh', q: 'paintings', filters: true, until: 1889 },
+      layout: {}, collapsed: { sidebar: false, demo: 'vangogh', focus: 'starry' }, srcManual: { demo: 'miles', q: 'albums', srcOpen: true }, srcAuto: { demo: 'miles', q: 'albums', srcOpen: true, routing: 'auto' },
+      miles: { demo: 'miles' }, milesTimeline: { demo: 'miles', layer: 'timeline' }, milesPlace: { demo: 'revolutions' }, curious: { demo: 'vangogh', focus: 'starry', width: 'narrow' }, projects: { view: 'projects', proj: 'y10' }, expand: { demo: 'vangogh', focus: 'hokusai', trail: ['vincent', 'plum', 'japon', 'hokusai'], expand: { mode: 'follow', from: 'hokusai' } } };
+    this.state = Object.assign({ dark: null, demo, hasSearched: !!p.preset && p.preset !== 'home', view: p.preset && p.preset !== 'home' ? 'search' : 'home', focus: null, sel: [], concept: 'all', q: '', until: null, coll: null, saved: [], vis: {}, layer: 'auto', role: 'made', width: null, typing: false, filters: false, kinds: [], hideComputed: false, trail: [], expand: null, sidebar: true, srcOpen: false, srcSel: null, routing: null }, P[p.preset] || {});
+    // the old demo searches open in the new search layout (the realm flow)
+    if (p.realm) Object.assign(this.state, { view: 'realm', realmOpen: p.realm === 'mercury' || p.realm === 'new' || String(p.realm).startsWith('f_') ? p.realm : demo, hasSearched: true }); }
+  renderVals() {
+    const s = this.state, dark = s.dark ?? this.props.dark ?? false;
+    // Anthropic / Claude palette: Ivory, Slate and warm greys; Clay as the one accent
+    const T = dark
+      ? { map: '#1F1E1D', dot: '#3D3D3A', grid: '#30302E', paper: '#262624', surface: '#30302E', ink: '#FAF9F5', muted: '#9C9A92', line: '#3D3D3A', line2: '#4D4C48', selbg: '#30302E', slot: '#30302E', glass: '#262624F2', label: '#262624E6', shadow: '#00000066', accent: '#D97757', accentText: '#E3906F' }
+      : { map: '#F0EEE6', dot: '#C2C0B6', grid: '#DEDCD1', paper: '#FAF9F5', surface: '#FFFFFF', ink: '#141413', muted: '#73726C', line: '#E8E6DC', line2: '#D1CFC5', selbg: '#F0EEE6', slot: '#F0EEE6', glass: '#FAF9F5F2', label: '#FAF9F5E6', shadow: '#14141312', accent: '#D97757', accentText: '#A9502F' };
+    const themeVars = Object.keys(T).map(k => '--' + k + ':' + T[k] + ';').join('');
+    // ---- One small icon set for the data model: what kind of thing, and the three dimensions
+    const ICON = { event: 'M5 21V4M5 4h11l-2 4 2 4H5', person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', group: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 4 6',
+      visual: 'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4', audio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', text: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
+      idea: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z', model: 'M18 5H6l6 7-6 7h12', place: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+      measure: 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6', object: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5', time: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+      links: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', similar: 'M8 8h12v12H8zM4 16V4h12',
+      narrow: 'M3 4h18v16H3zM15 4v16', wide: 'M3 4h18v16H3zM12 4v16', present: 'M3 4h18v16H3zM8 4v16' };
+    const KIND_ICON = { Event: 'event', Plebiscite: 'event', Eruption: 'event', Tsunami: 'event', Climate: 'event', Milestone: 'event', Person: 'person', Group: 'group',
+      Painting: 'visual', Print: 'visual', Photograph: 'visual', Recording: 'audio', Album: 'audio', Film: 'visual', Document: 'text', Paper: 'text', Note: 'text', Conjecture: 'text', Work: 'text',
+      Idea: 'idea', Concept: 'idea', Movement: 'idea', Model: 'model', Station: 'place', 'Ice core': 'measure', Invention: 'object', Technique: 'object', Camera: 'object' };
+    const ik = (kind) => ICON[KIND_ICON[kind] || 'event'];
+    // Five types everyone understands; every kind maps to one. Shape carries the type everywhere, colour carries the concept.
+    const TYPES = [['person', 'People', 'Person'], ['event', 'Events', 'Event'], ['work', 'Works and objects', 'Work'], ['place', 'Places', 'Place'], ['idea', 'Ideas', 'Idea']];
+    const typeOf = (e) => e.idea ? 'idea' : ({ person: 'person', group: 'person', event: 'event', place: 'place', idea: 'idea', model: 'idea' })[KIND_ICON[e.kind]] || 'work';
+    const kindWord = { event: 'events', person: 'people', group: 'groups', visual: 'images', audio: 'recordings', text: 'texts', idea: 'ideas', model: 'models', place: 'places', measure: 'measurements', object: 'objects and techniques' };
+    const PAL = dark ? ['#6A9BCC', '#D97757', '#BCD1CA', '#C46686', '#9FB27F'] : ['#2E6FA8', '#B5532E', '#2E7D74', '#A64D87', '#5E7A3E'];
+    // ---- Demo datasets (stubs). Node: [id, facet, kind, title, place, year, lon, lat, text, opts]. Link: [from, to, predicate, claim, source].
+    // claim: 'sourced' (cites a source), 'attributed' (names who says it), 'computed' (made by the system). Figures marked [verify] in sources.
+    const DEMOS = {
+      writing: { title: 'Writing, money, printing', who: 'Encyclopedia baseline', range: [-3500, 1500],
+        facets: { writing: 'Writing', coinage: 'Coinage', printing: 'Printing' },
+        nodes: [
+          ['uruk','writing','Invention','Proto-cuneiform tablets','Uruk, Mesopotamia',-3300,44.4,31.3,'Temple accountants press tallies of grain and livestock into clay. Over centuries, signs for things become signs for sounds.',{ facts: [['Medium','Clay tablet']], src: 'Oriental Institute, Chicago' }],
+          ['abydos','writing','Invention','Early hieroglyphs','Abydos, Egypt',-3200,31.9,26.2,'Bone labels from tomb U-j record goods and places, appearing almost alongside Mesopotamian script.',{ facts: [['Medium','Bone and ivory labels']] }],
+          ['anyang','writing','Invention','Oracle-bone script','Anyang, China',-1200,114.3,36.1,'Shang diviners inscribe questions on bone and shell. The direct ancestor of modern Chinese characters.',{ facts: [['Medium','Ox scapula, turtle plastron']] }],
+          ['byblos','writing','Invention','Phoenician alphabet','Byblos, Levant',-1050,35.6,34.1,'Twenty-two consonant letters. Carried by traders, it seeds Greek, Latin, Aramaic and their descendants.',{ facts: [['Medium','Stone inscription']] }],
+          ['oaxaca','writing','Invention','Zapotec glyphs','Oaxaca, Mesoamerica',-600,-96.7,17.0,'An independent invention of writing on another continent, carved into stone monuments.',{}],
+          ['lydia','coinage','Invention','Electrum coins','Sardis, Lydia',-630,28.0,38.5,'Gold-silver lumps stamped with a lion: value guaranteed by a ruler, not by weighing.',{}],
+          ['zhou','coinage','Invention','Spade money','Luoyang, China',-600,112.4,34.6,'Bronze cast in the shape of tools. Money emerges again, independently, in a different form.',{}],
+          ['athens','coinage','Invention','Athenian owl','Athens, Greece',-510,23.7,38.0,'Silver tetradrachms from the Laurion mines become a reserve currency of the Mediterranean.',{}],
+          ['dunhuang','printing','Invention','Diamond Sutra','Dunhuang, China',868,94.7,40.1,'The oldest dated printed book: woodblocks carved one page at a time.',{ src: 'British Library Or.8210' }],
+          ['kaifeng','printing','Invention','Movable clay type','Kaifeng, China',1040,114.3,34.8,'Bi Sheng sets reusable characters, as recorded by Shen Kuo.',{}],
+          ['jikji','printing','Invention','Jikji, metal type','Cheongju, Korea',1377,127.5,36.6,'The oldest surviving book printed with movable metal type.',{}],
+          ['mainz','printing','Invention','Gutenberg press','Mainz, Germany',1455,8.3,50.0,'Metal type, oil ink and a screw press. The idea reaches Europe and scales.',{}],
+          ['record','writing','Idea','Record-keeping','',null,null,null,'The need to track goods, debts and taxes. It pushed early states toward both writing and money.',{}],
+          ['phonetic','writing','Idea','Writing sounds, not things','',null,null,null,'Signs for objects become signs for sounds, which is what makes a small alphabet possible.',{}],
+          ['trust','coinage','Idea','Value by authority','',null,null,null,'Money works when a ruler or city stands behind it, not only the weight of the metal.',{}],
+          ['reuse','printing','Idea','Reusable parts','',null,null,null,'Many copies from a set of standard pieces that can be rearranged.',{}],
+          ['scale','printing','Idea','Mass reproduction','',null,null,null,'Copies become cheap, so texts spread faster than scribes can write them.',{}],
+          ['literacy','printing','Idea','Mass literacy','',null,null,null,'Reading moves from a scribal class to ordinary people.',{}]
+        ],
+        links: [['record','uruk','motivated','attributed','Economic historians'],['record','abydos','motivated','attributed','Egyptologists'],['record','lydia','motivated','attributed','Economic historians'],['record','zhou','motivated','attributed','Economic historians'],
+          ['phonetic','uruk','began in','sourced','Assyriology surveys'],['phonetic','byblos','realised in','sourced','Epigraphy surveys'],['phonetic','literacy','enabled','attributed','Historians of literacy'],
+          ['trust','lydia','first seen in','sourced','Herodotus I.94'],['trust','athens','scaled in','sourced','ANS'],['trust','zhou','also in','sourced','Shanghai Museum'],
+          ['reuse','kaifeng','first in','sourced','Shen Kuo, Dream Pool Essays'],['reuse','jikji','in metal in','sourced','UNESCO'],['reuse','mainz','industrialised in','sourced','Gutenberg Museum'],
+          ['scale','dunhuang','began with','sourced','British Library'],['scale','mainz','accelerated by','attributed','Eisenstein (1979)'],['scale','reuse','depends on','computed',''],['literacy','byblos','rooted in','attributed','Historians of literacy'],['literacy','mainz','spread by','attributed','Eisenstein (1979)'],['literacy','scale','depends on','computed','']],
+        sources: ['wikipedia','wikidata','museums'],
+        wonder: [['Writing was invented at least four times. See where', { q: '' , concept: 'writing' }], ['The same idea behind money and writing: record-keeping', { focus: 'record' }]],
+        factbook: { id: 'twice', title: 'Writing was invented more than once', vis: 'public', ids: ['uruk','abydos','anyang','oaxaca'], desc: 'Four places that arrived at writing largely on their own.' } },
+
+      revolutions: { title: 'The Age of Revolutions', who: 'History teacher', range: [1750, 1860], width: 'wide',
+        facets: { am: 'American', fr: 'French', ht: 'Haitian', sa: 'Spanish American', e48: '1848' },
+        nodes: [
+          ['lex','am','Event','Lexington and Concord','Massachusetts, USA',1775,-71.2,42.4,'The first shots of the American Revolutionary War.',{}],
+          ['doi','am','Document','Declaration of Independence','Philadelphia, USA',1776,-75.15,39.95,'Thirteen colonies declare independence from Britain and ground it in natural rights.',{ media: { type: 'image', label: 'The engrossed copy' } }],
+          ['york','am','Event','Siege of Yorktown','Virginia, USA',1781,-76.5,37.24,'The last major battle of the war. French troops and fleet are decisive.',{}],
+          ['bastille','fr','Event','Storming of the Bastille','Paris, France',1789,2.37,48.85,'Crowds take the royal fortress-prison. The date becomes the symbol of the revolution.',{}],
+          ['ddhc','fr','Document','Declaration of the Rights of Man','Versailles, France',1789,2.13,48.8,'The National Assembly sets out rights it holds to be natural and universal.',{ media: { type: 'image', label: 'Printed declaration, 1789' } }],
+          ['abol','fr','Event','Abolition of slavery in the colonies','Paris, France',1794,2.35,48.86,'The National Convention abolishes slavery in French colonies. Napoleon restores it in 1802.',{}],
+          ['caiman','ht','Event','The 1791 uprising','Saint-Domingue (Haiti)',1791,-72.2,19.7,'Enslaved people rise in the north of the colony, the start of the Haitian Revolution.',{}],
+          ['haiti','ht','Event','Haitian independence','Gonaïves, Haiti',1804,-72.69,19.45,'The first state founded by formerly enslaved people declares independence.',{}],
+          ['caracas','sa','Event','Caracas junta','Caracas, Venezuela',1810,-66.9,10.5,'A local junta displaces the Spanish governor. Independence is declared the next year.',{}],
+          ['boyaca','sa','Event','Battle of Boyacá','Boyacá, Colombia',1819,-73.4,5.5,'Bolívar’s victory opens the way to Bogotá.',{}],
+          ['ayacucho','sa','Event','Battle of Ayacucho','Ayacucho, Peru',1824,-74.2,-13.2,'The last major battle of the Spanish American wars of independence.',{}],
+          ['feb48','e48','Event','February Revolution','Paris, France',1848,2.35,48.86,'The July Monarchy falls and the Second Republic is proclaimed.',{}],
+          ['ber48','e48','Event','March Revolution, Berlin','Berlin, Prussia',1848,13.4,52.52,'Street fighting forces concessions from the Prussian king.',{}],
+          ['vie48','e48','Event','Revolution in Vienna','Vienna, Austria',1848,16.37,48.21,'Metternich resigns and flees.',{}],
+          ['lafayette','fr','Person','Lafayette','Chavaniac, France',1757,3.58,45.15,'French officer who fought in the American war and helped draft the 1789 Declaration.',{}],
+          ['toussaint','ht','Person','Toussaint Louverture','Saint-Domingue',1743,-72.3,19.6,'Leader of the Haitian Revolution. Died in French captivity in 1803.',{}],
+          ['bolivar','sa','Person','Simón Bolívar','Caracas, Venezuela',1783,-66.92,10.48,'Led independence campaigns across northern South America.',{}],
+          ['popsov',null,'Concept','Popular sovereignty','',null,null,null,'The idea that legitimate power comes from the people.',{}]
+        ],
+        links: [['lafayette','york','fought at','sourced','Britannica'],['lafayette','ddhc','presented a draft of','sourced','Archives parlementaires, 11 July 1789'],
+          ['ddhc','doi','drew on','attributed','Jellinek (1895), contested'],['caiman','ddhc','invoked','attributed','Historians of the Haitian Revolution'],['abol','caiman','followed','sourced','Decree of 16 Pluviôse Year II'],
+          ['toussaint','caiman','led after','sourced','Britannica'],['bolivar','boyaca','commanded at','sourced','Britannica'],['bolivar','haiti','was aided by','sourced','Pétion’s aid, 1815 to 1816'],
+          ['popsov','doi','expressed in','sourced','Text of the declaration'],['popsov','ddhc','expressed in','sourced','Article 3'],['popsov','feb48','demanded in','attributed','Historians of 1848'],
+          ['bastille','feb48','precedes','computed',''],['doi','ddhc','precedes','computed','']],
+        sources: ['wikipedia','wikidata','archives'],
+        wonder: [['Lafayette appears in two of these revolutions', { focus: 'lafayette' }], ['Haiti helped Bolívar. Follow the link', { focus: 'bolivar' }], ['What did 1789 and 1848 have in common?', { sel: ['bastille','feb48'] }]],
+        factbook: { id: 'y10', title: 'Revolutions for Year 10', vis: 'team', ids: ['doi','ddhc','haiti','boyaca','feb48'], desc: 'Shared with the history department. Five turning points, one per revolution.' } },
+
+      fermat: { title: 'Fermat’s Last Theorem', who: 'Maths teacher', range: [1600, 2000], width: 'wide', rows: true,
+        facets: { work: 'Papers and letters', person: 'People', idea: 'Ideas' },
+        nodes: [
+          ['flt','idea','Concept','Fermat’s Last Theorem','',null,null,null,'No three positive whole numbers satisfy the equation for any exponent greater than two.',{ media: { type: 'equation', value: 'xⁿ + yⁿ = zⁿ', note: 'has no positive integer solutions for n > 2' } }],
+          ['ell','idea','Concept','Elliptic curves','',null,null,null,'Curves of the form y² = x³ + ax + b, with a rich arithmetic.',{ media: { type: 'equation', value: 'y² = x³ + ax + b' } }],
+          ['modf','idea','Concept','Modular forms','',null,null,null,'Highly symmetric functions on the complex upper half-plane.',{}],
+          ['modth','idea','Concept','Modularity','',null,null,null,'Every elliptic curve over the rationals corresponds to a modular form.',{}],
+          ['margin','work','Note','Fermat’s margin note','',1637,null,null,'Fermat writes in his copy of Diophantus that he has a proof too large for the margin.',{}],
+          ['euler3','work','Paper','Euler: the case n = 3','',1770,null,null,'Euler gives a proof for cubes in his Elements of Algebra.',{}],
+          ['germain','work','Paper','Germain’s theorem','',1823,null,null,'Sophie Germain proves a result covering many prime exponents, published through Legendre. [verify year]',{}],
+          ['kummer','work','Paper','Kummer’s ideal numbers','',1847,null,null,'Kummer proves the theorem for all regular primes, founding algebraic number theory.',{}],
+          ['tanishi','work','Conjecture','Taniyama–Shimura conjecture','',1955,null,null,'Taniyama poses, and Shimura sharpens, the link between elliptic curves and modular forms. [verify year]',{}],
+          ['frey','work','Paper','Frey’s curve','',1984,null,null,'Frey suggests that a counterexample to Fermat would give a curve that is not modular.',{}],
+          ['ribet','work','Paper','Ribet’s theorem','',1986,null,null,'Ribet proves Frey’s suggestion. Fermat now follows from modularity.',{}],
+          ['wiles','work','Paper','Wiles’s proof','',1995,null,null,'Wiles, with Taylor, proves modularity for semistable curves. Fermat’s Last Theorem is proved.',{}],
+          ['pfermat','person','Person','Pierre de Fermat','Beaumont-de-Lomagne, France',1607,null,null,'Lawyer and mathematician in Toulouse.',{}],
+          ['peuler','person','Person','Leonhard Euler','Basel, Switzerland',1707,null,null,'The most prolific mathematician of the 18th century.',{}],
+          ['pgermain','person','Person','Sophie Germain','Paris, France',1776,null,null,'Worked largely outside the academic world, under a male pseudonym at first.',{}],
+          ['pwiles','person','Person','Andrew Wiles','Cambridge, England',1953,null,null,'Worked on the problem in secret for about seven years.',{}]
+        ],
+        links: [['margin','flt','states','sourced','Samuel de Fermat’s 1670 edition'],['euler3','flt','proves a case of','sourced','Euler, Elements of Algebra'],['germain','flt','proves cases of','sourced','Legendre (1823)'],['kummer','flt','proves cases of','sourced','Kummer (1847)'],
+          ['tanishi','ell','concerns','sourced',''],['tanishi','modf','concerns','sourced',''],['tanishi','modth','states','sourced',''],['frey','flt','reduces','sourced','Frey (1986)'],['frey','ell','uses','sourced',''],['ribet','frey','proves','sourced','Ribet (1990)'],
+          ['wiles','modth','proves (semistable case)','sourced','Annals of Mathematics 141 (1995)'],['wiles','flt','proves','sourced','Annals of Mathematics 141 (1995)'],['wiles','ribet','builds on','sourced',''],
+          ['pfermat','margin','wrote','sourced',''],['peuler','euler3','wrote','sourced',''],['pgermain','germain','wrote','sourced',''],['pwiles','wiles','wrote','sourced','']],
+        sources: ['wikipedia','wikidata','zbmath'],
+        wonder: [['Why did elliptic curves matter to a 17th-century puzzle?', { focus: 'frey' }], ['Who proved a case of the theorem, and who wrote it down?', { focus: 'flt', expand: { mode: 'follow', from: 'flt' } }]],
+        factbook: { id: 'proof', title: '358 years to a proof', vis: 'public', ids: ['margin','euler3','kummer','frey','ribet','wiles'], desc: 'A lesson path from a margin note to a published proof.' } },
+
+      vangogh: { title: 'Van Gogh and Japonisme', who: 'Art lover', range: [1825, 1895], width: 'wide', roles: true,
+        facets: { vg: 'Van Gogh', jp: 'Japanese prints', mv: 'Movements' },
+        nodes: [
+          ['potato','vg','Painting','The Potato Eaters','Nuenen, Netherlands',1885,5.55,51.47,'A dark, deliberate picture of peasant life, his first ambitious work.',{ held: ['Van Gogh Museum, Amsterdam',4.88,52.36], facts: [['Medium','Oil on canvas']], media: { type: 'image', label: 'The Potato Eaters' } }],
+          ['plum','vg','Painting','Flowering Plum Orchard (after Hiroshige)','Paris, France',1887,2.34,48.88,'Van Gogh copies a Hiroshige print, adding a border of borrowed characters.',{ held: ['Van Gogh Museum, Amsterdam',4.88,52.36], facts: [['Medium','Oil on canvas']], media: { type: 'image', label: 'Flowering Plum Orchard' } }],
+          ['sunfl','vg','Painting','Sunflowers','Arles, France',1888,4.63,43.68,'One of a series painted to decorate Gauguin’s room in the Yellow House.',{ held: ['National Gallery, London',-0.13,51.51], facts: [['Medium','Oil on canvas']], media: { type: 'image', label: 'Sunflowers' } }],
+          ['starry','vg','Painting','The Starry Night','Saint-Rémy-de-Provence, France',1889,4.83,43.79,'Painted from memory of the view from his asylum window, with an invented village.',{ about: 'Van Gogh painted The Starry Night in June 1889, while staying at the asylum of Saint-Paul-de-Mausole in Saint-Rémy-de-Provence. The view is the one from his east-facing bedroom window before sunrise, but he painted it during the day, from memory and sketches, and changed it freely: the village with its church spire is largely invented, and the cypress in the foreground is pushed up close to the picture plane. The swirling sky, painted in thick, rhythmic strokes, is the part most people remember. Van Gogh himself was not sure about it and mentioned it only briefly in his letters. Since 1941 the painting has belonged to the Museum of Modern Art in New York, which is why the atlas can show it both where it was made and where it is held.',  held: ['MoMA, New York',-73.98,40.76], facts: [['Medium','Oil on canvas'],['Size','73.7 × 92.1 cm']], media: { type: 'image', label: 'The Starry Night' } }],
+          ['church','vg','Painting','The Church at Auvers','Auvers-sur-Oise, France',1890,2.17,49.07,'Painted in the last weeks of his life.',{ held: ['Musée d’Orsay, Paris',2.33,48.86], facts: [['Medium','Oil on canvas']], media: { type: 'image', label: 'The Church at Auvers' } }],
+          ['wheat','vg','Painting','Wheatfield with Crows','Auvers-sur-Oise, France',1890,2.18,49.08,'Often, and wrongly, called his last painting.',{ held: ['Van Gogh Museum, Amsterdam',4.88,52.36], facts: [['Medium','Oil on canvas']], media: { type: 'image', label: 'Wheatfield with Crows' } }],
+          ['wave','jp','Print','The Great Wave off Kanagawa','Edo (Tokyo), Japan',1831,139.7,35.68,'From Thirty-six Views of Mount Fuji. Prints like it reached Paris in quantity from the 1860s.',{ held: ['The Met, New York (one impression)',-73.96,40.78], facts: [['Medium','Woodblock print']], media: { type: 'image', label: 'The Great Wave' } }],
+          ['kameido','jp','Print','Plum Park in Kameido','Edo (Tokyo), Japan',1857,139.82,35.7,'From One Hundred Famous Views of Edo. The print Van Gogh copied.',{ held: ['Brooklyn Museum, New York',-73.96,40.67], facts: [['Medium','Woodblock print']], media: { type: 'image', label: 'Plum Park in Kameido' } }],
+          ['vincent','vg','Person','Vincent van Gogh','Zundert, Netherlands',1853,4.66,51.47,'Painted for about ten years and sold very little in his lifetime.',{ about: 'Vincent van Gogh was a Dutch painter whose work, made in barely ten years, became one of the foundations of modern art. Before painting he worked as an art dealer, a teacher and a lay preacher, and only committed to art around 1880. His early pictures of peasant life in Brabant, such as The Potato Eaters (1885), are dark and earthy. In Paris from 1886 he met the Impressionists, brightened his palette and began collecting Japanese woodblock prints, which he copied and studied closely. In 1888 he moved to Arles in the south of France, hoping to found an artists\u2019 community; Gauguin joined him for nine weeks that ended in crisis. He spent a year in the asylum at Saint-Rémy, where he painted The Starry Night, and died at Auvers-sur-Oise in July 1890, aged 37. He left around 860 oil paintings and hundreds of letters, most to his brother Theo, which explain his ideas in his own words. He sold very little while alive; his reputation was built after his death, largely through his sister-in-law Jo van Gogh-Bonger.' }],
+          ['hokusai','jp','Person','Katsushika Hokusai','Edo, Japan',1760,139.75,35.69,'Painter and printmaker, prolific into his eighties.',{ about: 'Katsushika Hokusai was a Japanese painter and printmaker of the Edo period, working in the ukiyo-e tradition of popular woodblock prints. He was extraordinarily prolific over a career of some seventy years and changed his artist\u2019s name around thirty times. His best-known series, Thirty-six Views of Mount Fuji (about 1830 to 1832), includes The Great Wave off Kanagawa and made bold use of the newly imported pigment Prussian blue. His many-volume sketchbooks, the Hokusai Manga, recorded people, animals and everyday life. After Japan\u2019s ports reopened in the 1850s, his prints reached Europe in large numbers and became central to Japonisme, the fashion for Japanese art that shaped painters such as Monet, Degas and Van Gogh.' }],
+          ['hiroshige','jp','Person','Utagawa Hiroshige','Edo, Japan',1797,139.76,35.67,'Master of the landscape print.',{}],
+          ['japon','mv','Movement','Japonisme','',null,null,null,'The European taste for Japanese art after Japan opened its ports in the 1850s.',{}],
+          ['impr','mv','Movement','Impressionism','',null,null,null,'Light, everyday subjects and visible brushwork, from the 1870s.',{}],
+          ['postimp','mv','Movement','Post-Impressionism','',null,null,null,'A later label for painters who went beyond Impressionism, Van Gogh among them.',{}]
+        ],
+        links: [['vincent','potato','painted','sourced','Van Gogh Museum'],['vincent','plum','painted','sourced','Van Gogh Museum'],['vincent','sunfl','painted','sourced',''],['vincent','starry','painted','sourced','MoMA'],['vincent','church','painted','sourced',''],['vincent','wheat','painted','sourced',''],
+          ['hokusai','wave','made','sourced','The Met'],['hiroshige','kameido','made','sourced','Brooklyn Museum'],['plum','kameido','copies','sourced','Van Gogh Museum'],
+          ['plum','japon','part of','sourced',''],['wave','japon','collected as part of','attributed','Art historians'],['starry','postimp','classed as','attributed','Roger Fry (1910)'],['impr','postimp','followed by','attributed','Roger Fry (1910)'],['vincent','impr','met in Paris','sourced','Letters, 1886 to 1887']],
+        sources: ['wikipedia','wikidata','museums'],
+        wonder: [['Where are these paintings today?', { role: 'held' }], ['Van Gogh copied this print. Compare them', { sel: ['kameido','plum'] }], ['Who else was painting in 1889?', { focus: 'starry', expand: { mode: 'sametime', from: 'starry' } }]],
+        factbook: { id: 'vgjp', title: 'Van Gogh’s Japan', vis: 'private', ids: ['wave','kameido','plum','starry'], desc: 'Notes for a gallery talk.' } },
+
+      plebiscites: { title: 'Coups and plebiscites', who: 'Journalist', range: [1795, 1875], width: 'narrow',
+        facets: { n1: 'Napoleon I', n3: 'Napoleon III', idea: 'Concepts' },
+        quantity: { label: 'Reported yes vote', unit: '%', min: 80, max: 100, note: 'Axis starts at 80%. Figures as reported at the time. [verify]' },
+        nodes: [
+          ['brum','n1','Event','Coup of 18 Brumaire','Saint-Cloud, France',1799,2.22,48.84,'Bonaparte overthrows the Directory and becomes First Consul.',{}],
+          ['p1800','n1','Plebiscite','Plebiscite on the Constitution','France',1800,2.35,48.86,'Approves the Constitution of the Year VIII.',{ q: 99.9 }],
+          ['p1802','n1','Plebiscite','Consul for life','France',1802,2.36,48.85,'Makes Bonaparte First Consul for life.',{ q: 99.8 }],
+          ['p1804','n1','Plebiscite','Hereditary empire','France',1804,2.34,48.87,'Approves the hereditary empire. Historians dispute the count, including how army votes were recorded.',{ q: 99.9 }],
+          ['p1815','n1','Plebiscite','Additional Act','France',1815,2.33,48.86,'Approves the liberal amendments of the Hundred Days, on a low turnout.',{ q: 99.6 }],
+          ['c1851','n3','Event','Coup of 2 December 1851','Paris, France',1851,2.35,48.87,'President Louis-Napoléon dissolves the Assembly.',{}],
+          ['p1851','n3','Plebiscite','Approval of the coup','France',1851,2.36,48.86,'Gives him power to write a new constitution.',{ q: 92.0 }],
+          ['p1852','n3','Plebiscite','Second Empire','France',1852,2.34,48.85,'Restores the empire with Louis-Napoléon as Napoleon III.',{ q: 96.9 }],
+          ['p1870','n3','Plebiscite','Liberal reforms','France',1870,2.35,48.85,'Approves reforms months before the empire falls.',{ q: 82.7 }],
+          ['napo1','n1','Person','Napoleon Bonaparte','Ajaccio, Corsica',1769,8.74,41.92,'General, First Consul, then Emperor of the French.',{}],
+          ['napo3','n3','Person','Louis-Napoléon Bonaparte','Paris, France',1808,2.35,48.86,'Nephew of Napoleon. President, then Emperor.',{}],
+          ['coup','idea','Concept','Coup d’état','',null,null,null,'Seizing power by force or by breaking the rules from inside.',{}],
+          ['pleb','idea','Concept','Plebiscite','',null,null,null,'A direct vote on a single question, often used to approve power already taken.',{}]
+        ],
+        links: [['napo1','brum','led','sourced',''],['napo3','c1851','led','sourced',''],['brum','p1800','followed by','computed',''],['c1851','p1851','followed by','computed',''],
+          ['coup','brum','instance','computed',''],['coup','c1851','instance','computed',''],['pleb','p1800','instance','computed',''],['pleb','p1802','instance','computed',''],['pleb','p1804','instance','computed',''],['pleb','p1815','instance','computed',''],['pleb','p1851','instance','computed',''],['pleb','p1852','instance','computed',''],['pleb','p1870','instance','computed',''],
+          ['p1804','pleb','result disputed','attributed','Historians of the Consulate [verify]']],
+        patterns: [{ re: 'coup.*(plebiscite|vote|referend)', title: 'A coup, then a plebiscite', pairs: [['brum','p1800'],['c1851','p1851']], text: 'Twice in 52 years, a seizure of power was followed within months by a vote approving it. The pattern is computed from dates and kinds. Any reading of why it happened is a claim for sources to make.' }],
+        sources: ['wikipedia','wikidata','archives'],
+        wonder: [['A coup, then a vote. Twice in fifty years', { q: 'coups followed by plebiscites' }], ['The vote historians dispute', { focus: 'p1804' }]],
+        factbook: { id: 'pleb', title: 'Two Napoleons, one playbook', vis: 'public', ids: ['brum','p1800','p1804','c1851','p1851','p1852'], desc: 'For an article: a coup, then a vote, twice in fifty years.' } },
+
+      waves: { title: 'Waves: from an equation to tsunamis', who: 'Physics student', range: [1700, 2025], width: 'wide',
+        facets: { model: 'Models', tsunami: 'Tsunamis', person: 'People' },
+        quantity: { label: 'Earthquake magnitude', unit: 'Mw', min: 7, max: 10, note: 'Moment magnitude. Lisbon is an estimate. [verify]' },
+        nodes: [
+          ['weq','model','Model','Wave equation','',1747,null,null,'How a disturbance travels through a medium: the same law for strings, sound and water.',{ media: { type: 'equation', value: '∂²u/∂t² = c² ∇²u' } }],
+          ['sw','model','Model','Shallow-water wave speed','',null,null,null,'When the wavelength is much longer than the depth, speed depends only on depth. A tsunami in 4,000 m of ocean moves at about 200 m/s.',{ media: { type: 'equation', value: 'c = √(g · h)', note: 'g ≈ 9.81 m/s², h = depth' } }],
+          ['shoal','model','Model','Shoaling','',null,null,null,'As the sea gets shallower, the wave slows and grows taller.',{}],
+          ['seis','model','Model','Seismic sea waves','',null,null,null,'A sudden lift of the sea floor moves the whole water column above it.',{}],
+          ['dalembert','person','Person','Jean le Rond d’Alembert','Paris, France',1717,null,null,'Wrote down the one-dimensional wave equation in 1747.',{}],
+          ['lisbon','tsunami','Tsunami','Lisbon','Lisbon, Portugal',1755,-9.14,38.72,'An earthquake, fires and a tsunami destroy much of the city.',{ q: 8.7 }],
+          ['krak','tsunami','Tsunami','Krakatoa','Sunda Strait, Indonesia',1883,105.42,-6.1,'A volcanic eruption, not an earthquake, sends waves over 30 m high onto nearby coasts.',{}],
+          ['valdivia','tsunami','Tsunami','Valdivia','Valdivia, Chile',1960,-73.05,-39.8,'The strongest earthquake recorded. Its tsunami crosses the Pacific to Japan.',{ q: 9.5 }],
+          ['indian','tsunami','Tsunami','Indian Ocean','Off Sumatra, Indonesia',2004,95.85,3.32,'Waves reach fourteen countries. About 230,000 people die. [verify]',{ q: 9.1 }],
+          ['tohoku','tsunami','Tsunami','Tōhoku','Off Honshu, Japan',2011,142.37,38.3,'Waves overtop sea walls and disable the Fukushima Daiichi plant.',{ q: 9.0 }]
+        ],
+        links: [['dalembert','weq','formulated','sourced','d’Alembert (1747)'],['sw','weq','is a case of','sourced','Textbook derivation'],['shoal','sw','follows from','sourced',''],['seis','sw','travels as','sourced',''],
+          ['sw','lisbon','applies to','computed',''],['sw','valdivia','applies to','computed',''],['sw','indian','applies to','computed',''],['sw','tohoku','applies to','computed',''],['sw','krak','applies to','computed',''],
+          ['seis','indian','explains','sourced','USGS'],['seis','tohoku','explains','sourced','USGS'],['shoal','tohoku','explains run-up at','sourced','Post-event surveys'],['valdivia','tohoku','precedes','computed','']],
+        sources: ['wikipedia','wikidata','usgs'],
+        wonder: [['The same wave law explains Krakatoa', { focus: 'krak' }], ['The strongest earthquake ever recorded', { focus: 'valdivia' }], ['Compare two tsunamis, 7 years apart', { sel: ['indian','tohoku'] }]],
+        factbook: { id: 'waves', title: 'Revision: waves to tsunamis', vis: 'private', ids: ['weq','sw','shoal','indian','tohoku'], desc: 'Path from the equation to real events.' } },
+
+      volcanoes: { title: 'Great eruptions', who: 'Nature and geography', range: [-80000, 2025], scale: 'log',
+        facets: { erupt: 'Eruptions', climate: 'Climate effects' },
+        quantity: { label: 'Eruption size (VEI)', unit: 'VEI', min: 0, max: 8, note: 'Volcanic Explosivity Index, a log scale.' },
+        nodes: [
+          ['toba','erupt','Eruption','Toba','Sumatra, Indonesia',-72000,98.83,2.68,'The largest known eruption of the last two million years, about 74,000 years ago.',{ q: 8 }],
+          ['thera','erupt','Eruption','Thera (Santorini)','Aegean Sea, Greece',-1600,25.4,36.4,'A Bronze Age eruption that buried the town of Akrotiri. Its date is debated. [verify]',{ q: 7 }],
+          ['vesuvius','erupt','Eruption','Vesuvius','Campania, Italy',79,14.43,40.82,'Buries Pompeii and Herculaneum. Pliny the Younger describes it.',{ q: 5 }],
+          ['laki','erupt','Eruption','Laki','Iceland',1783,-18.25,64.07,'Eight months of lava and gas. A haze spreads across Europe.',{ q: 4 }],
+          ['tambora','erupt','Eruption','Tambora','Sumbawa, Indonesia',1815,118.0,-8.25,'The largest eruption in recorded history.',{ q: 7 }],
+          ['krakatoa','erupt','Eruption','Krakatoa','Sunda Strait, Indonesia',1883,105.42,-6.1,'Heard thousands of kilometres away. Sunsets turn red worldwide.',{ q: 6 }],
+          ['pinatubo','erupt','Eruption','Pinatubo','Luzon, Philippines',1991,120.35,15.14,'Well forecast, so most nearby people were evacuated.',{ q: 6 }],
+          ['ywos','climate','Climate','The year without a summer','Europe and North America',1816,-30,45,'Frost in June in New England, failed harvests in Europe.',{ facts: [['Place','A region, not a point']] }],
+          ['cool92','climate','Climate','Global cooling after Pinatubo','Worldwide',1992,null,null,'Average temperatures fall by about half a degree for a year or two. [verify]',{}]
+        ],
+        links: [['tambora','ywos','linked to','sourced','Climate reconstructions'],['pinatubo','cool92','caused','sourced','NASA'],['laki','ywos','precedes','computed',''],['krakatoa','pinatubo','similar size','computed','']],
+        sources: ['wikipedia','wikidata','smithsonian'],
+        wonder: [['An eruption that cancelled summer', { focus: 'ywos' }], ['74,000 years ago, the largest of all', { focus: 'toba' }]],
+        factbook: { id: 'erupt', title: 'Eruptions that changed the weather', vis: 'public', ids: ['laki','tambora','ywos','krakatoa','pinatubo','cool92'], desc: 'For a geography lesson.' } },
+
+      photo: { title: 'How photographs learned to move', who: 'Photography student', range: [1820, 1990], rows: true, width: 'wide',
+        facets: { work: 'Photographs', tech: 'Techniques', obj: 'Cameras' },
+        nodes: [
+          ['niepce','work','Photograph','View from the Window at Le Gras','Saint-Loup-de-Varennes, France',1827,4.85,46.72,'The oldest surviving camera photograph. The exposure took hours, perhaps days. [verify year]',{ media: { type: 'image', label: 'Le Gras, heliograph' } }],
+          ['daguerre','tech','Technique','Daguerreotype','Paris, France',1839,2.35,48.86,'A one-off image on silvered copper. Announced to the world in 1839.',{}],
+          ['calotype','tech','Technique','Calotype','Lacock, England',1841,-2.12,51.41,'Talbot’s paper negative: the first way to print many copies.',{}],
+          ['muybridge','work','Photograph','The Horse in Motion','Palo Alto, USA',1878,-122.14,37.44,'Twelve cameras catch a galloping horse with all four hooves off the ground.',{ media: { type: 'strip', frames: 6, label: 'Frames 1 to 6' } }],
+          ['kodak','obj','Camera','Kodak camera','Rochester, USA',1888,-77.61,43.16,'Sold loaded with film for 100 pictures. You press the button, we do the rest.',{}],
+          ['leica','obj','Camera','Leica I','Wetzlar, Germany',1925,8.5,50.56,'A small camera for 35 mm cinema film. Street photography follows.',{}],
+          ['kodachrome','tech','Technique','Kodachrome','Rochester, USA',1935,-77.6,43.15,'Colour transparency film, in production until 2009.',{}],
+          ['digital','obj','Camera','Digital camera prototype','Rochester, USA',1975,-77.62,43.17,'Steve Sasson’s prototype at Kodak records 0.01 megapixels onto tape.',{}],
+          ['negpos','tech','Concept','Negative to positive','',null,null,null,'One negative, many prints.',{}],
+          ['oneoff','tech','Concept','The one-off image','',null,null,null,'The plate or slide is the picture. No copies.',{}],
+          ['cinema','work','Concept','Cinema','',null,null,null,'Pictures in quick succession, seen as motion.',{}]
+        ],
+        links: [['calotype','negpos','introduces','sourced',''],['daguerre','oneoff','is a','sourced',''],['kodachrome','oneoff','is a','sourced',''],['kodak','negpos','uses','sourced',''],['leica','negpos','uses','sourced',''],
+          ['niepce','daguerre','partnered with','sourced','Niépce–Daguerre agreement, 1829'],['muybridge','cinema','anticipates','attributed','Film historians'],['digital','oneoff','returns to','attributed','Critics']],
+        sources: ['wikipedia','wikidata','museums'],
+        wonder: [['A horse, twelve cameras, and the start of cinema', { focus: 'muybridge' }], ['Copies or originals? Two branches of photography', { focus: 'negpos' }]],
+        factbook: { id: 'photo', title: 'Copies versus originals', vis: 'private', ids: ['daguerre','calotype','muybridge','kodachrome','digital'], desc: 'Two branches of photography.' } },
+
+      blues: { title: 'From the Delta to the British Invasion', who: 'Music fan', range: [1900, 1970],
+        facets: { delta: 'Delta blues', chicago: 'Chicago', uk: 'British' },
+        nodes: [
+          ['sonhouse','delta','Person','Son House','Mississippi, USA',1902,-90.6,34.2,'Delta singer and slide guitarist who taught by example.',{}],
+          ['rjohnson','delta','Person','Robert Johnson','Hazlehurst, Mississippi',1911,-90.4,31.86,'Recorded 29 songs, then died at 27.',{}],
+          ['rjrec','delta','Recording','The 1936 and 1937 sessions','San Antonio and Dallas, USA',1936,-98.49,29.42,'Two sessions that later shaped British blues guitar.',{ media: { type: 'audio', label: 'Sample, 30 s' } }],
+          ['muddymove','chicago','Event','Muddy Waters moves to Chicago','Chicago, USA',1943,-87.63,41.88,'Part of the Great Migration north. He soon plugs in.',{}],
+          ['rollin','chicago','Recording','Rollin’ Stone','Chicago, USA',1950,-87.62,41.85,'A Muddy Waters single on Chess Records.',{ media: { type: 'audio', label: 'Sample, 30 s' } }],
+          ['maybellene','chicago','Recording','Maybellene','Chicago, USA',1955,-87.6,41.86,'Chuck Berry’s first hit, also on Chess.',{ media: { type: 'audio', label: 'Sample, 30 s' } }],
+          ['stones','uk','Group','The Rolling Stones','London, England',1962,-0.13,51.5,'Named after the Muddy Waters song.',{}],
+          ['stoneslp','uk','Recording','The Rolling Stones (first album)','London, England',1964,-0.14,51.51,'Includes covers of Chuck Berry and other Chess artists.',{ media: { type: 'audio', label: 'Sample, 30 s' } }],
+          ['electric','chicago','Concept','Electric blues','',null,null,null,'Amplified guitar and a band behind the singer.',{}],
+          ['twelvebar','delta','Concept','Twelve-bar blues','',null,null,null,'The chord pattern under most blues and early rock and roll.',{}]
+        ],
+        links: [['sonhouse','muddymove','influenced','attributed','Muddy Waters, interviews'],['rjohnson','rjrec','recorded','sourced',''],['rollin','stones','gave its name to','sourced','Band histories'],['maybellene','stoneslp','covered on','sourced','Album credits [verify]'],
+          ['rjrec','stones','influenced','attributed','Keith Richards, Life (2010)'],['muddymove','electric','led to','attributed','Music historians'],['rollin','electric','is an example of','sourced',''],['twelvebar','rollin','used in','sourced',''],['twelvebar','maybellene','used in','sourced','']],
+        sources: ['wikipedia','wikidata','musicbrainz'],
+        wonder: [['How a Chicago single named a London band', { focus: 'rollin' }], ['From Mississippi to London in three steps', { sel: ['rjrec','rollin','stoneslp'] }]],
+        factbook: { id: 'blues', title: 'Where the Stones got their name', vis: 'public', ids: ['rjrec','rollin','maybellene','stones','stoneslp'], desc: 'A short listening path.' } },
+
+      dialectics: { title: 'Dialectics, from Heraclitus to Marx', who: 'Philosophy', range: [-600, 1900], width: 'wide', rows: true,
+        facets: { ancient: 'Ancient', ideal: 'German idealism', mat: 'Materialism' },
+        nodes: [
+          ['heraclitus','ancient','Person','Heraclitus','Ephesus',-535,null,null,'Everything flows. Opposites belong together.',{}],
+          ['plato','ancient','Work','Plato’s dialogues','Athens',-380,null,null,'Truth approached by question and answer.',{}],
+          ['kant','ideal','Work','Critique of Pure Reason','Königsberg',1781,null,null,'Reason runs into antinomies when it overreaches.',{}],
+          ['fichte','ideal','Person','J. G. Fichte','Rammenau, Saxony',1762,null,null,'Self and not-self, set against each other.',{}],
+          ['phen','ideal','Work','Phenomenology of Spirit','Jena',1807,null,null,'Consciousness develops through its own contradictions.',{}],
+          ['hegel','ideal','Person','G. W. F. Hegel','Stuttgart',1770,null,null,'Made contradiction the motor of thought and history.',{}],
+          ['capital','mat','Work','Capital, volume 1','London',1867,null,null,'Marx applies a dialectical method to the economy.',{}],
+          ['marx','mat','Person','Karl Marx','Trier',1818,null,null,'Kept the method, rejected the idealism.',{}],
+          ['dialectic',null,'Concept','Dialectic','',null,null,null,'Reaching truth through the meeting of opposed positions.',{}],
+          ['unity','ancient','Concept','Unity of opposites','',null,null,null,'Opposites depend on and pass into each other.',{}],
+          ['tas','ideal','Concept','Thesis, antithesis, synthesis','',null,null,null,'A later summary often pinned on Hegel, who rarely used it.',{}],
+          ['histmat','mat','Concept','Historical materialism','',null,null,null,'History driven by material conditions, not ideas.',{}]
+        ],
+        links: [['heraclitus','unity','taught','sourced','Fragments'],['plato','dialectic','practised','sourced',''],['kant','dialectic','named a part of his Critique','sourced',''],['tas','fichte','associated with','attributed','Historians of philosophy'],
+          ['tas','hegel','often attributed to','attributed','Popular summaries, contested'],['hegel','phen','wrote','sourced',''],['phen','dialectic','develops','sourced',''],['marx','hegel','stood on its feet','sourced','Marx, Afterword to the second edition (1873)'],['marx','capital','wrote','sourced',''],['histmat','marx','formulated by','sourced',''],['unity','hegel','taken up by','attributed','Hegel, Lectures on the History of Philosophy']],
+        sources: ['wikipedia','wikidata','philpapers'],
+        wonder: [['Did Hegel ever say thesis, antithesis, synthesis?', { focus: 'tas' }], ['Marx turned Hegel on his head, he said', { focus: 'marx' }]],
+        factbook: { id: 'dial', title: 'A short history of contradiction', vis: 'private', ids: ['heraclitus','plato','phen','capital'], desc: 'Reading notes.' } },
+
+      miles: { title: 'Miles Davis, a discography', who: 'Music fan', range: [1945, 1995], width: 'narrow',
+        facets: { cool: 'Cool and modal', fusion: 'Electric and fusion', late: 'Late' },
+        nodes: [
+          ['birth','cool','Album','Birth of the Cool','New York, USA',1957,-73.99,40.76,'Nonet sessions from 1949 and 1950, collected on one LP years later. [verify]',{ facts: [['Recorded','1949 to 1950'],['Label','Capitol']], media: { type: 'audio', label: 'Sample, 30 s' } }],
+          ['midnight','cool','Album','\u2019Round About Midnight','New York, USA',1957,-73.98,40.75,'His first album for Columbia, with the first great quintet.',{ facts: [['Recorded','1955 to 1956'],['Label','Columbia']] }],
+          ['ahead','cool','Album','Miles Ahead','New York, USA',1957,-73.99,40.75,'Orchestral arrangements by Gil Evans.',{ facts: [['Recorded','1957'],['Label','Columbia']] }],
+          ['ascenseur','cool','Album','Ascenseur pour l\u2019échafaud','Paris, France',1958,2.35,48.86,'A film score improvised in one night in Paris, December 1957.',{ facts: [['Recorded','December 1957'],['Label','Fontana']], media: { type: 'audio', label: 'Sample, 30 s' } }],
+          ['milestones','cool','Album','Milestones','New York, USA',1958,-73.98,40.76,'The title track points toward modal jazz.',{ facts: [['Recorded','1958'],['Label','Columbia']] }],
+          ['kob','cool','Album','Kind of Blue','New York, USA',1959,-73.99,40.75,'Recorded in two sessions at Columbia\u2019s 30th Street Studio. Often called the best-selling jazz album. [verify]',{ about: 'Kind of Blue was recorded by Miles Davis\u2019s sextet in two sessions, on 2 March and 22 April 1959, at Columbia\u2019s 30th Street Studio in New York, and released that August. The band was John Coltrane and Cannonball Adderley on saxophones, Bill Evans on piano (Wynton Kelly on one track), Paul Chambers on bass and Jimmy Cobb on drums. Davis brought only sketches of scales and melodies, so much of what you hear was played with little rehearsal. Its modal approach, where soloists improvise over a few scales instead of a dense run of chords, gave the music its open, unhurried feel and influenced jazz and rock musicians for decades. It is often called the best-selling jazz album of all time, and it has been certified multi-platinum in the United States.',  facts: [['Recorded','March and April 1959'],['Studio','30th Street Studio'],['Label','Columbia']], media: { type: 'audio', label: 'So What, sample' } }],
+          ['spain','cool','Album','Sketches of Spain','New York, USA',1960,-73.99,40.76,'A third album with Gil Evans, after Rodrigo\u2019s Concierto de Aranjuez.',{ facts: [['Recorded','1959 to 1960']] }],
+          ['smiles','cool','Album','Miles Smiles','New York, USA',1967,-73.99,40.75,'The second great quintet at full stretch.',{ facts: [['Recorded','1966']] }],
+          ['silent','fusion','Album','In a Silent Way','New York, USA',1969,-73.99,40.76,'Electric keyboards and long, edited takes.',{ facts: [['Recorded','February 1969']] }],
+          ['bitches','fusion','Album','Bitches Brew','New York, USA',1970,-73.98,40.75,'A double album that helped launch jazz fusion.',{ facts: [['Recorded','August 1969']], media: { type: 'audio', label: 'Sample, 30 s' } }],
+          ['corner','fusion','Album','On the Corner','New York, USA',1972,-73.99,40.75,'Funk rhythms and studio collage, divisive at release.',{}],
+          ['tutu','late','Album','Tutu','Los Angeles, USA',1986,-118.24,34.05,'Produced largely by Marcus Miller with synthesizers and drum machines.',{ facts: [['Label','Warner Bros.']] }],
+          ['doobop','late','Album','Doo-Bop','New York, USA',1992,-73.99,40.76,'Hip-hop sessions, released after his death in 1991.',{}],
+          ['miles','cool','Person','Miles Davis','Alton, Illinois, USA',1926,-90.18,38.89,'Trumpeter and bandleader who changed direction about once a decade.',{ about: 'Miles Davis was an American trumpeter, bandleader and composer who changed the direction of jazz several times in one career. Born in Alton, Illinois, and raised in East St. Louis, he moved to New York in 1944 to study at Juilliard and was soon playing bebop with Charlie Parker. The nonet recordings later collected as Birth of the Cool (1949 to 1950) offered a calmer, arranged alternative to bebop. His first great quintet, with John Coltrane, led to Kind of Blue (1959), which built improvisation on scales rather than fast chord changes. In the 1960s a second quintet pushed the form further, and In a Silent Way (1969) and Bitches Brew (1970) brought electric instruments and rock rhythms into jazz. After a break from 1975 to 1980 he returned with a pop-influenced sound, as on Tutu (1986). He died in 1991.' }],
+          ['evans','cool','Person','Gil Evans','Toronto, Canada',1912,-79.38,43.65,'Arranger behind three of the orchestral albums.',{}],
+          ['modal',null,'Concept','Modal jazz','',null,null,null,'Improvising over scales rather than fast chord changes.',{}],
+          ['fusionc',null,'Concept','Jazz fusion','',null,null,null,'Jazz with rock and funk rhythms and electric instruments.',{}]
+        ],
+        links: [['miles','kob','led','sourced','Columbia session notes'],['miles','bitches','led','sourced',''],['miles','ascenseur','led','sourced',''],['miles','birth','led','sourced',''],['evans','ahead','arranged','sourced','Album credits'],['evans','spain','arranged','sourced','Album credits'],['evans','birth','arranged in part','sourced','Album credits'],
+          ['milestones','modal','early example of','attributed','Jazz historians'],['kob','modal','defines','attributed','Jazz historians'],['silent','fusionc','points to','attributed','Critics'],['bitches','fusionc','launched','attributed','Jazz historians'],['kob','bitches','10 years later','computed',''],['ascenseur','milestones','same year','computed','']],
+        sources: ['wikidata','musicbrainz','discogs'],
+        wonder: [['Kind of Blue and Bitches Brew: same city, 10 years, two different worlds', { sel: ['kob','bitches'] }], ['The one album made in Paris, in a single night', { focus: 'ascenseur' }], ['Gil Evans arranged three of these. Follow him', { focus: 'evans', expand: { mode: 'follow', from: 'evans' } }]],
+        factbook: { id: 'miles', title: 'Miles in five albums', vis: 'public', ids: ['birth','kob','bitches','tutu','doobop'], desc: 'A listening path, one album per turn.' } },
+      co2: { title: 'Carbon dioxide over time', who: 'Science teacher', range: [-800000, 2025], scale: 'log',
+        facets: { series: 'Measurements', event: 'Milestones' },
+        quantity: { label: 'CO₂', unit: 'ppm', min: 170, max: 430, note: 'Ice-core values are an illustrative shape. Replace with published data before showing.' },
+        series: [{ facet: 'series', pts: [[-800000,190],[-700000,250],[-650000,185],[-600000,270],[-500000,200],[-430000,280],[-350000,190],[-330000,290],[-260000,185],[-240000,280],[-150000,190],[-128000,290],[-20000,185],[-10000,265],[1000,280],[1800,282],[1958,315],[1970,325],[1980,338],[1990,354],[2000,369],[2010,389],[2020,412],[2024,423]] }],
+        nodes: [
+          ['maunaloa','series','Station','Mauna Loa Observatory','Hawaii, USA',1958,-155.58,19.54,'Continuous measurements since 1958, the Keeling curve.',{ q: 315 }],
+          ['domec','series','Ice core','EPICA Dome C','Antarctica',-800000,123.35,-75.1,'Air bubbles trapped in ice record 800,000 years of atmosphere.',{ q: 190 }],
+          ['vostok','series','Ice core','Vostok','Antarctica',-420000,106.8,-78.46,'An earlier core covering four glacial cycles.',{ q: 280 }],
+          ['pre','event','Milestone','Pre-industrial level','',1800,null,null,'About 280 parts per million.',{ q: 280 }],
+          ['p400','event','Milestone','Passes 400 ppm','Hawaii, USA',2013,-155.57,19.55,'The daily average at Mauna Loa first passes 400 ppm.',{ q: 400 }]
+        ],
+        links: [['maunaloa','p400','recorded','sourced','NOAA'],['domec','pre','agrees with','computed',''],['vostok','domec','overlaps','computed','']],
+        sources: ['wikidata','noaa','pangaea'],
+        wonder: [['When did we pass 400 ppm?', { focus: 'p400' }], ['800,000 years in one line', { focus: 'domec' }]],
+        factbook: { id: 'co2', title: 'The Keeling curve in context', vis: 'public', ids: ['domec','vostok','pre','maunaloa','p400'], desc: 'For a science lesson.' } }
+    };
+
+    const D = DEMOS[s.demo] || DEMOS.writing;
+    const fkeys = Object.keys(D.facets);
+    const C = {}; fkeys.forEach((k, i) => { C[k] = [D.facets[k], PAL[i % PAL.length]]; });
+    const build = (d) => { const E = d.nodes.map(([id, c, kind, title, place, year, lon, lat, text, o]) => ({ id, c, kind, title, place, year, lon, lat, text, o: o || {}, links: [], idea: year == null && lon == null }));
+      const idx = {}; E.forEach(e => { idx[e.id] = e; });
+      d.links.forEach(([a, b, pred, claim, src]) => { if (idx[a] && idx[b]) { idx[a].links.push({ id: b, pred, claim, src, dir: 'out' }); idx[b].links.push({ id: a, pred, claim, src, dir: 'in' }); } });
+      return { E, idx }; };
+    const { E, idx } = build(D);
+    const byId = (id) => idx[id];
+    const role = D.roles && s.role === 'held' ? 'held' : 'made';
+    const lonOf = (e) => role === 'held' && e.o.held ? e.o.held[1] : e.lon, latOf = (e) => role === 'held' && e.o.held ? e.o.held[2] : e.lat;
+    const placeOf = (e) => role === 'held' && e.o.held ? e.o.held[0] : e.place;
+    const geo = (e) => lonOf(e) != null, dated = (e) => e.year != null;
+    const col = (e) => e.c && C[e.c] ? C[e.c][1] : T.muted;
+    const yl = (y) => y == null ? '' : y <= -10000 ? fmt(Math.round((2025 - y) / 1000)) + ',000 years ago' : y < 0 ? (-y) + ' BCE' : y + (y < 1000 ? ' CE' : '');
+    const fmt = (n) => Math.round(n).toLocaleString('en-GB');
+    const dateLabel = (e) => e.year == null ? (e.idea ? e.kind : '') : e.kind === 'Person' ? 'born ' + yl(e.year) : yl(e.year);
+    const short = (e) => (placeOf(e) || '').split(',')[0];
+    const km = (a, b) => { const r = Math.PI / 180, la1 = latOf(a), la2 = latOf(b), d = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lonOf(b) - lonOf(a)) * r / 2) ** 2; return Math.round(12742 * Math.asin(Math.sqrt(d))); };
+    const byYear = (a, b) => (a.year ?? 1e9) - (b.year ?? 1e9);
+    const line = (list) => list.filter(geo).map(e => ({ lon: lonOf(e), lat: latOf(e) }));
+    const go = (patch) => () => this.setState(patch);
+    const CLR = { browseQ: '', tlRows: null, rtype: 'all', topVis: 'all', topQ: '', keepLayer: null, settings: false, crumbMenu: false, qShown: '', lensMenu: false, proj: null, origin: null, atList: false, q: '', sel: [], focus: null, expand: null, trail: [], typing: false, concept: 'all', until: null, srcOpen: false, filters: false, layer: 'auto', kinds: [], coll: null };
+    // Opening an entry keeps the view you are in (gallery stays gallery, graph stays graph); the atlas only re-picks when nothing is open
+    const open = (id) => () => this.setState({ hasSearched: true, keepLayer: this.curLayer || null, settings: false, crumbMenu: false, view: s.view === 'library' ? 'library' : 'search', atList: false, focus: id, typing: false, trail: (s.trail[s.trail.length - 1] === id ? s.trail : s.trail.concat(id)).slice(-6) });
+    const toggle = (id) => () => this.setState({ sel: s.sel.includes(id) ? s.sel.filter(x => x !== id) : s.sel.concat(id), focus: null });
+    const until = s.until ?? D.range[1];
+
+    // Library: every demo's factbook, plus your saved entries
+    const COLL = Object.keys(DEMOS).map(k => ({ demo: k, ...DEMOS[k].factbook, vis: s.vis[DEMOS[k].factbook.id] ?? DEMOS[k].factbook.vis }));
+    if (s.saved.length) COLL.push({ demo: s.demo, id: 'saved', title: 'Saved entries', vis: 'private', ids: s.saved.filter(id => idx[id]), desc: 'Everything you saved in this demo.' });
+    const coll = COLL.find(c => c.id === s.coll && c.demo === s.demo) || COLL.find(c => c.demo === s.demo) || COLL[0];
+    // Idle: nothing to show on the lens yet (home, settings, projects, or the library before a factbook is chosen)
+    const idle = s.view === 'home' || s.view === 'start' || s.view === 'browse' || s.view === 'realm' || s.view === 'projects' || (s.view === 'library' && !s.coll);
+
+    const view = s.view;
+    // ---- Query understanding: free text becomes editable chips (kind, place, time, topic) plus leftover words
+    const kindsHere = Array.from(new Set(E.map(e => e.kind)));
+    const pattern = (D.patterns || []).find(pt => new RegExp(pt.re, 'i').test(s.q));
+    const rawq = s.q.trim().toLowerCase();
+    const namesOne = rawq.length > 3 && !s.typing ? E.find(e => e.title.toLowerCase() === rawq || (e.kind === 'Person' && e.title.toLowerCase().endsWith(' ' + rawq))) : null;
+    const parse = (raw) => { let t = ' ' + raw.toLowerCase() + ' '; const chips = [];
+      if (pattern) return { chips: [{ type: 'Pattern', label: pattern.title }], rest: '' };
+      if (namesOne) return { chips: [], rest: rawq };
+      let m;
+      if ((m = t.match(/\b(\d{1,2})(st|nd|rd|th) century( bce| bc)?\b/))) { const n = +m[1], neg = !!m[3]; chips.push({ type: 'Time', label: m[0].trim(), from: neg ? -n * 100 : (n - 1) * 100 + 1, to: neg ? -(n - 1) * 100 - 1 : n * 100 }); t = t.replace(m[0], ' '); }
+      if ((m = t.match(/\b(\d{3,4})s\b/))) { const y = +m[1]; chips.push({ type: 'Time', label: y + 's', from: y, to: y + 9 }); t = t.replace(m[0], ' '); }
+      if ((m = t.match(/\b(\d{3,4}) ?(to|-) ?(\d{3,4})\b/))) { chips.push({ type: 'Time', label: m[1] + ' to ' + m[3], from: +m[1], to: +m[3] }); t = t.replace(m[0], ' '); }
+      if ((m = t.match(/\bbefore (\d{3,4})\b/))) { chips.push({ type: 'Time', label: 'before ' + m[1], from: -1e7, to: +m[1] - 1 }); t = t.replace(m[0], ' '); }
+      kindsHere.forEach(k => { const w = k.toLowerCase(), re = new RegExp('\\b' + w + '(s|es)?\\b'); if (re.test(t) && t.replace(re, '').trim().length < t.trim().length) { chips.push({ type: 'Kind', label: k }); t = t.replace(re, ' '); } });
+      if ((m = t.match(/\b(in|at|from) ([a-zà-ÿ\- ]{3,})/))) { const cand = m[2].trim().split(' ')[0]; const hit = E.find(e => e.place && e.place.toLowerCase().split(/[ ,()]+/).includes(cand));
+        if (hit) { chips.push({ type: 'Place', label: cand.charAt(0).toUpperCase() + cand.slice(1) }); t = t.replace(m[1] + ' ' + cand, ' '); } }
+      fkeys.forEach(k => { const w = C[k][0].toLowerCase(); if (w.length > 3 && t.includes(' ' + w + ' ') && !chips.length) { chips.push({ type: 'Topic', label: C[k][0], facet: k }); t = t.replace(w, ' '); } });
+      return { chips, rest: t.replace(/\b(the|of|and|in|a|an|by|followed)\b/g, ' ').replace(/\s+/g, ' ').trim() }; };
+    const parsed = parse(s.q), rest = parsed.rest, words = rest ? rest.split(' ') : [];
+    const chipOk = (e) => parsed.chips.every(c => c.type === 'Time' ? (e.year != null && e.year >= c.from && e.year <= c.to) : c.type === 'Kind' ? e.kind === c.label : c.type === 'Place' ? (e.place || '').toLowerCase().includes(c.label.toLowerCase()) : c.type === 'Topic' ? e.c === c.facet : true);
+    const hay = (e) => ' ' + (e.title + ' ' + e.place + ' ' + e.kind + ' ' + (C[e.c] ? C[e.c][0] : '')).toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, ' ');
+    // an entity answer: the query names one thing, so open it
+    const entityHit = pattern ? null : namesOne;
+    // expand moves replace the result set with a neighbourhood of one entry
+    const ex = s.expand && idx[s.expand.from] ? s.expand : null;
+    const exFrom = ex ? idx[ex.from] : null;
+    const kmRaw = (a, b) => { const r = Math.PI / 180, d = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(d)); };
+    const exSet = !ex ? null : E.filter(e => e !== exFrom && (ex.mode === 'follow' ? exFrom.links.some(l => l.id === e.id && l.claim !== 'computed')
+      : ex.mode === 'around' ? (e.lon != null && exFrom.lon != null && kmRaw(e, exFrom) < 1200) : ex.mode === 'sametime' ? (e.year != null && exFrom.year != null && Math.abs(e.year - exFrom.year) <= 60) : e.kind === exFrom.kind));
+    const base = pattern ? E.filter(e => pattern.pairs.some(pr => pr.includes(e.id))) : exSet ? exSet.concat([exFrom]) : E;
+    const vis = base.filter(e => (s.concept === 'all' || e.c === s.concept) && (e.year == null || e.year <= until) && (!s.kinds.length || s.kinds.includes(e.kind)) && chipOk(e) && (!words.length || pattern || exSet || entityHit || words.every(w => hay(e).includes(' ' + w))) && (!entityHit || e === entityHit || entityHit.links.some(l => l.id === e.id)));
+    const selE = s.sel.map(byId).filter(Boolean).sort(byYear);
+    const collE = coll.ids.map(byId).filter(Boolean).sort(byYear);
+    const focusId = s.focus ?? (!s.atList && s.sel.length === 1 ? s.sel[0] : !s.atList && entityHit ? entityHit.id : null);
+    const focus = focusId ? byId(focusId) : null;
+    const patternE = pattern ? pattern.pairs.flat().map(byId).sort(byYear) : [];
+    const group = view === 'library' ? collE : (pattern && !s.focus && !selE.length) ? patternE : selE;
+    // The right panel is the reading space: results, a project, a factbook, an entry or a comparison
+    let panel;
+    // Settings opens over whatever is in progress and closes back to it
+    if (s.settings) panel = 'settings';
+    else if (view === 'home' || view === 'start' || view === 'browse' || view === 'realm') panel = 'none';
+    else if (view === 'projects') panel = s.proj ? 'project' : 'none';
+    else if (focus) panel = 'entry';
+    else if (view === 'library') panel = s.coll ? 'compare' : 'none';
+    else if (group.length >= 2 && !s.atList) panel = 'compare';
+    else panel = 'results';
+    const f = focus || E[0];
+    const panelOpen = panel !== 'none';
+
+    // What the lenses show
+    const shown = view === 'library' ? collE : Array.from(new Set(vis.concat(selE)));
+    const look = (e) => ({ on: panel === 'entry' && e.id === f.id,
+      ring: view === 'search' && s.sel.includes(e.id),
+      dim: (panel === 'compare' && !group.includes(e)) || (panel === 'entry' && e.id !== f.id && !f.links.some(l => l.id === e.id) && e.c !== f.c),
+      label: (panel === 'compare' && group.includes(e)) || (view === 'search' && s.sel.includes(e.id) && panel !== 'entry') });
+    const tipOf = (e) => ({ type: typeOf(e), name: e.title, sub: [e.kind, short(e), dated(e) ? dateLabel(e) : ''].filter(Boolean).join(' · '), icon: ik(e.kind) });
+    const pins = idle ? [] : shown.filter(geo).map(e => ({ ...tipOf(e), title: e.title, place: short(e), lon: lonOf(e), lat: latOf(e), color: col(e), ...look(e), pick: open(e.id) }));
+    let threads;
+    if (panel === 'compare') threads = [{ color: '#D97757', coords: line(group), w: 2.5, dash: '0', op: 1 }];
+    else if (panel === 'entry') threads = [{ color: col(f), coords: line(vis.filter(e => e.c === f.c && dated(e) && e.kind !== 'Person').sort(byYear)) }];
+    else threads = fkeys.map(k => ({ color: C[k][1], coords: line(vis.filter(e => e.c === k && dated(e) && e.kind !== 'Person').sort(byYear)), op: 0.45 }));
+    threads = idle ? [] : threads.filter(t => t.coords.length > 1);
+    const ctrOf = (l0) => { const l = l0.filter(geo); if (!l.length) return { lon: 20, lat: 30 }; let x = 0, y = 0, lat = 0; l.forEach(e => { x += Math.cos(lonOf(e) * Math.PI / 180); y += Math.sin(lonOf(e) * Math.PI / 180); lat += latOf(e); });
+      return { lon: Math.atan2(y, x) * 180 / Math.PI, lat: lat / l.length }; };
+    const center = panel === 'entry' ? (geo(f) ? { lon: lonOf(f), lat: latOf(f) } : ctrOf(f.links.map(l => byId(l.id)))) : panel === 'compare' ? ctrOf(group) : ctrOf(vis.length ? vis : E);
+
+    // ---- Which dimension tells the results apart? Score place, time and links, then lead with the best and keep the runner-up behind.
+    const nb = Array.from(new Set(f.links.map(l => byId(l.id))));
+    const scope0 = view === 'library' ? collE : panel === 'entry' ? (geo(f) ? [f] : nb) : panel === 'compare' ? group : vis;
+    const scope = scope0.filter(e => e.kind !== 'Person').length ? scope0.filter(e => e.kind !== 'Person') : scope0;
+    const n0 = Math.max(1, scope.length), geoShare = scope.filter(geo).length / n0, datedShare = scope.filter(dated).length / n0;
+    const effective = (sizes) => { const tot = sizes.reduce((a, b) => a + b, 0); if (!tot) return 0; return Math.exp(-sizes.reduce((h, c) => h + (c / tot) * Math.log(c / tot), 0)); };
+    const placeClusters = []; scope.filter(geo).forEach(e => { const c = placeClusters.find(c => km(c.e, e) < 500); if (c) c.n++; else placeClusters.push({ e, n: 1 }); });
+    const span = D.scale === 'log' ? null : (D.range[1] - D.range[0]) / 10;
+    const tBin = (y) => D.scale === 'log' ? Math.round(Math.log10(Math.max(10, 2025.5 - y)) * 2) : Math.floor((y - D.range[0]) / span);
+    const timeBins = {}; scope.filter(dated).forEach(e => { const b = tBin(e.year); timeBins[b] = (timeBins[b] || 0) + 1; });
+    const effP = effective(placeClusters.map(c => c.n)), effT = effective(Object.values(timeBins));
+    const inner = scope.reduce((n, a) => n + a.links.filter(l => l.dir === 'out' && scope.some(b => b.id === l.id)).length, 0);
+    const qq = ' ' + s.q.toLowerCase() + ' ';
+    const cue = (re) => re.test(qq) ? 0.3 : 0;
+    const score = { place: geoShare * Math.min(1, Math.max(0, effP - 1) / 4) + cue(/ (where|around|near|map|tour|places?) /),
+      time: datedShare * Math.min(1, Math.max(0, effT - 1) / 4) + cue(/ (discography|history|evolution|when|timeline|career|chronolog\w*) /),
+      links: (1 - geoShare) * 0.9 + Math.min(1, inner / n0) * 0.3 + cue(/ (influenc\w*|related|versus|vs|connect\w*|links?) /) };
+    // Gallery: works you look at or listen to (paintings, prints, photographs, albums, recordings, films).
+    // Offered when there are at least four; it leads when they are most of the results and the query asks nothing about where, when or how they connect.
+    const isWork = (e) => !e.idea && ['visual', 'audio'].includes(KIND_ICON[e.kind]);
+    const things = shown.filter(e => !e.idea), works = things.filter(isWork), workShare = things.length ? works.length / things.length : 0;
+    const galleryAvail = works.length >= 4;
+    const otherCue = / (where|around|near|map|tour|places?|when|timeline|career|chronolog\w*|evolution|history|influenc\w*|related|versus|vs|connect\w*|links?) /.test(qq);
+    score.works = galleryAvail ? workShare + cue(/ (discography|filmography|works|artworks?|paintings?|prints?|albums?|films?|photographs?|catalogue|covers?|gallery) /) : 0;
+    const galleryLeads = galleryAvail && workShare >= 0.6 && !otherCue && panel !== 'entry' && !D.series;
+    let lead = panel === 'entry' ? (geo(f) ? 'place' : 'links') : (score.links > score.place && score.links > score.time ? 'links' : score.time > score.place + 0.05 ? 'time' : 'place');
+    if (D.series) lead = 'time';
+    if (galleryLeads) lead = 'works';
+    const autoLayer = lead === 'works' ? 'gallery' : lead === 'links' ? 'graph' : lead === 'place' ? 'globe' : 'timeline';
+    const kept = s.layer === 'auto' && panel === 'entry' && s.keepLayer && s.keepLayer !== autoLayer ? s.keepLayer : null;
+    const layer = s.layer === 'auto' ? (kept || autoLayer) : s.layer;
+    this.curLayer = layer;
+    const rowsMode = !!D.rows || lead === 'time';
+    const chartMode = !!D.series;
+    const timeLeads = lead === 'time' && !chartMode;
+    const sd = scope.filter(dated).map(e => e.year), yrs = sd.length > 1 ? Math.max(...sd) - Math.min(...sd) : 0;
+    const why = chartMode ? 'Timeline leads · measured values over time' : lead === 'works' ? 'Gallery leads · ' + works.length + ' of ' + shown.length + ' entries are works to look at or listen to' : lead === 'links' ? 'Graph leads · ' + (geoShare < 0.5 ? 'most of this has no place' : 'densely linked') : lead === 'time' ? 'Timeline leads · ' + (effP < 2.5 ? 'mostly one place, ' : '') + fmt(yrs) + ' years' : 'Globe leads · spread over ' + placeClusters.length + (placeClusters.length === 1 ? ' place' : ' places');
+    const whyLine = kept ? ({ gallery: 'Gallery', graph: 'Graph', globe: 'Globe', timeline: 'Timeline' })[kept] + ' · kept while you read ' + f.title : panel === 'entry' && view === 'search' ? (lead === 'place' ? 'Globe · centred on ' + short(f) : 'Graph · ' + f.title + ' has no single place') : why;
+    const bars3 = [['Place', score.place], ['Time', score.time], ['Links', score.links]].concat(galleryAvail ? [['Works', score.works]] : []).map(([label, v]) => ({ label, icon: ICON[label === 'Works' ? 'visual' : label.toLowerCase()], iconColor: label.toLowerCase() === lead ? '#D97757' : T.muted, lead: label.toLowerCase() === lead, style: `width:${Math.round(4 + Math.min(1, v) * 22)}px;height:4px;border-radius:2px;background:${label.toLowerCase() === lead ? '#D97757' : T.line2}` }));
+    // Gallery: works grouped by concept, in date order; tile shape from the work's size where known, otherwise by kind
+    const aspectOf = (e) => { const sz = ((e.o.facts || []).find(f => /size|dimensions/i.test(f[0])) || [])[1], m = sz && /([\d.]+)\s*[×x]\s*([\d.]+)/.exec(sz);
+      if (m) return Math.max(0.5, Math.min(2.2, parseFloat(m[2]) / parseFloat(m[1])));
+      return ({ Album: 1, Recording: 1, Print: 1.45, Photograph: 1.4, Film: 0.68, Painting: 0.8 })[e.kind] || 1; };
+    const galleryGroups = !galleryAvail ? [] : Object.keys(C).map(k => ({ k, items: shown.filter(e => isWork(e) && e.c === k).sort(byYear) })).filter(g => g.items.length).map(g => ({
+      label: C[g.k][0], color: C[g.k][1] || col(g.items[0]), count: g.items.length + (g.items.length === 1 ? ' work' : ' works'),
+      dot: `width:8px;height:8px;border-radius:999px;background:${col(g.items[0])}`,
+      items: g.items.map(e => { const a = aspectOf(e), on = (panel === 'entry' && f && e.id === f.id) || s.sel.includes(e.id);
+        return { a: +a.toFixed(3), title: e.title, year: dated(e) ? yl(e.year) : '', kind: e.kind, icon: ik(e.kind), pick: open(e.id),
+          tileStyle: `flex:${a.toFixed(3)} 1 ${Math.round(a * 168)}px;max-width:${Math.round(a * 260)}px;display:flex;flex-direction:column;gap:6px;padding:0;border:none;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer;opacity:${look(e).dim ? 0.35 : 1}`,
+          artStyle: `aspect-ratio:${a.toFixed(3)};width:100%;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:${col(e)};background:linear-gradient(140deg, ${col(e)}33, ${col(e)}0F);border:1px solid ${col(e)}2E;box-shadow:${on ? '0 0 0 2px ' + T.paper + ', 0 0 0 4px #D97757' : 'none'}` }; }) }));
+    const nonWorks = things.length - works.length + scope.filter(e => e.idea).length;
+    const galleryNote = nonWorks ? 'Also in these results: ' + nonWorks + ' entries that are not works (people, concepts, events). They show on the other views.' : '';
+    // Timeline
+    const Q = D.quantity;
+    const q01 = (v) => v == null || !Q ? null : Math.max(0.04, Math.min(1, (v - Q.min) / (Q.max - Q.min)));
+    // Timeline view rows ("dimensions"): everything on one row, one row per concept, or one row per type; only the layouts that apply are offered
+    const conceptRows = fkeys.filter(k => shown.some(e => e.c === k && dated(e))), typeRows = TYPES.map(t => t[0]).filter(k => shown.some(e => typeOf(e) === k && dated(e)));
+    const rowModeDefault = conceptRows.length > 1 ? 'concept' : typeRows.length > 1 ? 'type' : 'one';
+    const rowMode = [s.tlRows].filter(m => m === 'one' || (m === 'concept' && conceptRows.length > 1) || (m === 'type' && typeRows.length > 1))[0] || rowModeDefault;
+    const rowKeys = rowMode === 'concept' ? conceptRows : rowMode === 'type' ? typeRows : ['all'];
+    const rowOf = (e) => Math.max(0, rowMode === 'concept' ? rowKeys.indexOf(e.c) : rowMode === 'type' ? rowKeys.indexOf(typeOf(e)) : 0);
+    const rowLabel = (k) => rowMode === 'concept' ? C[k][0] : rowMode === 'type' ? (TYPES.find(t => t[0] === k) || [])[1] : 'All entries';
+    const rowModes = [['one', 'One row'], ['concept', 'By concept'], ['type', 'By type']].filter(([m]) => m === 'one' || (m === 'concept' && conceptRows.length > 1) || (m === 'type' && typeRows.length > 1))
+      .map(([m, label]) => ({ label, on: rowMode === m, pick: go({ tlRows: m }) }));
+    const ticks = shown.filter(dated).map(e => ({ title: e.title + ', ' + dateLabel(e) + (e.o.q != null && Q ? ' · ' + e.o.q + ' ' + Q.unit : ''), type: typeOf(e), name: e.title, sub: [e.kind, short(e), dateLabel(e)].filter(Boolean).join(' · '), icon: ik(e.kind), year: e.year, color: col(e), ...look(e),
+      on: look(e).on || (panel === 'compare' && group.includes(e)), row: rowOf(e), q: q01(e.o.q), qLabel: e.o.q != null && Q ? e.o.q + (Q.unit === '%' ? '%' : ' ' + Q.unit) : '', pick: open(e.id) }));
+    const series = (D.series || []).map(sr => ({ color: C[sr.facet] ? C[sr.facet][1] : T.ink, pts: sr.pts.map(([year, v]) => ({ year, v: q01(v) })) }));
+    // One timeline: docked at the bottom as a bar, grown upward to the height its rows need when it is the view
+    const tlOpen = layer === 'timeline';
+    const tlHeight = !tlOpen ? 64 : chartMode ? 290 : 90 + 56 * Math.max(1, rowKeys.length);
+
+    // Lists and panel content
+    const initials = (t) => t.replace(/[^A-Za-zÀ-ÿ ]/g, ' ').split(/\s+/).filter(w => w && w[0] === w[0].toUpperCase()).map(w => w[0]).slice(0, 2).join('') || t.slice(0, 2);
+    const subOf = (e, ty) => ty === 'person' ? [dateLabel(e), short(e)] : ty === 'event' ? [short(e)] : ty === 'idea' ? [((e.text || '').split(/\. /)[0] || e.links.length + ' links')] : [e.kind, short(e), dateLabel(e)];
+    const results = vis.slice().sort(byYear).map(e => ({ concept: (C[e.c] || [])[0] || '', type: typeOf(e), initials: initials(e.title), yearBig: dated(e) ? (Math.abs(e.year) >= 10000 ? Math.round(Math.abs(e.year) / 1000) + 'k' : String(Math.abs(e.year))) : '', era: dated(e) && e.year < 0 ? 'BCE' : '', sub: subOf(e, typeOf(e)).filter(Boolean).join(' · '), icon: ik(e.kind), title: e.title, place: e.idea ? e.links.length + ' links' : [short(e), dateLabel(e)].filter(Boolean).join(' · '), yearLabel: '', color: col(e), on: panel === 'entry' && e.id === focusId, inTray: s.sel.includes(e.id), pick: open(e.id), toggle: toggle(e.id), dim: false }));
+    const concepts = [['all', 'All', T.ink]].concat(fkeys.map(k => [k, C[k][0], C[k][1]])).map(([k, label, color]) => ({ label, color, on: s.concept === k, pick: go({ concept: k }) }));
+    const tray = selE.map(e => ({ title: e.title, color: col(e), remove: toggle(e.id) }));
+    const vd = vis.filter(dated);
+    const kindCounts = {}; vis.forEach(e => { const k = KIND_ICON[e.kind] || 'event'; kindCounts[k] = (kindCounts[k] || 0) + 1; });
+    const overview = { kinds: Object.keys(kindCounts).map(k => ({ icon: ICON[k], n: kindCounts[k], label: kindCounts[k] + ' ' + kindWord[k] })), title: vis.length + (vis.length === 1 ? ' entry' : ' entries'),
+      span: vd.length ? yl(Math.min(...vd.map(e => e.year))) + ' to ' + yl(Math.max(...vd.map(e => e.year))) + (vis.length > vd.length ? ', and ' + (vis.length - vd.length) + ' without a date' : '') : vis.length ? 'Not tied to a place or date' : 'Nothing matches yet',
+      bars: fkeys.map(k => { const l = vis.filter(e => e.c === k), ld = l.filter(dated).sort(byYear); return { label: C[k][0], color: C[k][1], pct: vis.length ? Math.round(l.length / vis.length * 100) : 0,
+        detail: !l.length ? 'none in view' : l.length + (ld.length ? ' · from ' + yl(ld[0].year) : '') }; }) };
+    const claimLabel = { sourced: 'Sourced', attributed: 'Attributed', computed: 'Computed' };
+    const statements = f.links.map(l => { const o = byId(l.id); return { icon: ik(o.kind), title: o.title, pred: l.dir === 'out' ? l.pred : l.pred + ' (from ' + o.title + ')', predShort: l.pred, dir: l.dir, claim: l.claim, claimLabel: claimLabel[l.claim], src: l.src, color: col(o),
+      meta: dateLabel(o), pick: open(o.id) }; });
+    const media = f.o.media || null;
+    const entry = { ...f, icon: ik(f.kind), place: placeOf(f) || (f.idea ? 'Not tied to one place or date' : ''), kind: (C[f.c] ? C[f.c][0] + ' · ' : '') + f.kind, color: col(f), yearLabel: f.year == null ? '' : (f.kind === 'Person' ? 'born ' : 'c. ') + yl(f.year),
+      source: f.o.src || (f.links.find(l => l.src) || {}).src || 'Stub data',
+      text: f.o.about || f.text, long: (f.o.about || f.text || '').length > 420,
+      hero: { label: media && media.type === 'image' ? media.label : ({ Person: 'Portrait', Album: 'Album cover', Recording: 'Album cover', Painting: 'The painting', Print: 'The print', Photograph: 'The photograph' })[f.kind] || 'Illustration', square: ['Person', 'Album', 'Recording'].includes(f.kind) },
+      media, hasMedia: !!media, isImage: false, isEquation: !!media && media.type === 'equation', isAudio: !!media && media.type === 'audio', isStrip: !!media && media.type === 'strip',
+      quantity: f.o.q != null && Q ? { label: Q.label, value: f.o.q + (Q.unit === '%' ? '%' : ' ' + Q.unit), note: Q.note } : null,
+      facts: (f.o.facts || []).map(([k, v]) => ({ k, v })).concat(D.roles && f.o.held && role !== 'held' ? [{ k: 'Held at', v: f.o.held[0] }] : []),
+      techFacts: [].concat(geo(f) ? [{ k: role === 'held' ? 'Held at' : 'Coordinates', v: role === 'held' ? placeOf(f) : Math.abs(latOf(f)).toFixed(1) + (latOf(f) < 0 ? '°S, ' : '°N, ') + Math.abs(lonOf(f)).toFixed(1) + (lonOf(f) < 0 ? '°W' : '°E') }] : [])
+        .concat([{ k: 'Statements', v: f.links.length + ' (' + f.links.filter(l => l.claim === 'sourced').length + ' sourced, ' + f.links.filter(l => l.claim === 'attributed').length + ' attributed, ' + f.links.filter(l => l.claim === 'computed').length + ' computed)' }]) };
+
+    let compare = { kicker: '', title: '', subtitle: '', stats: [], items: [], reading: '' };
+    if (group.length >= 1) {
+      const gd = group.filter(dated), gg = group.filter(geo), first = gd[0], last = gd[gd.length - 1];
+      let maxKm = 0; gg.forEach(a => gg.forEach(b => { maxKm = Math.max(maxKm, km(a, b)); }));
+      const cs = Array.from(new Set(group.map(e => C[e.c] ? C[e.c][0] : e.kind)));
+      const linkBetween = (a, b) => a.links.find(l => l.id === b.id);
+      const gapOf = (a, e) => { const l = linkBetween(a, e), parts = [];
+        if (dated(a) && dated(e)) parts.push('+' + fmt(e.year - a.year) + ' years'); if (geo(a) && geo(e)) parts.push(fmt(km(a, e)) + ' km');
+        if (l) parts.push(l.pred + ' (' + l.claim + ')'); return parts.join(' · '); };
+      const qs = group.filter(e => e.o.q != null);
+      compare = { kicker: view === 'library' ? 'Factbook' : 'Comparing ' + group.length, title: view === 'library' ? coll.title : group.length + ' entries', subtitle: cs.join(' · '),
+        stats: [{ k: 'Time span', v: gd.length > 1 ? fmt(last.year - first.year) + ' yrs' : '–' }, { k: 'Widest apart', v: gg.length > 1 ? fmt(maxKm) + ' km' : '–' }, Q && qs.length > 1 ? { k: Q.label, v: Math.min(...qs.map(e => e.o.q)) + ' to ' + Math.max(...qs.map(e => e.o.q)) + (Q.unit === '%' ? '%' : ' ' + Q.unit) } : { k: 'Direct links', v: String(group.reduce((n, a) => n + group.filter(b => b !== a && linkBetween(a, b) && linkBetween(a, b).dir === 'out').length, 0)) }],
+        items: group.map((e, i) => ({ icon: ik(e.kind), title: e.title, place: [short(e), e.kind === 'Person' ? dateLabel(e) : ''].filter(Boolean).join(' · '), date: dated(e) ? yl(e.year) : '–', node: `justify-self:center;width:10px;height:10px;border-radius:999px;background:${col(e)};box-shadow:0 0 0 3px ${T.paper}`, interval: i && dated(e) && dated(group[i - 1]) ? (e.year - group[i - 1].year ? '+' + fmt(e.year - group[i - 1].year) + (Math.abs(e.year - group[i - 1].year) === 1 ? ' yr' : ' yrs') : 'same year') : '', gapTip: i ? gapOf(group[i - 1], e) : '', yearLabel: e.o.q != null && Q ? e.o.q + (Q.unit === '%' ? '%' : ' ' + Q.unit) : '', color: col(e), pick: open(e.id), gap: i ? gapOf(group[i - 1], e) : '' })),
+        reading: gd.length >= 2 ? 'From ' + first.title + (geo(first) ? ' in ' + short(first) : '') + ' to ' + last.title + (geo(last) ? ' in ' + short(last) : '') + ': ' + fmt(last.year - first.year) + ' years' + (geo(first) && geo(last) ? ' and ' + fmt(km(first, last)) + ' km apart.' : '.') + ' Links shown as computed are made by the system. Sourced and attributed links say who says so.' : 'These are linked as ideas more than as places or dates. The graph shows how.' };
+      if (view === 'library') compare = { ...compare, desc: coll.desc,
+        vis: [['private', 'Private'], ['team', 'Team'], ['public', 'Public']].map(([k, label]) => ({ label, on: coll.vis === k, pick: go({ vis: { ...s.vis, [coll.id]: k } }) })) };
+    }
+    if (pattern && group === patternE && compare.items.length) compare = { ...compare, kicker: 'Pattern · ' + pattern.pairs.length + ' occurrences', title: pattern.title, subtitle: 'Found by matching kinds and dates, not by asserting a cause', reading: pattern.text };
+    const collections = COLL.map(c => { const d = DEMOS[c.demo], b = c.demo === s.demo ? { E, idx } : build(d), l = c.ids.map(id => b.idx[id]).filter(Boolean).sort(byYear), ld = l.filter(dated);
+      return { title: c.title, vis: c.vis, on: s.view === 'library' && !!s.coll && c === coll, pick: go({ settings: false, view: 'library', demo: c.demo, coll: c.id, sel: [], focus: null, q: '', concept: 'all', until: null, expand: null, trail: [] }),
+        colors: Array.from(new Set(l.map(e => PAL[Object.keys(d.facets).indexOf(e.c)] || T.muted))), meta: d.title + ' · ' + l.length + ' entries', count: l.length,
+        marks: ld.map(e => ({ y: e.year, color: PAL[Object.keys(d.facets).indexOf(e.c)] || T.muted })) }; });
+
+    // Graph lens data
+    const gIds = new Set(shown.map(e => e.id)); if (panel === 'entry') { gIds.add(f.id); f.links.forEach(l => gIds.add(l.id)); }
+    shown.filter(e => e.idea).forEach(e => e.links.forEach(l => gIds.add(l.id)));
+    const gNodes = Array.from(gIds).map(byId).map(e => ({ ...(e.idea ? { type: 'idea', name: e.title, sub: 'Concept', icon: ICON.idea } : tipOf(e)), id: e.id, title: e.title, year: e.idea ? null : e.year, color: col(e), idea: !!e.idea, ...look(e),
+      dim: look(e).dim || (!shown.includes(e) && !(panel === 'entry' && f.links.some(l => l.id === e.id))), on: panel === 'entry' && e.id === f.id, pick: open(e.id) }));
+    const gEdges = []; const seen = new Set();
+    E.forEach(e => e.links.filter(l => l.dir === 'out').forEach(l => { const k = [e.id, l.id].sort().join('~'); if (seen.has(k) || !gIds.has(e.id) || !gIds.has(l.id)) return; seen.add(k);
+      if (s.hideComputed && l.claim === 'computed') return;
+      gEdges.push({ a: e.id, b: l.id, strong: l.claim !== 'computed', claim: l.claim, label: l.pred, lit: (panel === 'entry' && (e.id === f.id || l.id === f.id)) || (panel === 'compare' && group.includes(e) && group.includes(byId(l.id))) }); }));
+
+    // Saving
+    const saved = panel === 'entry' ? s.saved.includes(f.id) : false;
+    const onSave = view !== 'search' ? null : panel === 'results' ? go({ view: 'library', coll: 'saved', saved: Array.from(new Set(s.saved.concat(vis.map(e => e.id)))) }) : panel === 'entry'
+      ? go({ saved: saved ? s.saved.filter(x => x !== f.id) : s.saved.concat(f.id) })
+      : go({ settings: false, view: 'library', coll: 'saved', saved: Array.from(new Set(s.saved.concat(s.sel))) });
+
+        // Panel width: narrow by default; once the reader changes it, it stays for the session (navigation never resets it)
+    const width = s.width || 'narrow';
+    // Collapsing hides the sidebar completely; a button at the top left of the main area brings it back
+    const sbW = s.sidebar ? 232 : 0;
+    const isHome = view === 'home';
+    const cols = sbW + 'px minmax(0, 1fr) ' + (!panelOpen ? '0px' : width === 'present' ? 'minmax(0, 1.8fr)' : width === 'wide' ? 'minmax(0, 1fr)' : '400px');
+    // Main area layout: search bar on top, results column under it (open in overview), lens behind, timeline at the bottom
+    const routing = s.routing ?? this.props.routing ?? 'manual';
+    const hasChipRow = parsed.chips.length > 0 || (routing === 'manual' && !!s.q.trim());
+    const colTop = 20 + (parsed.chips.length ? 96 : 60) + 12;
+    const barW = 'min(520px, calc(100% - 220px))';
+    // The top-left box (search, or Library and Projects) fills the main area's width; it stops short of the view switch when that is shown
+    // it stops 12 px short of the view switch; while the switch's cog is out (hover or open menu) the box eases back to make room
+    const nLens = 3 + (galleryAvail && !idle ? 1 : 0), lensRoom = !idle ? 24 + nLens * 40 + (nLens - 1) * 2 + 12 + 12 : 24;
+    const boxSpan = 'left:' + (s.sidebar ? 24 : 76) + 'px;--lr:' + lensRoom + 'px;right:var(--lr)';
+    const listOpen = false;
+    const widths = [['narrow', 'Narrow'], ['wide', 'Wide'], ['present', 'Present']].map(([k, label]) => ({ label, icon: ICON[k], on: width === k, pick: go({ width: k }) }));
+
+    const pill = (on) => ({ current: on ? 'true' : 'false', style: `display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:none;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;font-weight:${on?600:400};background:${on?T.ink:'transparent'};color:${on?T.paper:T.muted}` });
+    const navBtn = (on) => ({ current: on ? 'page' : 'false', style: pill(on).style });
+    const backTo = view === 'search' && panel === 'entry' && s.focus ? (selE.length >= 2 ? 'Back to comparison' : 'Back to overview') : view === 'search' && panel === 'compare' ? 'Clear comparison' : '';
+    const demoList = Object.keys(DEMOS).map(k => ({ value: k, label: DEMOS[k].title + ' · ' + DEMOS[k].who, selected: k === s.demo }));
+    const hideCard = false;
+    // ---- Search card: empty state, suggestions, chips, showing line, trail, filters
+    const ALL = []; Object.keys(DEMOS).forEach(k => { const b = k === s.demo ? { E } : build(DEMOS[k]); b.E.forEach(n => ALL.push({ n, k })); });
+    // Results grouped by type, in date order within each; a row of type chips filters them
+    const rtype = s.rtype || 'all', typeCount = (k) => results.filter(r => r.type === k).length;
+    const resultGroups = TYPES.filter(([k]) => typeCount(k) && (rtype === 'all' || rtype === k)).map(([k, label]) => ({ label, count: String(typeCount(k)), rows: results.filter(r => r.type === k) }));
+    const typeRow = [['all', 'All', results.length]].concat(TYPES.filter(([k]) => typeCount(k)).map(([k, label]) => [k, label.split(' ')[0], typeCount(k)])).map(([k, label, n]) => ({ label, count: String(n), on: rtype === k, pick: go({ rtype: k }) }));
+    const sugWords = s.q.toLowerCase().split(' ').filter(Boolean);
+    const sugHits = !s.typing || !sugWords.length ? [] : ALL.filter(({ n, k }) => { const fl = DEMOS[k].facets[n.c] || ''; const h = ' ' + (n.title + ' ' + n.place + ' ' + fl).toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, ' '); return sugWords.every(w => h.includes(' ' + w)); }).slice(0, 9);
+    const groupsOrder = ['Person', 'Group', 'Movement', 'Concept', 'Idea', 'Model', 'Event', 'Painting', 'Print', 'Recording', 'Paper', 'Invention'];
+    const sugKinds = Array.from(new Set(sugHits.map(h => h.n.kind))).sort((a, b) => (groupsOrder.indexOf(a) + 99) % 99 - (groupsOrder.indexOf(b) + 99) % 99);
+    // Suggestions use the same five types and shapes as the results: grouped by type, each row led by its type's badge
+    const sugItem = ({ n, k }) => { const ty = typeOf(n), fk = Object.keys(DEMOS[k].facets), color = PAL[fk.indexOf(n.c) % PAL.length] || T.muted;
+      return { type: ty, color, initials: initials(n.title), yearBig: n.year != null ? (Math.abs(n.year) >= 10000 ? Math.round(Math.abs(n.year) / 1000) + 'k' : String(Math.abs(n.year))) : '', era: n.year != null && n.year < 0 ? 'BCE' : '', icon: ik(n.kind), title: n.title,
+        sub: [ty === 'event' ? '' : n.year != null ? (n.kind === 'Person' ? 'born ' : '') + yl(n.year) : '', (n.place || '').split(',')[0], k !== s.demo ? DEMOS[k].title : ''].filter(Boolean).join(' · '),
+        pick: () => this.setState({ ...CLR, hasSearched: true, view: 'realm', realmOpen: k, focus: n.id, typing: false }) }; };
+    const suggestions = TYPES.map(([tk, label]) => ({ type: tk, kind: label, items: sugHits.filter(h => typeOf(h.n) === tk).map(sugItem) })).filter(g => g.items.length);
+    const chipViews = parsed.chips.map(c => ({ icon: c.type === 'Kind' ? ik(c.label) : ICON[{ Place: 'place', Time: 'time', Topic: 'idea', Pattern: 'links' }[c.type]], type: c.type, label: c.label, remove: () => this.setState({ q: s.q.replace(new RegExp(c.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '').replace(/\s+/g, ' ').trim() }) }));
+    const showing = pattern ? 'A pattern across ' + patternE.length + ' entries' : entityHit && !s.focus ? 'Opened ' + entityHit.title + ', with ' + (vis.length - 1) + ' connected entries'
+      : exSet ? ({ follow: 'Followed from ', around: 'Around ', sametime: 'At the same time as ', similar: 'Similar to ' })[ex.mode] + exFrom.title + ' · ' + vis.length + ' entries'
+      : (parsed.chips.length || rest) ? vis.length + (vis.length === 1 ? ' entry' : ' entries') + (rest ? ' matching \u201c' + rest + '\u201d' : '') : '';
+    const isEmpty0 = 0;
+    const isEmpty = false && view === 'search' && !s.q && !s.sel.length && !s.focus && !ex && s.concept === 'all';
+    const starters = [['revolutions', 'Age of Revolutions', 'A period'], ['vangogh', 'Van Gogh', 'A person'], ['waves', 'Wave equation', 'An idea'], ['plebiscites', 'Coups, then votes', 'A pattern'], ['co2', 'Carbon dioxide', 'A measurement']]
+      .map(([k, label, kind]) => ({ label, kind, icon: ICON[{ 'A period': 'time', 'A person': 'person', 'An idea': 'idea', 'A pattern': 'links', 'A measurement': 'measure' }[kind]], pick: () => this.setState({ view: 'search', demo: k, q: k === 'plebiscites' ? 'coups followed by plebiscites' : k === 'vangogh' ? 'van gogh' : '', sel: [], focus: null, concept: 'all', until: null, expand: null, trail: [] }) }));
+    const recents = COLL.slice(0, 3).map(c => ({ label: c.title, sub: DEMOS[c.demo].title, pick: go({ settings: false, view: 'library', demo: c.demo, coll: c.id, sel: [], focus: null }) }));
+    const trail = s.trail.filter(id => idx[id]).map((id, i, arr) => ({ title: idx[id].title, current: i === arr.length - 1, pick: () => this.setState({ focus: id, trail: arr.slice(0, i + 1), expand: null }) }));
+    const kindOpts = kindsHere.map(k => ({ label: k, on: s.kinds.includes(k), pick: go({ kinds: s.kinds.includes(k) ? s.kinds.filter(x => x !== k) : s.kinds.concat(k) }) }));
+    const expands = panel !== 'entry' ? [] : [['follow', 'Follow', 'Sourced and attributed links'], ['around', 'Around', 'Within about 1,200 km'], ['sametime', 'Same time', 'Within 60 years'], ['similar', 'Similar', 'Same kind']]
+      .filter(([m]) => m === 'follow' || m === 'similar' || (m === 'around' ? f.lon != null : f.year != null))
+      .map(([m, label, hint]) => ({ label, hint, icon: ICON[{ follow: 'links', around: 'place', sametime: 'time', similar: 'similar' }[m]], on: !!ex && ex.mode === m && ex.from === f.id, pick: go(ex && ex.mode === m && ex.from === f.id ? { expand: null } : { expand: { mode: m, from: f.id }, trail: (s.trail[s.trail.length - 1] === f.id ? s.trail : s.trail.concat(f.id)).slice(-6) }) }));
+    // ---- Sources. Phase 1: picked by hand next to the search bar. Phase 2: picked by routing, with the same list as a fallback.
+    const SRC = { wikipedia: ['Wikipedia', 'General articles'], wikidata: ['Wikidata', 'Structured facts and shared IDs'], museums: ['Museum collections', 'Met, Rijksmuseum, Van Gogh Museum'], archives: ['Archives', 'National archives, Gallica'],
+      zbmath: ['zbMATH', 'Mathematics literature'], usgs: ['USGS', 'Earthquakes and hazards'], smithsonian: ['Global Volcanism Program', 'Smithsonian eruptions database'], musicbrainz: ['MusicBrainz', 'Recordings and releases'],
+      discogs: ['Discogs', 'Releases and credits'], philpapers: ['PhilPapers', 'Philosophy literature'], noaa: ['NOAA', 'Climate measurements'], pangaea: ['PANGAEA', 'Earth science data'], uploads: ['Your uploads', 'Files and notes you add'] };
+    const routed = D.sources || ['wikipedia', 'wikidata'];
+    const chosen = s.srcSel ?? (routing === 'manual' ? routed : routed);
+    const manualOverride = routing === 'auto' && s.srcSel != null;
+    const srcName = (k) => SRC[k] ? SRC[k][0] : k;
+    const srcList = Object.keys(SRC).map(k => ({ name: SRC[k][0], detail: SRC[k][1], on: chosen.includes(k), routed: routing === 'auto' && routed.includes(k) && !manualOverride,
+      pick: go({ srcSel: chosen.includes(k) ? chosen.filter(x => x !== k) : chosen.concat(k) }) }));
+    const srcSummary = chosen.length ? srcName(chosen[0]) + (chosen.length > 1 ? ', ' + srcName(chosen[1]) : '') + (chosen.length > 2 ? ' and ' + (chosen.length - 2) + ' more' : '') : 'none';
+    const sources = { routing, open: s.srcOpen, toggle: go({ srcOpen: !s.srcOpen }), close: go({ srcOpen: false }), list: srcList, count: chosen.length,
+      pillLabel: routing === 'auto' && !manualOverride ? 'Sources · Auto' : 'Sources · ' + chosen.length,
+      chipLabel: '', showPill: false, searched: routing === 'auto' ? (manualOverride ? 'You chose ' : 'Searched ') + srcSummary : '',
+      reset: go({ srcSel: null }), canReset: manualOverride,
+      head: routing === 'auto' ? (manualOverride ? 'Your choice replaces automatic routing for this search' : 'Picked automatically for this search. Change any of them if the results look thin') : 'Choose where to search' };
+    // ---- Sidebar: resumable sessions, continuity, what is new
+    const SESS = [['vangogh', 'Van Gogh › Hokusai', { focus: 'hokusai', trail: ['vincent', 'plum', 'japon', 'hokusai'], expand: { mode: 'follow', from: 'hokusai' } }, '2 hours ago'],
+      ['miles', 'Miles Davis discography', { q: '' }, 'Yesterday'], ['plebiscites', 'Coups followed by plebiscites', { q: 'coups followed by plebiscites' }, 'Yesterday'],
+      ['waves', 'Wave equation to tsunamis', { focus: 'sw' }, 'Monday'], ['revolutions', 'Age of Revolutions · 3 compared', { sel: ['doi', 'ddhc', 'caiman'] }, 'Last week'], ['volcanoes', 'Great eruptions', { q: 'eruptions' }, 'Last week']];
+    const thumb = (k) => { const b = k === s.demo ? { E } : build(DEMOS[k]), pal = PAL, fk = Object.keys(DEMOS[k].facets);
+      return b.E.filter(e => e.lon != null).slice(0, 9).map(e => ({ style: `position:absolute;left:${(((e.lon + 180) % 360) / 360 * 100).toFixed(1)}%;top:${((90 - e.lat) / 180 * 100).toFixed(1)}%;width:4px;height:4px;border-radius:999px;background:${pal[fk.indexOf(e.c)] || T.muted}` })); };
+    const termOf = (label) => label.split(/ · | › /)[0];
+    // reopening a search puts its term back in the bar; the term is shown, not re-run as a filter
+    const resume = (k, st, term) => () => this.setState(Object.assign({ hasSearched: true, settings: false, view: 'search', demo: k, q: '', qShown: st.q ? '' : (term || ''), sel: [], focus: null, concept: 'all', until: null, expand: null, trail: [], typing: false }, st));
+    // Recent searches live in the search bar's dropdown, not the sidebar: they appear as soon as the field is in use, and narrow as you type
+    const recentHits = !s.typing ? [] : SESS.filter(([k, label]) => sugWords.every(w => (' ' + label.toLowerCase()).includes(' ' + w) || label.toLowerCase().includes(w))).slice(0, sugWords.length ? 3 : 5);
+    const realmHit = s.typing && sugWords.length === 1 && sugWords[0].length >= 2 && 'mercury'.startsWith(sugWords[0]);
+    const realmSug = realmHit ? [{ type: 'recent', kind: 'Meanings', items: [{ type: 'recent', color: T.muted, icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5', title: 'Mercury', sub: 'Planet, element, god, Freddie Mercury, Project Mercury', pick: go({ ...CLR, typing: false, hasSearched: true, view: 'realm', q: 'mercury' }) }] }] : [];
+    const suggestionsAll = realmSug.concat(recentHits.length ? [{ type: 'recent', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', kind: 'Recent searches',
+      items: recentHits.map(([k, label, st, when]) => ({ type: 'recent', color: T.muted, icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', title: label, sub: when, pick: resume(k, st, termOf(label)) })) }] : []).concat(suggestions);
+    // Recents in the sidebar, as in Claude: the realm prototype's Mercury search first, then the demo searches
+    const recentsSide = [{ label: 'Mercury', when: 'Today', dots: [], on: view === 'realm', pick: go({ ...CLR, view: 'realm', realmOpen: 'mercury', q: 'mercury', hasSearched: true }) }].concat(SESS.map(([k, label, st, when]) => ({ label, when, dots: thumb(k), on: false, pick: go({ ...CLR, view: 'realm', realmOpen: k, hasSearched: true }) })));
+    // Each demo dataset as a realm for the new search layout: entries by type, places on the globe, links from the demo's own connections
+    if (!this._realms) {
+      const RCOL = ['#2E6FA8', '#2E7D74', '#A64D87', '#5E7A3E', '#B5532E'], fyr = (y) => y < 0 ? `${-y} BC` : String(y);
+      const lab = (t) => String(t).replace(/[\[\]|]/g, '');
+      this._realms = {};
+      Object.keys(DEMOS).forEach((k, di) => {
+        const d = DEMOS[k], byId = {}; d.nodes.forEach(n => byId[n[0]] = n);
+        const E = {}, pts = [];
+        d.nodes.forEach(([id, facet, kind, title, place, year, lon, lat, text, o = {}]) => {
+          const type = typeOf({ kind, idea: o.idea }), rel = d.links.filter(l => (l[0] === id || l[1] === id) && byId[l[0]] && byId[l[1]]).slice(0, 4);
+          const relText = rel.length ? ' In this search: ' + rel.map(l => { const other = l[0] === id ? l[1] : l[0]; return `[${lab(byId[other][3])}|${other}] (${l[2]})`; }).join(', ') + '.' : '';
+          const yr = typeof year === 'number' ? year : null, at = lon != null && lat != null ? [lon, lat] : null; if (at) pts.push(at);
+          E[id] = { type, kind, title, short: title, initials: title.split(/\s+/).filter(w => /^[A-Z]/.test(w)).map(w => w[0]).join('').slice(0, 2) || title.slice(0, 2), sub: [place, yr != null ? fyr(yr) : ''].filter(Boolean).join(' · '), tile: place ? place.split(',')[0] : kind,
+            y: yr, at, pl: at ? (place ? place.split(',')[0] : title) + (yr != null ? ' · ' + fyr(yr) : '') : undefined, text: (o.about || text || '') + relText };
+        });
+        const firsts = d.nodes.filter(n => !n[9] || !n[9].idea).slice(0, 3);
+        E._about = { type: 'idea', kind: 'Search', title: d.title, short: d.title, sub: Object.values(d.facets || {}).join(' · '),
+          text: `${d.title} brings together ${d.nodes.length} entries${Object.keys(d.facets || {}).length ? ' across ' + Object.values(d.facets).join(', ') : ''}. ${d.factbook && d.factbook.desc ? d.factbook.desc + ' ' : ''}Start with ${firsts.map(n => `[${lab(n[3])}|${n[0]}]`).join(', ')}.` };
+        // centre and zoom of the globe from the places in the data
+        let cx = 0, cy = 0, cz = 0; pts.forEach(([l, f]) => { const a = l * Math.PI / 180, b = f * Math.PI / 180; cx += Math.cos(b) * Math.cos(a); cy += Math.cos(b) * Math.sin(a); cz += Math.sin(b); });
+        const lon0 = pts.length ? Math.atan2(cy, cx) * 180 / Math.PI : 0, lat0 = pts.length ? Math.atan2(cz, Math.hypot(cx, cy)) * 180 / Math.PI : 20;
+        const ang = pts.reduce((m, [l, f]) => { const r = Math.PI / 180, c = Math.sin(lat0 * r) * Math.sin(f * r) + Math.cos(lat0 * r) * Math.cos(f * r) * Math.cos((l - lon0) * r); return Math.max(m, Math.acos(Math.max(-1, Math.min(1, c)))); }, 0);
+        const zoom = ang >= Math.PI / 2 ? 1 : Math.max(1, Math.min(6, 0.9 / Math.max(0.05, Math.sin(ang))));
+        const words = d.title.split(/\s+/), chip = d.title.length > 24 ? words.slice(0, 3).join(' ').replace(/[,:]$/, '') : d.title;
+        this._realms['d_' + k] = { name: d.title, short: d.title, chip, color: RCOL[di % RCOL.length], main: '_about', lens: 'earth', center: [lon0, lat0], zoom, range: d.range || [1800, 2025],
+          cover: { kicker: 'SEARCH', title: d.title, desc: Object.values(d.facets || {}).join(' · '), art: 'initials', initials: words.filter(w => w.length > 2 && !/^(and|the|from|of|to|for|a)$/i.test(w)).map(w => w[0].toUpperCase()).join('').slice(0, 2) || 'A' }, E };
+      });
+    }
+    // Factbooks open in the same layout: a realm made of the factbook's entries, links to entries outside it become plain text
+    if (!this._fbRealms) { this._fbRealms = true;
+      COLL.forEach(c => { const base = this._realms['d_' + c.demo]; if (!base) return; const keep = new Set(c.ids.filter(id => base.E[id])), E = {};
+        const strip = (t) => t.replace(/\[([^|\]]+)\|([a-z0-9_]+)\]/gi, (m, l, id) => keep.has(id) ? m : l).replace(/ In this search: ([^.]*)\.$/, (m, inner) => /\[/.test(inner) ? m : '');
+        keep.forEach(id => { E[id] = { ...base.E[id], text: strip(base.E[id].text) }; });
+        const items = [...keep];
+        E._about = { type: 'idea', kind: 'Factbook', title: c.title, short: c.title, sub: (c.vis || 'private').replace(/^./, x => x.toUpperCase()) + ' factbook', text: `${c.desc ? c.desc + ' ' : ''}This factbook gathers ${items.length} entries from “${DEMOS[c.demo].title}”: ${items.map(id => `[${base.E[id].title.replace(/[\[\]|]/g, '')}|${id}]`).join(', ')}.` };
+        this._realms['f_' + c.id] = { ...base, name: c.title, short: c.title, chip: c.title.length > 24 ? c.title.split(/\s+/).slice(0, 3).join(' ') : c.title, main: '_about', E,
+          cover: { ...base.cover, kicker: 'FACTBOOK · ' + (c.vis || 'private').toUpperCase(), title: c.title, desc: c.desc || DEMOS[c.demo].title } }; }); }
+    const realmRecents = SESS.map(([k, label, st]) => ({ realm: 'd_' + k, label, focus: st.focus && DEMOS[k].nodes.some(n => n[0] === st.focus) ? st.focus : null }));
+    const continuity = { text: 'You left off at Katsushika Hokusai', sub: 'Van Gogh › Japonisme › Hokusai', pick: resume('vangogh', SESS[0][2]) };
+    const fresh = { text: '3 new connections in Van Gogh and Japonisme since your last visit', pick: resume('vangogh', { focus: 'japon' }) };
+    // 'You might also wonder' is parked until it is designed properly (see doc/claude/ux-architecture.md)
+    const wonders = true ? [] : (D.wonder || []).map(([text, st]) => ({ text, pick: () => this.setState(Object.assign({ view: 'search', focus: null, sel: [], expand: null, typing: false }, st, st.focus ? { trail: (s.trail[s.trail.length - 1] === st.focus ? s.trail : s.trail.concat(st.focus)).slice(-6) } : {})) }));
+    const PROJ = [
+      { id: 'y10', title: 'Year 10 history', vis: 'team', colors: [PAL[0], PAL[1]], searches: [['revolutions', 'Age of Revolutions · 3 compared', { sel: ['doi', 'ddhc', 'caiman'] }], ['plebiscites', 'Coups followed by plebiscites', { q: 'coups followed by plebiscites' }]], factbooks: [['revolutions', 'y10']] },
+      { id: 'gallery', title: 'Gallery talk: Japan and Europe', vis: 'private', colors: [PAL[2], PAL[0]], searches: [['vangogh', 'Van Gogh › Hokusai', { focus: 'hokusai', trail: ['vincent', 'plum', 'japon', 'hokusai'] }], ['photo', 'How photographs learned to move', { focus: 'muybridge' }]], factbooks: [['vangogh', 'vgjp']] },
+      { id: 'article', title: 'Article: two Napoleons', vis: 'public', colors: [PAL[1]], searches: [['plebiscites', 'Coups followed by plebiscites', { q: 'coups followed by plebiscites' }]], factbooks: [['plebiscites', 'pleb']] }];
+    const proj = PROJ.find(p => p.id === s.proj) || null;
+    const projects = PROJ.map(p => ({ title: p.title, vis: p.vis, colors: p.colors, meta: p.searches.length + ' searches · ' + p.factbooks.length + ' factbook', on: !!proj && proj.id === p.id, pick: go({ settings: false, view: 'projects', proj: p.id }) }));
+    const projectContents = !proj ? [] : p_items(proj);
+    // Library and Projects open on a gallery of their items, grouped by who can see them; a click opens the item as before
+    // Search overview: every match across the collections, sorted into the five types; a section's button narrows the search and opens the views
+    const bWords = view === 'browse' ? s.q.toLowerCase().split(/\s+/).filter(Boolean) : [];
+    const bHits = !bWords.length ? [] : ALL.filter(({ n, k }) => { const fl = DEMOS[k].facets[n.c] || ''; const h = ' ' + (n.title + ' ' + (n.place || '') + ' ' + fl + ' ' + n.kind).toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, ' '); return bWords.every(w => h.includes(' ' + w)); });
+    const bTile = ({ n, k }) => { const ty = typeOf(n), c = PAL[Object.keys(DEMOS[k].facets).indexOf(n.c) % PAL.length] || T.muted, yr = n.year != null ? (Math.abs(n.year) >= 10000 ? Math.round(Math.abs(n.year) / 1000) + 'k' : String(Math.abs(n.year))) + (n.year < 0 ? ' BCE' : '') : '';
+      const a = ty === 'event' ? 1.25 : 1, frame = `position:relative;aspect-ratio:${a};width:100%;overflow:hidden;display:flex;align-items:center;justify-content:center;box-sizing:border-box;color:${c};`;
+      const artStyle = ty === 'person' ? frame + `border-radius:999px;background:${c}24;font-size:30px;font-weight:600`
+        : ty === 'event' ? frame + `border-radius:12px;border:1px solid ${T.line2};background:${T.surface};box-shadow:inset 0 5px 0 ${c};color:${T.ink};font-family:'Newsreader',Georgia,serif;font-size:30px`
+        : ty === 'idea' ? frame + `border-radius:999px;border:2px dashed ${c}`
+        : ty === 'place' ? frame + `border-radius:14px;background:${c}1F`
+        : frame + `border-radius:6px;border:1px solid ${T.line2};background:${T.surface};box-shadow:inset 0 -9px 0 ${c}`;
+      return { a, title: n.title, year: [ty === 'event' ? '' : n.year != null ? (ty === 'person' ? 'born ' : '') + yl(n.year) : '', (n.place || '').split(',')[0], DEMOS[k].title].filter(Boolean).join(' · '), kind: n.kind, icon: ik(n.kind),
+        artText: ty === 'person' ? initials(n.title) : ty === 'event' ? yr : '', hasArtText: ty === 'person' || (ty === 'event' && !!yr), artStyle, marks: [], hasMarks: false,
+        pick: go({ ...CLR, view: 'search', hasSearched: true, demo: k, focus: n.id, q: '', qShown: s.q, browseQ: s.q, trail: [n.id] }) }; };
+    const bestDemo = (hits) => { const cnt = {}; hits.forEach(h => { cnt[h.k] = (cnt[h.k] || 0) + 1; }); return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; };
+    const exploreHits = (hits) => { const k = bestDemo(hits); return go({ ...CLR, view: 'search', hasSearched: true, demo: k, q: s.q, browseQ: s.q, kinds: Array.from(new Set(hits.filter(h => h.k === k).map(h => h.n.kind))) }); };
+    const browseGroups = TYPES.map(([tk, label]) => ({ tk, label, hits: bHits.filter(h => typeOf(h.n) === tk) })).filter(g => g.hits.length).map(g => ({
+      label: g.label, count: String(g.hits.length), dot: 'display:none', items: g.hits.slice(0, 24).map(bTile),
+      hasAction: true, actionLabel: 'Explore ' + g.hits.length + ' ' + (g.hits.length === 1 ? (TYPES.find(t => t[0] === g.tk) || [])[2].toLowerCase() : g.label.toLowerCase()), actionPick: exploreHits(g.hits) }));
+    const browseCollections = new Set(bHits.map(h => h.k)).size;
+    const browseNote = view !== 'browse' ? '' : bHits.length ? bHits.length + ' results for “' + s.q + '” in ' + browseCollections + (browseCollections === 1 ? ' collection' : ' collections') + '. Pick a section to explore it on the map, graph, timeline or gallery.' : 'Nothing matches “' + s.q + '”. Try fewer or different words.';
+    const topGallery = (view === 'library' && !s.coll) || (view === 'projects' && !s.proj) || view === 'browse';
+    const VIS = [['private', 'Private', 'Only you'], ['team', 'Team', 'Shared with your team'], ['public', 'Public', 'Anyone with the link']];
+    const tileArt = (colors, a) => { const c1 = colors[0] || T.muted, c2 = colors[1] || c1;
+      return `position:relative;aspect-ratio:${a};width:100%;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:${c1};background:linear-gradient(140deg, ${c1}38, ${c2}14);border:1px solid ${c1}2E`; };
+    const marksOf = (marks) => { if (!marks || marks.length < 2) return []; const ys = marks.map(m => m.y), lo = Math.min(...ys), hi = Math.max(...ys);
+      return marks.map((m, i) => ({ style: `position:absolute;left:${(10 + 80 * (hi > lo ? (m.y - lo) / (hi - lo) : 0.5)).toFixed(1)}%;bottom:${18 + (i % 3) * 7}px;width:8px;height:8px;border-radius:999px;transform:translateX(-50%);background:${m.color};box-shadow:0 0 0 2px ${T.paper}` })); };
+    const lineMark = `position:absolute;left:10%;right:10%;bottom:21px;height:1px;background:${T.line2}`;
+    const groupByVis = (list, noun) => VIS.map(([k, label, hint]) => ({ label, items: list.filter(x => x.vis === k) , hint })).filter(g => g.items.length).map(g => ({
+      label: g.label, count: g.items.length + ' ' + noun + (g.items.length === 1 ? '' : 's') + ' · ' + g.hint, dot: `width:8px;height:8px;border-radius:999px;background:${g.label === 'Private' ? T.muted : g.label === 'Team' ? PAL[0] : PAL[2]}`, items: g.items }));
+    const libTiles = collections.map((c, ci) => ({ a: 1.3, title: c.title, year: c.meta, kind: 'Factbook', icon: 'M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.3l2.9-.8 3.5 14.4-2.9.8z', vis: c.vis, pick: go({ ...CLR, view: 'realm', realmOpen: 'f_' + COLL[ci].id, hasSearched: true }),
+      artStyle: tileArt(c.colors, 1.3), marks: marksOf(c.marks), hasMarks: (c.marks || []).length >= 2, lineMark }));
+    const projTiles = projects.map(p => ({ a: 1.3, title: p.title, year: p.meta, kind: 'Project', icon: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', vis: p.vis, pick: p.pick,
+      artStyle: tileArt(p.colors, 1.3), marks: [], hasMarks: false, lineMark }));
+    // A search box in the top-left box filters the tiles by title or description (every word must match)
+    const tq = (s.topQ || '').trim().toLowerCase(), tWords = tq ? tq.split(/\s+/) : [];
+    const tMatch = (t) => tWords.every(w => (t.title + ' ' + t.year).toLowerCase().includes(w));
+    const topNoun = view === 'library' ? 'factbook' : 'project', topAll = view === 'library' ? libTiles : view === 'projects' ? projTiles : [], topHits = topAll.filter(tMatch);
+    const tv = s.topVis || 'all', topShown = topHits.filter(t => tv === 'all' || t.vis === tv);
+    const visName = (k) => (VIS.find(v => v[0] === k) || [])[1] || '';
+    // Every state reads the same way: a title and a number ("All factbooks 12", "Private factbooks 4", "All factbooks matching “x” 1")
+    const topGroups = !topGallery || !topShown.length ? [] : [{ label: (tv === 'all' ? 'All ' : visName(tv) + ' ') + topNoun + 's' + (tWords.length ? ' matching “' + s.topQ.trim() + '”' : ''), count: String(topShown.length), dot: 'display:none',
+      items: topShown.map(t => ({ ...t, year: visName(t.vis) + ' · ' + t.year })) }];
+    const visFilter = [['all', 'All']].concat(VIS.map(v => [v[0], v[1]])).map(([k, label]) => ({ label, current: tv === k ? 'true' : 'false', pick: go({ topVis: k }),
+      style: `height:30px;padding:0 10px;border:none;border-radius:999px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;background:${tv === k ? T.ink : 'transparent'};color:${tv === k ? T.paper : T.muted}` }));
+    const topNote = '';
+    function p_items(p) { return p.searches.map(([k, label, st]) => ({ title: label, vis: 'search', meta: 'Search · ' + DEMOS[k].title, colors: [PAL[0]], pick: resume(k, Object.assign({}, st, { origin: { id: p.id, title: p.title } }), termOf(label)) }))
+      .concat(p.factbooks.map(([k, id]) => { const fb = DEMOS[k].factbook; return { title: fb.title, vis: fb.vis, meta: 'Factbook · ' + fb.ids.length + ' entries', colors: [PAL[1]], pick: go({ settings: false, view: 'library', demo: k, coll: id, sel: [], focus: null, q: '', concept: 'all', until: null, expand: null, trail: [] }) }; })); }
+
+    const restore = {};
+    const goHome = go({ ...CLR, ...restore, view: 'home' });
+    // Breadcrumbs: where this panel sits in the tree, and the way back up
+    const crumbs = [];
+    if (view === 'library') { crumbs.push({ label: 'Library', pick: go({ coll: null, focus: null, sel: [], trail: [] }) }); if (s.coll) crumbs.push({ label: coll.title, pick: go({ focus: null, trail: [], expand: null }) }); }
+    else if (view === 'projects') { crumbs.push({ label: 'Projects', pick: go({ proj: null }) }); if (proj) crumbs.push({ label: proj.title, pick: go({}) }); }
+    else if (view === 'search') {
+      if (s.origin) crumbs.push({ label: s.origin.title, pick: go({ ...CLR, view: 'projects', proj: s.origin.id }) });
+      // came from the search overview: its term is the first step back
+      if (s.browseQ) crumbs.push({ label: '\u201c' + s.browseQ + '\u201d', pick: go({ ...CLR, view: 'browse', hasSearched: true, q: s.browseQ, browseQ: s.browseQ }) });
+      crumbs.push({ label: s.browseQ && s.kinds.length ? ((TYPES.find(t => t[0] === typeOf({ kind: s.kinds[0] })) || [])[1] || 'Results') : s.q ? 'Results for \u201c' + s.q + '\u201d' : D.title, pick: go({ focus: null, expand: null, trail: [], atList: true }) });
+      if (group.length >= 2 && (panel === 'compare' || (panel === 'entry' && !s.atList))) crumbs.push({ label: pattern && group === patternE ? pattern.title : 'Comparing ' + group.length, pick: go({ focus: null, atList: false, trail: [], expand: null }) });
+    }
+    if (panel === 'entry') { const tr = s.trail.filter(id => idx[id]); const path = tr[tr.length - 1] === f.id ? tr : tr.concat(f.id);
+      path.forEach((id, i) => crumbs.push({ label: idx[id].title, pick: go({ focus: id, trail: path.slice(0, i + 1), expand: null }) })); }
+    if (s.settings) crumbs.splice(0, crumbs.length, { label: 'Settings', pick: go({}) });
+    const deep = crumbs.length > 2;
+    const crumbsShown = deep ? [crumbs[crumbs.length - 1]] : crumbs;
+    const crumbMenu = deep ? crumbs.slice(0, -1).map((c, i) => ({ label: c.label, pick: () => { this.setState({ crumbMenu: false }); c.pick(); },
+      style: `display:block;width:100%;padding:8px 12px 8px ${12 + i * 10}px;border:none;border-radius:8px;background:transparent;color:${T.ink};font:inherit;font-size:13px;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis` })) : [];
+    const crumbViews = crumbsShown.map((c, i, crumbs) => ({ ...c, last: i === crumbs.length - 1, sepStyle: i === crumbs.length - 1 ? 'display:none' : 'color:' + T.muted,
+      style: `max-width:${i === crumbs.length - 1 ? 220 : 130}px;padding:4px 6px;border:none;border-radius:6px;background:transparent;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${i === crumbs.length - 1 ? T.ink : T.muted};font-weight:${i === crumbs.length - 1 ? 600 : 400}` }));
+    const crumbBack = crumbs.length > 1 ? crumbs[crumbs.length - 2].pick : null;
+    return { panelIsSettings: panel === 'settings', closePanel: s.settings ? go({ settings: false }) : view === 'library' ? go({ coll: null, focus: null, sel: [], trail: [], expand: null }) : view === 'projects' ? go({ proj: null }) : goHome,
+      crumbs: crumbViews, hasCrumbs: crumbs.length > 0, hasCrumbMenu: deep, crumbMenu, crumbMenuOpen: deep && !!s.crumbMenu, toggleCrumbMenu: go({ crumbMenu: !s.crumbMenu }), crumbMenuTitle: deep ? 'Up to ' + crumbs[crumbs.length - 2].label : '', crumbBack: crumbBack || (() => {}), hasCrumbBack: !!crumbBack, panelIsResults: panel === 'results', panelIsProject: panel === 'project', panelIsDetail: panel === 'entry' || panel === 'compare',
+      isHome, goHome, homeStarters: starters, notHome: !idle, showColumn: false, idleHint: view === 'library' && !s.coll ? 'Choose a factbook in the library' : view === 'projects' && !s.proj ? 'Choose a project' : '', hasIdleHint: false, isProjectOpen: view === 'projects' && !!proj, projectTitle: proj ? proj.title : '', projectContents, lensMenuOpen: !!s.lensMenu, toggleLensMenu: go({ lensMenu: !s.lensMenu }),
+      barWrapStyle: isHome ? 'position:absolute;z-index:30;top:46%;left:50%;width:min(680px, calc(100% - 96px));transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:18px;align-items:stretch;transition:top .4s ease' : 'position:absolute;z-index:30;top:20px;' + boxSpan + ';transform:none;transition:top .4s ease,left .25s ease,right .25s ease',
+      viewName: view, routingName: routing === 'auto' ? 'Automatic' : 'Manual', onRouting: (v) => this.setState({ routing: v === 'Automatic' ? 'auto' : 'manual', srcSel: null }),
+      sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: true, sidebarHidden: !s.sidebar, sbWrapStyle: `position:relative;min-width:0;height:100%;overflow:hidden;visibility:${s.sidebar?'visible':'hidden'}`, settingsOn: !!s.settings, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, ...restore, view: 'projects' }), libraryItems: collections, projectItems: projects,
+      navProjects: { current: view === 'projects' ? 'page' : 'false' }, newSearch: resume(s.demo, {}),
+      resultGroups, typeRow: typeRow.length > 2 ? typeRow : [], suggestions: suggestionsAll, hasSuggestions: suggestionsAll.length > 0 && s.typing, chips: chipViews, showing, isEmpty, starters, recents, trail, filtersOpen: s.filters, toggleFilters: go({ filters: !s.filters }), kindOpts,
+      hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') { const tq = (ev.target.value || s.q || '').trim(); this.setState(!tq ? { typing: false } : { ...CLR, typing: false, hasSearched: true, view: 'realm', realmOpen: 'query', realmQuery: tq }); } else if (ev.key === 'Escape') this.setState({ typing: false }); },
+      expands, clearExpand: go({ expand: null }), hasExpand: !!ex,
+      isRealm: view === 'realm', realmExit: go({ ...CLR, view: 'start', hasSearched: true }), realmStyle: 'position:absolute;z-index:40;top:0;bottom:0;right:0;left:0', realmExtra: this._realms, realmRecents, realmOpen: s.realmOpen || 'mercury', realmFocus: s.focus || '', realmQuery: s.realmQuery || '', realmNav: (k) => this.setState(k === 'settings' ? { ...CLR, view: 'library', settings: true } : k === 'home' ? { ...CLR, view: 'home' } : { ...CLR, view: k }), themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: !!s.settings, showBar: view === 'search' || view === 'home' || view === 'start' || view === 'browse', barCrumb: view === 'search' || view === 'browse' ? (s.hasSearched || view === 'search' ? go({ ...CLR, view: 'start', hasSearched: true }) : goHome) : null, barCompact: !isHome,
+      showCtx: view === 'library' || view === 'projects',
+      ctxIcon: view === 'library' ? 'M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.3l2.9-.8 3.5 14.4-2.9.8z' : 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+      ctxSection: view === 'library' ? 'Library' : 'Projects', ctxUp: view === 'library' ? go({ settings: false, keepLayer: null, coll: null, focus: null, sel: [], trail: [], expand: null, topQ: '' }) : go({ settings: false, proj: null, topQ: '' }), ctxUpLabel: 'Back to all ' + (view === 'library' ? 'factbooks' : 'projects'),
+      ctxTitle: view === 'library' && s.coll ? coll.title : view === 'projects' && proj ? proj.title : '', ctxHasTitle: (view === 'library' && !!s.coll) || (view === 'projects' && !!proj),
+      ctxMeta: view === 'library' && s.coll ? ({ private: 'Private', team: 'Team', public: 'Public' })[coll.vis] || '' : view === 'projects' && proj ? proj.searches.length + ' searches · ' + proj.factbooks.length + ' factbooks' : '',
+      ctxStyle: 'position:absolute;z-index:30;top:6px;' + boxSpan + ';height:44px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 4px;background:transparent;border:none;box-shadow:none;transition:left .25s ease', ctxSectionName: view === 'library' ? 'Library' : view === 'projects' ? 'Projects' : '',
+      navSearch: navBtn(view === 'search'), navLibrary: navBtn(view === 'library'),
+      cogStyle: `display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:none;border-radius:999px;cursor:pointer;background:${s.settings?T.ink:'transparent'};color:${s.settings?T.paper:T.muted}`,
+      // Before the first search, Search shows the centred landing; after it, Search's top level keeps the bar at the top (like Library and Projects)
+      goSearch: go({ ...CLR, view: 'realm', realmOpen: 'new', hasSearched: true }), goLibrary: go({ ...CLR, ...restore, view: 'library' }), goSettings: go({ settings: !s.settings, lensMenu: false, crumbMenu: false }), settingsOn: !!s.settings,
+      demoList, demoValue: s.demo, onDemo: (ev) => this.setState({ demo: ev.target.value, sel: [], focus: null, q: '', concept: 'all', until: null, layer: 'auto', coll: null, role: 'made' }),
+      themeName: dark ? 'Dark' : 'Light', onTheme: (v) => this.setState({ dark: v === 'Dark' }),
+      query: s.q || s.qShown || '', onQuery: (ev) => this.setState({ q: ev.target.value, qShown: '', focus: null, typing: true, expand: null }), count: vis.length,
+      until, onUntil: (v) => this.setState({ until: v }), tlMin: D.range[0], tlMax: D.range[1], tlScale: D.scale || 'linear', tlHeight, tlRows: [], series, qNote: Q ? Q.label + ' · ' + Q.note : '',
+      tlWrapStyle: `position:absolute;z-index:4;left:24px;right:24px;bottom:20px;height:${tlHeight}px;max-height:calc(100% - ${colTop + 40}px);transition:height .35s ease`, tlDetail: tlOpen, isTimelineDetail: false, showMiniBar: !idle,
+      detailStyle: `position:absolute;z-index:3;top:${colTop}px;left:24px;right:24px;bottom:20px`,
+      cardMax: `calc(100vh - ${colTop + tlHeight + 44}px)`, bottomPad: idle ? 60 : tlHeight + 36, asideStyle: !panelOpen ? 'position:relative;min-width:0;height:100%;overflow:hidden;border-left:none;display:flex;flex-direction:column' : 'position:relative;min-width:0;height:100%;overflow:hidden;display:flex;flex-direction:column;background:var(--paper);border-left:1px solid var(--line);border-radius:16px 0 0 16px;box-shadow:-12px 0 40px var(--shadow)', compactCard: !listOpen, colStyle: `position:absolute;z-index:5;top:${colTop}px;left:24px;width:${barW}`,
+      topPad: idle ? 60 : colTop, leftPad: idle ? 24 : listOpen ? 568 : 24, cxRatio: idle ? 0.5 : listOpen ? 0.7 : 0.5, spin: idle, homeBottomPad: 60, lensBarStyle: `position:absolute;z-index:6;top:20px;right:24px;display:flex;flex-direction:column;align-items:flex-end;gap:8px`,
+      lensCog: `display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:none;border-radius:999px;cursor:pointer;background:${s.lensMenu?T.ink:'transparent'};color:${s.lensMenu?T.paper:T.muted}`,
+      dimLens: 1, tlLarge: false, bars3, tlDetailRows: rowKeys.map(rowLabel), tlRowModes: rowModes.length > 1 ? rowModes : [], openTimelineView: go({ keepLayer: null, layer: 'timeline' }),
+      kicker: panel === 'compare' ? (view === 'library' ? 'Factbook' : 'Comparing') : panel === 'entry' ? 'Reading' : 'In view',
+      caption: panel === 'compare' ? group.length + ' entries' + (group.filter(dated).length > 1 ? ', ' + yl(group.filter(dated)[0].year) + ' to ' + yl(group.filter(dated).slice(-1)[0].year) : '') : panel === 'entry' ? f.title + (dated(f) ? ' · ' + dateLabel(f) : '') : overview.title + ', ' + overview.span,
+      pins, threads, center, ticks, isGlobe: !topGallery && (idle || ((layer === 'globe' || (tlOpen && score.links <= score.place)) && layer !== 'gallery')), isGraph: !idle && layer !== 'gallery' && (layer === 'graph' || (tlOpen && score.links > score.place)), gNodes, gEdges, why: whyLine,
+      lensOpts: (() => {
+        // The view switch orders itself: the view the atlas recommends first, then the others by how well they fit these results
+        const opts = [
+          { k: 'globe', label: 'Globe', score: score.place, icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18' },
+          { k: 'graph', label: 'Graph', score: score.links, icon: 'M6 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.3 8.2l2.6 7.6M15.8 7.3l-2.7 8.5M8.5 6.8h7' },
+          { k: 'timeline', label: 'Timeline', score: chartMode ? 9 : score.time, icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2' } ]
+          .concat(galleryAvail && !idle ? [{ k: 'gallery', label: 'Gallery', score: score.works, icon: 'M3 3h8v10H3zM13 3h8v6h-8zM13 11h8v10h-8zM3 15h8v6H3z' }] : []);
+        opts.sort((a, b) => (b.k === autoLayer) - (a.k === autoLayer) || b.score - a.score);
+        return opts.map((o, i) => ({ ...o, ...pill(layer === o.k), title: i === 0 ? o.label + ' · best fit for these results' : o.label,
+          pick: go({ keepLayer: null, layer: autoLayer === o.k ? 'auto' : o.k }) }));
+      })(),
+      isGallery: (!idle && layer === 'gallery') || topGallery, galleryGroups: view === 'browse' ? browseGroups : topGallery ? topGroups : galleryGroups, galleryNote: view === 'browse' ? browseNote : topGallery ? (topShown.length ? '' : 'No ' + (tv === 'all' ? '' : visName(tv).toLowerCase() + ' ') + topNoun + 's' + (tWords.length ? ' match “' + s.topQ.trim() + '”' : ' yet')) : galleryNote, topSearch: topGallery, visFilter, topQ: s.topQ || '', onTopQ: (ev) => this.setState({ topQ: ev.target.value }), topPlaceholder: topGallery ? 'Search ' + topAll.length + ' ' + topNoun + 's' : '', galleryDirection: topGallery ? 'vertical' : 'horizontal', galleryAvail: galleryAvail && !idle, layerGallery: pill(layer === 'gallery'), setGallery: go({ keepLayer: null, layer: autoLayer === 'gallery' ? 'auto' : 'gallery' }), galleryStyle: `position:absolute;z-index:2;left:24px;right:24px;top:${colTop}px;bottom:${topGallery ? 20 : tlHeight + 36}px`, icGallery: ICON.visual,
+      layerGlobe: pill(layer === 'globe'), layerGraph: pill(layer === 'graph'), layerTimeline: pill(layer === 'timeline'), setGlobe: go({ keepLayer: null, layer: autoLayer === 'globe' ? 'auto' : 'globe' }), setGraph: go({ keepLayer: null, layer: autoLayer === 'graph' ? 'auto' : 'graph' }), setTimeline: go({ keepLayer: null, layer: autoLayer === 'timeline' ? 'auto' : 'timeline' }),
+      resetLayer: go({ keepLayer: null, layer: 'auto' }), layerManual: s.layer !== 'auto',
+      hasRoles: !!D.roles && layer === 'globe', roleMade: pill(role === 'made'), roleHeld: pill(role === 'held'), setMade: go({ role: 'made' }), setHeld: go({ role: 'held' }),
+      results, concepts, tray, collections,
+      onClear: go({ sel: [], focus: null }),
+      panelMode: panel, overview, entry, related: statements, compare, widths: null, width, hasWidths: panelOpen,
+      widthOpts: widths.map(o => ({ ...o, current: o.on ? 'true' : 'false', style: `display:flex;align-items:center;justify-content:center;width:30px;height:26px;padding:0;border:none;border-radius:999px;cursor:pointer;background:${o.on?T.paper:'transparent'};color:${o.on?T.ink:T.muted}` })),
+      onBack: null, backLabel: '',
+      saved, onSave: null, saveText: null,
+      hasFooter: (view === 'search' && ['results', 'entry', 'compare'].includes(panel)) || (view === 'library' && panel === 'compare'), footSave: view === 'search' && ['results', 'entry', 'compare'].includes(panel), footFactbook: view === 'library' && panel === 'compare',
+      footSaveDo: onSave || (() => {}), footSaveLabel: panel === 'entry' ? (saved ? 'Saved' : 'Save') : panel === 'results' ? 'Save as factbook' : 'Save comparison as factbook',
+      footSaveStyle: `flex:0 0 auto;height:38px;padding:0 16px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;border:${saved?'1px solid #D97757':'none'};background:${saved?'transparent':'#D97757'};color:${saved?T.accentText:'#141413'}`,
+      focusInTray: s.sel.includes(f.id), onToggleFocus: () => this.setState({ sel: s.sel.includes(f.id) ? s.sel.filter(x => x !== f.id) : s.sel.concat(f.id), focus: s.sel.length >= 1 && !s.sel.includes(f.id) ? null : s.focus }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Detail panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500;600&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: absolute; inset: 0; box-sizing: border-box; overflow-y: auto; background: var(--paper,#FAF9F5); font-family: Inter, system-ui, sans-serif; color: var(--ink,#141413)">
+<div style="padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: var(--muted,#73726C)">In view</span>
+<h1 style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 38px; line-height: 1.1; letter-spacing: -0.01em">{{ov.title}}</h1>
+<div style="font-size: 16px; color: var(--muted,#73726C)">{{ov.span}}</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ovKinds}}" as="k" hint-placeholder-count="3">
+<span title="{{k.label}}" style="display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--slot,#F0EEE6); font-size: 13px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{k.icon}}"></path></svg>{{k.n}}</span>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ov.bars}}" as="b" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span>{{b.label}}</span><span style="color: var(--muted,#73726C)">{{b.detail}}</span></div>
+<div style="position: relative; height: 6px; border-radius: 3px; background: var(--slot,#F0EEE6)"><div style="{{b.barStyle}}"></div></div>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted,#73726C)">Open anything on the map, the timeline or the list. Add a second with + and this panel compares them.</p>
+</sc-if>
+
+<sc-if value="{{isEntry}}" hint-placeholder-val="{{ true }}">
+<div style="{{bodyGrid}}">
+<div style="display: flex; flex-direction: column; gap: 18px; min-width: 0">
+<sc-if value="{{heroBanner}}" hint-placeholder-val="{{ false }}">
+<div data-picture-slot role="img" aria-label="{{e.hero.label}}" style="{{heroBannerStyle}}"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{e.icon}}"></path></svg><span style="font-size: 12px">{{e.hero.label}}</span></div>
+</sc-if>
+<div style="display: flex; align-items: flex-end; gap: 16px">
+<sc-if value="{{heroSquare}}" hint-placeholder-val="{{ false }}">
+<div data-picture-slot role="img" aria-label="{{e.hero.label}}" style="{{heroSquareStyle}}"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{e.icon}}"></path></svg><span style="font-size: 11px">{{e.hero.label}}</span></div>
+</sc-if>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: {{e.color}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{e.icon}}"></path></svg>{{e.kind}}</div>
+<h1 style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: {{titleSize}}; line-height: 1.05">{{e.title}}</h1>
+<div style="font-size: 15px; color: var(--muted,#73726C)">{{e.placeLine}}</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<p style="{{textStyle}}">{{e.text}}</p>
+<sc-if value="{{e.long}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{toggleRead}}" aria-expanded="{{readOpenS}}" style="align-self: flex-start; height: 28px; padding: 0; border: none; background: transparent; color: var(--accentText,#A9502F); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{readLabel}}</button>
+</sc-if>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 18px; min-width: 0">
+<sc-if value="{{e.isEquation}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 28px 20px; border-radius: 14px; background: var(--slot,#F0EEE6); display: flex; flex-direction: column; align-items: center; gap: 10px">
+<span style="font-family: 'Newsreader', Georgia, serif; font-size: {{eqSize}}; line-height: 1.1; text-align: center">{{e.media.value}}</span>
+<span style="font-size: 13px; color: var(--muted,#73726C); text-align: center">{{e.media.note}}</span>
+</div>
+</sc-if>
+<sc-if value="{{e.isAudio}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--slot,#F0EEE6)">
+<button aria-label="Play sample" style="flex-shrink: 0; width: 40px; height: 40px; border: none; border-radius: 999px; background: #D97757; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"></path></svg></button>
+<div style="flex: 1; display: flex; align-items: center; gap: 2px; height: 32px">
+<sc-for list="{{wave}}" as="b" hint-placeholder-count="32"><span style="{{b.style}}"></span></sc-for>
+</div>
+<span style="font-size: 12px; color: var(--muted,#73726C)">{{e.media.label}}</span>
+</div>
+</sc-if>
+<sc-if value="{{e.isStrip}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{frames}}" as="fr" hint-placeholder-count="6">
+<div style="aspect-ratio: 4 / 3; border-radius: 6px; background: var(--slot,#F0EEE6); border: 1px dashed var(--line2,#D1CFC5); display: flex; align-items: flex-end; padding: 4px; box-sizing: border-box; font-size: 10px; color: var(--muted,#73726C)">{{fr.n}}</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{hasQuantity}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: baseline; gap: 12px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line,#E8E6DC)">
+<span style="font-size: 28px; font-weight: 600">{{q.value}}</span>
+<span style="display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted,#73726C)"><span style="color: var(--ink,#141413); font-size: 13px">{{q.label}}, as reported</span>{{q.note}}</span>
+</div>
+</sc-if>
+<sc-if value="{{hasFacts}}" hint-placeholder-val="{{ false }}">
+<dl style="margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px 16px; font-size: 14px">
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="2">
+<dt style="color: var(--muted,#73726C)">{{f.k}}</dt><dd style="margin: 0">{{f.v}}</dd>
+</sc-for>
+</dl>
+</sc-if>
+<div role="toolbar" aria-label="Actions" style="display: flex; align-items: center; gap: 4px">
+<button onClick="{{onToggleTray}}" aria-pressed="{{inTrayS}}" aria-label="{{trayBtnLabel}}" title="{{trayBtnLabel}}" style="{{trayBtnStyle}}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{trayIcon}}"></path></svg></button>
+<sc-if value="{{hasExpands}}" hint-placeholder-val="{{ false }}">
+<span aria-hidden="true" style="width: 1px; height: 18px; margin: 0 6px; background: var(--line2,#D1CFC5)"></span>
+<sc-for list="{{expandOpts}}" as="x" hint-placeholder-count="4">
+<button onClick="{{x.pick}}" aria-pressed="{{x.on}}" aria-label="{{x.tip}}" title="{{x.tip}}" style="{{x.style}}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{x.icon}}"></path></svg></button>
+</sc-for>
+</sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line,#E8E6DC)">
+<button onClick="{{toggleMore}}" aria-expanded="{{moreOpenS}}" style="align-self: stretch; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0; border: none; background: transparent; color: var(--ink,#141413); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-align: left"><span style="flex: 1">More detail</span><span style="font-size: 12px; color: var(--muted,#73726C)">{{moreHint}}</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="transform: {{moreRot}}; transition: transform .2s ease"><path d="M6 9l6 6 6-6"></path></svg></button>
+<sc-if value="{{moreOpen}}" hint-placeholder-val="{{ false }}">
+<dl style="margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px 16px; font-size: 14px">
+<sc-for list="{{e.techFacts}}" as="f" hint-placeholder-count="2">
+<dt style="color: var(--muted,#73726C)">{{f.k}}</dt><dd style="margin: 0">{{f.v}}</dd>
+</sc-for>
+</dl>
+<h2 style="margin: 0 0 2px; font-size: 13px; font-weight: 600">Connections <span style="font-weight: 400; color: var(--muted,#73726C)">{{connCount}}</span></h2>
+<div style="display: flex; flex-direction: column; margin: 0 -10px">
+<sc-for list="{{shownStatements}}" as="r" hint-placeholder-count="3">
+<button onClick="{{r.pick}}" title="{{r.tip}}" style="display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border: none; border-radius: 10px; background: transparent; font: inherit; color: inherit; cursor: pointer; text-align: left">
+<span aria-label="{{r.claimLabel}}" style="{{r.mark}}"></span>
+<span style="display: flex; flex-shrink: 0; color: {{r.color}}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{r.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span>
+<span style="flex-shrink: 0; font-size: 12px; color: var(--muted,#73726C); white-space: nowrap">{{r.predShort}}</span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{hasMoreConn}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{toggleConn}}" style="align-self: flex-start; height: 30px; padding: 0 2px; border: none; background: transparent; color: var(--muted,#73726C); font: inherit; font-size: 13px; cursor: pointer">{{moreConnLabel}}</button>
+</sc-if>
+<div style="font-size: 12px; color: var(--muted,#73726C); margin-top: 4px">Main source: {{e.source}}</div>
+</sc-if>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isCompare}}" hint-placeholder-val="{{ false }}">
+<div style="position: relative; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; font-size: 13px; color: var(--accentText,#A9502F)">{{cmp.kicker}}</span>
+<sc-if value="{{cmp.hasVis}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; color: var(--muted,#73726C)">{{cmp.visLabel}}</span>
+<button onClick="{{toggleVis}}" aria-expanded="{{visOpenS}}" aria-label="Factbook settings" title="Factbook settings" style="{{visCog}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+</sc-if>
+</div>
+<sc-if value="{{visOpen}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="Factbook settings" style="position: absolute; z-index: 4; top: 34px; right: 0; width: 260px; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--paper,#FAF9F5); border: 1px solid var(--line,#E8E6DC); box-shadow: 0 16px 40px var(--shadow,#14141324)">
+<span style="font-size: 12px; color: var(--muted,#73726C)">Who can see this factbook</span>
+<div role="radiogroup" aria-label="Who can see this factbook" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 999px; background: var(--slot,#F0EEE6)">
+<sc-for list="{{cmp.vis}}" as="v" hint-placeholder-count="3">
+<button role="radio" aria-checked="{{v.on}}" onClick="{{v.pick}}" style="{{v.style}}">{{v.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<h1 style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 38px; line-height: 1.1; letter-spacing: -0.01em">{{cmp.title}}</h1>
+<div style="font-size: 16px; color: var(--muted,#73726C)">{{cmp.subtitle}}</div>
+</div>
+<sc-if value="{{cmp.hasDesc}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 15px; line-height: 1.6">{{cmp.desc}}</p>
+</sc-if>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{cmp.stats}}" as="s" hint-placeholder-count="3">
+<div style="padding: 12px; border-radius: 12px; background: var(--slot,#F0EEE6); display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; color: var(--muted,#73726C)">{{s.k}}</span><span style="font-size: 18px; font-weight: 600">{{s.v}}</span>
+</div>
+</sc-for>
+</div>
+<ol aria-label="In date order" style="position: relative; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+<span aria-hidden="true" style="position: absolute; left: 91px; top: 27px; bottom: 27px; width: 2px; border-radius: 1px; background: var(--line2,#D1CFC5)"></span>
+<sc-for list="{{cmp.items}}" as="i" hint-placeholder-count="3">
+<li style="position: relative; display: grid; grid-template-columns: 76px 12px minmax(0, 1fr); gap: 10px; align-items: center">
+<div title="{{i.gapTip}}" style="display: flex; flex-direction: column; gap: 2px; text-align: right">
+<span style="font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">{{i.date}}</span>
+<span style="font-size: 11px; color: var(--muted,#73726C); white-space: nowrap">{{i.interval}}</span>
+</div>
+<span aria-hidden="true" style="{{i.node}}"></span>
+<button onClick="{{i.pick}}" style="display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 12px; border: 1px solid var(--line,#E8E6DC); background: var(--surface,#FFFFFF); border-radius: 12px; font: inherit; color: inherit; cursor: pointer; text-align: left; min-width: 0">
+<span style="{{i.dot}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{i.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{i.title}}</span><span style="font-size: 13px; color: var(--muted,#73726C); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{i.place}}</span></span>
+<span style="font-size: 13px; color: var(--muted,#73726C); white-space: nowrap">{{i.yearLabel}}</span>
+</button>
+</li>
+</sc-for>
+</ol>
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: var(--muted,#73726C)">{{cmp.reading}}</p>
+</sc-if>
+
+<sc-if value="{{isSources}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: var(--muted,#73726C)">Settings</span>
+<h1 style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 38px; line-height: 1.1; letter-spacing: -0.01em">Data sources</h1>
+<div style="font-size: 15px; line-height: 1.55; color: var(--muted,#73726C)">Where entries come from. Every source can be switched off, and each entry names its own.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{sources}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 14px; border: 1px solid var(--line,#E8E6DC); background: var(--surface,#FFFFFF); border-radius: 12px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px">{{s.name}}</span><span style="font-size: 13px; color: var(--muted,#73726C)">{{s.detail}}</span></span>
+<button role="switch" aria-checked="{{s.on}}" aria-label="{{s.name}}" onClick="{{s.toggle}}" style="{{s.track}}"><span style="{{s.knob}}"></span></button>
+</div>
+</sc-for>
+</div>
+<button style="align-self: flex-start; height: 40px; padding: 0 16px; border: 1px dashed var(--line2,#D1CFC5); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 14px; cursor: pointer">+ Connect a source</button>
+</sc-if>
+<!-- Parked: "You might also wonder". Kept for when it is designed properly.
+<sc-if value="{{hasWonders}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 18px; border-top: 1px solid var(--line,#E8E6DC)">
+<span style="font-size: 13px; font-weight: 600">You might also wonder</span>
+<sc-for list="{{wonders}}" as="wd" hint-placeholder-count="3">
+<button onClick="{{wd.pick}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: none; border-radius: 12px; background: var(--slot,#F0EEE6); color: inherit; font: inherit; font-size: 14px; line-height: 1.35; text-align: left; cursor: pointer"><span aria-hidden="true" style="color: #D97757">→</span>{{wd.text}}</button>
+</sc-for>
+</div>
+</sc-if>
+-->
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["overview","entry","compare","sources"],"default":"entry"},"entry":{"editor":null},"related":{"editor":null},"overview":{"editor":null},"compare":{"editor":null},"onBack":{"editor":null},"backLabel":{"editor":null},"inTray":{"editor":null},"onToggleTray":{"editor":null},"saved":{"editor":null},"onSave":{"editor":null},"saveText":{"editor":null},"widths":{"editor":null},"width":{"editor":null},"expands":{"editor":null},"wonders":{"editor":null},"$preview":{"width":480,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { off: {}, allConn: false, read: false, more: false, visOpen: false }; }
+  renderVals() {
+    const mode = this.props.mode ?? 'entry';
+    const e0 = this.props.entry ?? { kind: 'Writing · Invention', color: '#0F5F5C', title: 'Proto-cuneiform tablets', place: 'Uruk, Mesopotamia', yearLabel: 'c. 3300 BCE', text: 'Temple accountants press tallies of grain and livestock into clay.', source: 'British Museum', facts: [{ k: 'Medium', v: 'Clay' }] };
+    const e = { hero: null, techFacts: [], ...e0, placeLine: [e0.place, e0.yearLabel].filter(Boolean).join(' · ') };
+    const ov = this.props.overview ?? { title: '12 entries', span: '3300 BCE to 1455 CE', bars: [{ label: 'Writing', detail: '5', color: '#0F5F5C', pct: 42 }] };
+    const cmp = this.props.compare ?? { kicker: 'Comparing', title: '2 topics', subtitle: 'Writing', stats: [], items: [], reading: '' };
+    const inTray = !!this.props.inTray, saved = !!this.props.saved;
+    const off = this.state.off;
+    const sources = [['wiki', 'Wikipedia', 'Articles, 6.8M in English'], ['wd', 'Wikidata', 'Places, dates and links between things'], ['museums', 'Museum collections', 'British Museum, Met, Rijksmuseum and more'], ['mine', 'Your uploads', 'Notes and files you add yourself']]
+      .map(([id, name, detail]) => { const on = !off[id]; return { name, detail, on,
+        toggle: () => this.setState({ off: { ...off, [id]: on } }),
+        track: `flex-shrink:0;position:relative;width:44px;height:26px;padding:0;border:none;border-radius:999px;cursor:pointer;background:${on?'#D97757':'var(--line2,#D1CFC5)'}`,
+        knob: `position:absolute;top:3px;left:${on?21:3}px;width:20px;height:20px;border-radius:999px;background:#FFFFFF` }; });
+    const width = this.props.width ?? 'narrow', wide = width !== 'narrow';
+    const st = this.props.related ?? [];
+    const statements = st.map(r => ({ ...r, predLine: r.dir === 'in' ? r.title + ' → ' + r.predShort + ' → this' : 'this → ' + r.predShort, srcLine: r.claim === 'computed' ? 'Computed by the system' : (r.claim === 'attributed' ? 'Attributed to ' : 'Source: ') + (r.src || 'not given'),
+      tip: (r.dir === 'in' ? r.title + ' → ' + r.predShort + ' → this' : 'this → ' + r.predShort + ' → ' + r.title) + ' · ' + (r.claim === 'computed' ? 'Computed by the system' : (r.claim === 'attributed' ? 'Attributed to ' : 'Source: ') + (r.src || 'not given')) + (r.meta ? ' · ' + r.meta : ''),
+      mark: `flex-shrink:0;width:8px;height:8px;border-radius:999px;border:1.5px solid ${r.color};background:${r.claim==='sourced'?r.color:r.claim==='attributed'?'linear-gradient(90deg,'+r.color+' 50%,transparent 50%)':'transparent'}` }));
+    const wave = Array.from({ length: 40 }, (_, i) => ({ style: `flex:1;border-radius:1px;background:${i < 12 ? '#D97757' : 'var(--line2,#D1CFC5)'};height:${Math.round(8 + 22 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6)))}px` }));
+    const expands = this.props.expands ?? [];
+    const iconBtn = (on) => `display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:999px;cursor:pointer;border:1px solid ${on?'#D97757':'var(--line2,#D1CFC5)'};background:${on?'#D97757':'transparent'};color:${on?'#141413':'var(--ink,#141413)'}`;
+    const wonders = mode === 'sources' ? [] : (this.props.wonders ?? []);
+    return { ovKinds: (this.props.overview && this.props.overview.kinds) || [], hasWonders: wonders.length > 0, wonders, hasExpands: expands.length > 0, expandOpts: expands.map(x => ({ ...x, tip: x.label + (x.hint ? ': ' + x.hint : ''), style: iconBtn(x.on) })),
+      shownStatements: this.state.allConn ? statements : statements.slice(0, 3), connCount: statements.length ? String(statements.length) : '', hasMoreConn: statements.length > 3,
+      moreConnLabel: this.state.allConn ? 'Show fewer' : 'Show all ' + statements.length, toggleConn: () => this.setState({ allConn: !this.state.allConn }),
+      hasWidths: !!this.props.widths, widthOpts: (this.props.widths ?? []).map(o => ({ ...o, style: `display:flex;align-items:center;justify-content:center;width:34px;height:28px;padding:0;border:none;border-radius:999px;font:inherit;font-size:12px;cursor:pointer;background:${o.on?'var(--paper,#FAF9F5)':'transparent'};color:${o.on?'var(--ink,#141413)':'var(--muted,#73726C)'};font-weight:${o.on?600:400}` })),
+      heroBanner: !!e.hero && !e.hero.square, heroSquare: !!e.hero && e.hero.square,
+      heroBannerStyle: `width:100%;aspect-ratio:16 / 7;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:${e.color};background:linear-gradient(135deg, ${e.color}2A, ${e.color}0D);border:1px solid ${e.color}26`,
+      heroSquareStyle: `flex-shrink:0;width:${width === 'present' ? 148 : 112}px;aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:${e.color};background:linear-gradient(135deg, ${e.color}2A, ${e.color}0D);border:1px solid ${e.color}26`,
+      textStyle: `margin:0;font-size:${width === 'present' ? 18 : 16}px;line-height:1.65;${e.long && !(this.state.read === e.title) ? 'display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical;overflow:hidden' : ''}`,
+      readLabel: (this.state.read === e.title) ? 'Show less' : 'Read more', readOpenS: (this.state.read === e.title) ? 'true' : 'false', toggleRead: () => this.setState({ read: this.state.read === e.title ? false : e.title }),
+      moreOpen: this.state.more === e.title, moreOpenS: this.state.more === e.title ? 'true' : 'false', moreRot: this.state.more === e.title ? 'rotate(180deg)' : 'none', toggleMore: () => this.setState({ more: this.state.more === e.title ? false : e.title }),
+      moreHint: [statements.length ? statements.length + ' connections' : '', 'source', 'coordinates'].filter(Boolean).join(' · '), hasFacts: (e.facts || []).length > 0,
+      visOpen: this.state.visOpen, visOpenS: this.state.visOpen ? 'true' : 'false', toggleVis: () => this.setState({ visOpen: !this.state.visOpen }),
+      visCog: `display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:none;border-radius:999px;cursor:pointer;background:${this.state.visOpen?'var(--ink,#141413)':'transparent'};color:${this.state.visOpen?'var(--paper,#FAF9F5)':'var(--muted,#73726C)'}`,
+      bodyGrid: wide ? 'display:grid;grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));gap:32px;align-items:start' : 'display:flex;flex-direction:column;gap:24px',
+      titleSize: width === 'present' ? '52px' : '38px', textSize: width === 'present' ? '18px' : '15px', eqSize: width === 'present' ? '64px' : wide ? '48px' : '38px',
+      statements, wave, frames: Array.from({ length: 6 }, (_, i) => ({ n: String(i + 1) })), hasQuantity: !!e.quantity, q: e.quantity ?? { value: '', label: '', note: '' },
+      isOverview: mode === 'overview', isEntry: mode === 'entry', isCompare: mode === 'compare', isSources: mode === 'sources',
+      showBack: !!this.props.onBack && mode !== 'overview' && mode !== 'sources', onBack: this.props.onBack ?? (() => {}), backLabel: this.props.backLabel ?? 'Back',
+      showSave: !!this.props.onSave, onSave: this.props.onSave ?? (() => {}), saved, saveFill: saved ? 'currentColor' : 'none',
+      saveLabel: this.props.saveText ?? (saved ? 'Saved' : 'Save'),
+      saveStyle: `display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;border:1px solid ${saved?'#D97757':'var(--line2,#D1CFC5)'};background:transparent;color:${saved?'var(--accentText,#A9502F)':'var(--ink,#141413)'}`,
+      e, facts: e.facts ?? [],
+      ov: { ...ov, bars: ov.bars.map(b => ({ ...b, barStyle: `position:absolute;left:0;top:0;bottom:0;width:${b.pct}%;border-radius:3px;background:${b.color}` })) },
+      cmp: { ...cmp, hasVis: !!cmp.vis, hasDesc: !!cmp.desc, visLabel: ((cmp.vis || []).find(v => v.on) || {}).label || '', vis: (cmp.vis ?? []).map(v => ({ ...v, style: `height:32px;border:none;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;background:${v.on?'var(--paper,#FAF9F5)':'transparent'};color:${v.on?'var(--ink,#141413)':'var(--muted,#73726C)'};font-weight:${v.on?600:400}` })),
+        items: cmp.items.map(i => ({ ...i, dot: `flex-shrink:0;width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:${i.color};background:${i.color}1F` })) },
+      sources,
+      onToggleTray: this.props.onToggleTray ?? (() => {}),
+      trayBtnLabel: inTray ? 'In comparison (click to remove)' : 'Add to comparison', inTrayS: inTray ? 'true' : 'false', trayIcon: inTray ? 'M5 12l5 5 9-10' : 'M12 5v14M5 12h14',
+      trayBtnStyle: iconBtn(inTray) };
+  }
+}
+</script>
+</body>
+</html>

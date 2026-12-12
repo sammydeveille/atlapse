@@ -6,7 +6,7 @@ Last updated: 11 December 2026.
 
 | Workstream | State |
 | --- | --- |
-| UI design (mockup) | **Active.** The interface is being refined on the design canvas before any implementation. The latest agreed state is in `ux-architecture.md`. |
+| UI design (mockup) | **Consolidated (12 Dec).** The screens to build are C01–C20 on the canvas, catalogued in `ui-spec.md` with screenshots. Detailed rules are in `ux-architecture.md`. |
 | WS1, front end on stubbed data | **Paused** at the user's request until the UI is settled. The branch `ws1-ui-stubs` exists, cut from `prototype`, and holds only docs. No application code has changed. |
 | WS2 to WS6, back end | Not started. The tech choices will be reassessed before WS2. |
 
@@ -30,6 +30,22 @@ Last updated: 11 December 2026.
    - Port components in the order of the WS1 table.
 
 ## Feedback log
+
+### Round 30 (12 Dec): consolidation and export
+
+- **Breadcrumbs:** dropped from the panel. The header is the one breadcrumb, term › Realm › Set › Entry with bridges, every level clickable, long paths folded into "…".
+- **Set level built:** "Places on Mercury" on the map and timeline, with the list in the panel.
+- **Realm screen:**
+  - Cards view: banner with counts by type and a mini timeline, "Start here" highlights, sections that open their set (replacing "Explore … on the views").
+  - New **Article** view: encyclopedia layout. A Cards / Article switch sits in the header.
+- **Routing:** typed searches on the landing page, suggestions, New search and Library factbooks all open in the new layout. Library and Projects got a flat header like the realm's.
+- **Canvas:** consolidated boards C01–C20 at the top in order. Older boards are titled "Legacy · …" and building blocks "Component · …".
+- **Exported to the repo:**
+  - `ui-spec.md` (screen catalogue);
+  - `design/screens/` (screenshots of C01–C20);
+  - `design/mockup/` (all canvas files);
+  - `design/mockup-realm-flow.js`.
+  `CLAUDE.md` points implementation prompts at `ui-spec.md`.
 
 ### Round 29 (12 Dec): old searches in the new layout
 

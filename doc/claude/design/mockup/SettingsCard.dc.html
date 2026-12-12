@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500;600&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="{{rootStyle}}">
+<sc-if value="{{showTitle}}" hint-placeholder-val="{{ false }}"><h2 style="margin: 0 0 8px; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 26px; line-height: 1.1">Settings</h2></sc-if>
+<span style="padding: 18px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted,#73726C)">General</span>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; border-bottom: 1px solid var(--line,#E8E6DC)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: var(--muted,#73726C)"><path d="{{icDemo}}"></path></svg><span style="flex: 1; font-size: 14px; white-space: nowrap">Demo dataset</span>
+<select value="{{demoValue}}" onChange="{{onDemo}}" style="max-width: 170px; height: 32px; border: 1px solid var(--line2,#D1CFC5); border-radius: 999px; padding: 0 10px; background: var(--surface,#FFFFFF); color: var(--ink,#141413); font: inherit; font-size: 13px; cursor: pointer">
+<sc-for list="{{demoList}}" as="d" hint-placeholder-count="12"><option value="{{d.value}}">{{d.label}}</option></sc-for>
+</select>
+</label>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; border-bottom: 1px solid var(--line,#E8E6DC)">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: var(--muted,#73726C)"><path d="{{g.icon}}"></path></svg>
+<span style="flex: 1; font-size: 14px; white-space: nowrap">{{g.label}}</span>
+<div role="radiogroup" aria-label="{{g.label}}" style="{{g.trackStyle}}">
+<sc-for list="{{g.opts}}" as="o" hint-placeholder-count="2">
+<button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<span style="padding: 18px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted,#73726C)">Data sources</span>
+<span style="padding: 0 0 6px; font-size: 13px; color: var(--muted,#73726C)">Where search results come from. Each entry names its own source.</span>
+<sc-for list="{{sourceGroups}}" as="g" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; border-bottom: 1px solid var(--line,#E8E6DC)">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: var(--muted,#73726C)"><path d="{{g.icon}}"></path></svg>
+<span style="flex: 1; font-size: 14px; white-space: nowrap">{{g.label}}</span>
+<div role="radiogroup" aria-label="{{g.label}}" style="{{g.trackStyle}}">
+<sc-for list="{{g.opts}}" as="o" hint-placeholder-count="2">
+<button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<sc-for list="{{sources}}" as="sr" hint-placeholder-count="4">
+<button role="switch" aria-checked="{{sr.on}}" onClick="{{sr.toggle}}" title="{{sr.detail}}" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; border-bottom: 1px solid var(--line,#E8E6DC); width: 100%; border-left: none; border-right: none; border-top: none; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: var(--muted,#73726C)"><path d="{{icSource}}"></path></svg><span style="flex: 1; font-size: 14px">{{sr.name}}</span><span style="{{sr.track}}"><span style="{{sr.knob}}"></span></span></button>
+</sc-for>
+<span style="padding: 18px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted,#73726C)">Account</span>
+<div style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; border-bottom: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: var(--muted,#73726C)"><path d="{{icAccount}}"></path></svg><span style="flex: 1; font-size: 14px">Account</span><span style="font-size: 13px; color: var(--muted,#73726C)">[YOUR NAME] · [your@email]</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":null},"onTheme":{"editor":null},"routing":{"editor":null},"onRouting":{"editor":null},"flat":{"editor":null},"demoList":{"editor":null},"demoValue":{"editor":null},"onDemo":{"editor":null},"maxHeight":{"editor":null},"$preview":{"width":400,"height":560}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { projection: 'Flat', labels: 'Selected', era: 'BCE / CE', vis: 'Private', off: {} }; }
+  renderVals() {
+    const theme = this.props.theme ?? 'Light';
+    const seg = (on) => `height:28px;padding:0 10px;white-space:nowrap;border:none;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;background:${on?'var(--paper,#FAF9F5)':'transparent'};color:${on?'var(--ink,#141413)':'var(--muted,#73726C)'};box-shadow:${on?'0 1px 4px var(--shadow,#14141314)':'none'};font-weight:${on?600:400}`;
+    const group = (label, opts, cur, set, icon) => ({ label, icon,
+      trackStyle: `flex-shrink:0;display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--slot,#F0EEE6)`,
+      opts: opts.map(o => ({ label: o, on: o === cur, style: seg(o === cur), pick: () => set(o) })) });
+    const st = (k) => (v) => this.setState({ [k]: v });
+    const off = this.state.off;
+    const sources = [['wiki', 'Wikipedia', 'General articles'], ['wd', 'Wikidata', 'Places, dates and shared IDs'], ['museums', 'Museum collections', 'Met, Rijksmuseum, Van Gogh Museum'], ['mine', 'Your uploads', 'Files and notes you add']].map(([id, name, detail]) => { const on = !off[id]; return { name, detail, on,
+      toggle: () => this.setState({ off: { ...off, [id]: on } }),
+      track: `flex-shrink:0;position:relative;width:40px;height:24px;border-radius:999px;background:${on?'#D97757':'var(--line2,#D1CFC5)'}`, knob: `position:absolute;top:3px;left:${on?19:3}px;width:18px;height:18px;border-radius:999px;background:#FFFFFF` }; });
+    return { showTitle: !this.props.flat, rootStyle: this.props.flat ? 'position:absolute;inset:0;overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;padding:8px 24px 20px;font-family:Inter, system-ui, sans-serif;color:var(--ink,#141413)' : 'width:100%;max-height:' + (this.props.maxHeight ?? '100vh') + ';overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;padding:18px 20px 12px;background:var(--paper,#FAF9F5);border:1px solid var(--line,#E8E6DC);border-radius:20px;box-shadow:0 10px 32px var(--shadow,#14141312);font-family:Inter, system-ui, sans-serif;color:var(--ink,#141413)', icDemo: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6', icSource: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', icAccount: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', sources, demoList: this.props.demoList ?? [], demoValue: this.props.demoValue ?? 'writing', onDemo: this.props.onDemo ?? (() => {}), maxHeight: this.props.maxHeight ?? '100vh', groups: [
+      group('Appearance', ['Light', 'Dark'], theme, this.props.onTheme ?? (() => {}), 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18'),
+      group('Map', ['Flat', 'Globe'], this.state.projection, st('projection'), 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18'),
+      group('Place labels', ['Selected', 'All', 'None'], this.state.labels, st('labels'), 'M3 12V4h8l10 10-8 8zM7.5 7.5h.01'),
+      group('Dates', ['BCE / CE', 'BC / AD'], this.state.era, st('era'), 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'),
+      group('New factbooks', ['Private', 'Team', 'Public'], this.state.vis, st('vis'), 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4')
+    ], sourceGroups: [
+      group('Choosing them', ['Manual', 'Automatic'], this.props.routing ?? 'Manual', this.props.onRouting ?? (() => {}), 'M4 6h10M4 12h16M4 18h7M17 3l3 3-3 3M14 15l3 3-3 3'),
+    ] };
+  }
+}
+</script>
+</body>
+</html>

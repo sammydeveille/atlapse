@@ -3,7 +3,7 @@
   // The lens follows the shape of the data: globe when most has a place, graph when not. Timeline rows when time leads, a chart for series.
   constructor(p) { super(p);
     const demo = p.demo || 'writing';
-    const P = { search: {}, read: { focus: 'jikji', concept: 'printing' }, compare: { sel: ['uruk', 'anyang', 'byblos', 'oaxaca'] }, graph: { q: 'idea' }, library: { view: 'library', coll: 'twice' }, libraryTop: { view: 'library' }, browseParis: { view: 'browse', q: 'paris', browseQ: 'paris', hasSearched: true }, searchTop: { view: 'start' }, realmMercury: { view: 'realm', q: 'mercury', hasSearched: true }, projectsTop: { view: 'projects' }, settings: { settings: true },
+    const P = { search: {}, read: { focus: 'jikji', concept: 'printing' }, compare: { sel: ['uruk', 'anyang', 'byblos', 'oaxaca'] }, graph: { q: 'idea' }, library: { view: 'library', coll: 'twice' }, libraryTop: { view: 'library' }, browseParis: { view: 'browse', q: 'paris', browseQ: 'paris', hasSearched: true }, searchTop: { view: 'start' }, realmMercury: { view: 'realm', q: 'mercury', hasSearched: true }, projectsTop: { view: 'projects' }, settings: { settings: true }, settingsLib: { view: 'library', settings: true },
       revolutions: { sel: ['doi', 'ddhc', 'caiman'] }, fermat: { focus: 'flt' }, vangogh: { focus: 'starry' }, vangoghHeld: { focus: 'starry', role: 'held' }, plebiscites: { focus: 'p1804' },
       waves: { focus: 'weq' }, wavesModel: { focus: 'sw' }, wavesGlobe: { sel: ['indian', 'tohoku'] }, volcanoes: {}, photo: { focus: 'muybridge' }, blues: { sel: ['rjrec', 'rollin', 'stoneslp'] }, dialectics: { focus: 'tas' }, co2: {}, present: { sel: ['doi', 'ddhc', 'caiman'], width: 'present' },
       empty: {}, typeEntity: { demo: 'vangogh', q: 'van g', typing: true }, typeParse: { demo: 'vangogh', q: 'paintings in Arles 1880s', typing: true },
@@ -13,7 +13,7 @@
       miles: { demo: 'miles' }, milesTimeline: { demo: 'miles', layer: 'timeline' }, milesPlace: { demo: 'revolutions' }, curious: { demo: 'vangogh', focus: 'starry', width: 'narrow' }, projects: { view: 'projects', proj: 'y10' }, expand: { demo: 'vangogh', focus: 'hokusai', trail: ['vincent', 'plum', 'japon', 'hokusai'], expand: { mode: 'follow', from: 'hokusai' } } };
     this.state = Object.assign({ dark: null, demo, hasSearched: !!p.preset && p.preset !== 'home', view: p.preset && p.preset !== 'home' ? 'search' : 'home', focus: null, sel: [], concept: 'all', q: '', until: null, coll: null, saved: [], vis: {}, layer: 'auto', role: 'made', width: null, typing: false, filters: false, kinds: [], hideComputed: false, trail: [], expand: null, sidebar: true, srcOpen: false, srcSel: null, routing: null }, P[p.preset] || {});
     // the old demo searches open in the new search layout (the realm flow)
-    if (p.realm) Object.assign(this.state, { view: 'realm', realmOpen: p.realm === 'mercury' ? 'mercury' : demo, hasSearched: true }); }
+    if (p.realm) Object.assign(this.state, { view: 'realm', realmOpen: p.realm === 'mercury' || p.realm === 'new' || String(p.realm).startsWith('f_') ? p.realm : demo, hasSearched: true }); }
   renderVals() {
     const s = this.state, dark = s.dark ?? this.props.dark ?? false;
     // Anthropic / Claude palette: Ivory, Slate and warm greys; Clay as the one accent
@@ -314,7 +314,7 @@ __DEMOS__
     const sugItem = ({ n, k }) => { const ty = typeOf(n), fk = Object.keys(DEMOS[k].facets), color = PAL[fk.indexOf(n.c) % PAL.length] || T.muted;
       return { type: ty, color, initials: initials(n.title), yearBig: n.year != null ? (Math.abs(n.year) >= 10000 ? Math.round(Math.abs(n.year) / 1000) + 'k' : String(Math.abs(n.year))) : '', era: n.year != null && n.year < 0 ? 'BCE' : '', icon: ik(n.kind), title: n.title,
         sub: [ty === 'event' ? '' : n.year != null ? (n.kind === 'Person' ? 'born ' : '') + yl(n.year) : '', (n.place || '').split(',')[0], k !== s.demo ? DEMOS[k].title : ''].filter(Boolean).join(' · '),
-        pick: () => this.setState({ hasSearched: true, settings: false, view: 'search', demo: k, focus: n.id, q: '', qShown: n.title, typing: false, sel: [], concept: 'all', until: null, expand: null, trail: [n.id] }) }; };
+        pick: () => this.setState({ ...CLR, hasSearched: true, view: 'realm', realmOpen: k, focus: n.id, typing: false }) }; };
     const suggestions = TYPES.map(([tk, label]) => ({ type: tk, kind: label, items: sugHits.filter(h => typeOf(h.n) === tk).map(sugItem) })).filter(g => g.items.length);
     const chipViews = parsed.chips.map(c => ({ icon: c.type === 'Kind' ? ik(c.label) : ICON[{ Place: 'place', Time: 'time', Topic: 'idea', Pattern: 'links' }[c.type]], type: c.type, label: c.label, remove: () => this.setState({ q: s.q.replace(new RegExp(c.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '').replace(/\s+/g, ' ').trim() }) }));
     const showing = pattern ? 'A pattern across ' + patternE.length + ' entries' : entityHit && !s.focus ? 'Opened ' + entityHit.title + ', with ' + (vis.length - 1) + ' connected entries'
@@ -391,6 +391,15 @@ __DEMOS__
           cover: { kicker: 'SEARCH', title: d.title, desc: Object.values(d.facets || {}).join(' · '), art: 'initials', initials: words.filter(w => w.length > 2 && !/^(and|the|from|of|to|for|a)$/i.test(w)).map(w => w[0].toUpperCase()).join('').slice(0, 2) || 'A' }, E };
       });
     }
+    // Factbooks open in the same layout: a realm made of the factbook's entries, links to entries outside it become plain text
+    if (!this._fbRealms) { this._fbRealms = true;
+      COLL.forEach(c => { const base = this._realms['d_' + c.demo]; if (!base) return; const keep = new Set(c.ids.filter(id => base.E[id])), E = {};
+        const strip = (t) => t.replace(/\[([^|\]]+)\|([a-z0-9_]+)\]/gi, (m, l, id) => keep.has(id) ? m : l).replace(/ In this search: ([^.]*)\.$/, (m, inner) => /\[/.test(inner) ? m : '');
+        keep.forEach(id => { E[id] = { ...base.E[id], text: strip(base.E[id].text) }; });
+        const items = [...keep];
+        E._about = { type: 'idea', kind: 'Factbook', title: c.title, short: c.title, sub: (c.vis || 'private').replace(/^./, x => x.toUpperCase()) + ' factbook', text: `${c.desc ? c.desc + ' ' : ''}This factbook gathers ${items.length} entries from “${DEMOS[c.demo].title}”: ${items.map(id => `[${base.E[id].title.replace(/[\[\]|]/g, '')}|${id}]`).join(', ')}.` };
+        this._realms['f_' + c.id] = { ...base, name: c.title, short: c.title, chip: c.title.length > 24 ? c.title.split(/\s+/).slice(0, 3).join(' ') : c.title, main: '_about', E,
+          cover: { ...base.cover, kicker: 'FACTBOOK · ' + (c.vis || 'private').toUpperCase(), title: c.title, desc: c.desc || DEMOS[c.demo].title } }; }); }
     const realmRecents = SESS.map(([k, label, st]) => ({ realm: 'd_' + k, label, focus: st.focus && DEMOS[k].nodes.some(n => n[0] === st.focus) ? st.focus : null }));
     const continuity = { text: 'You left off at Katsushika Hokusai', sub: 'Van Gogh › Japonisme › Hokusai', pick: resume('vangogh', SESS[0][2]) };
     const fresh = { text: '3 new connections in Van Gogh and Japonisme since your last visit', pick: resume('vangogh', { focus: 'japon' }) };
@@ -433,7 +442,7 @@ __DEMOS__
     const lineMark = `position:absolute;left:10%;right:10%;bottom:21px;height:1px;background:${T.line2}`;
     const groupByVis = (list, noun) => VIS.map(([k, label, hint]) => ({ label, items: list.filter(x => x.vis === k) , hint })).filter(g => g.items.length).map(g => ({
       label: g.label, count: g.items.length + ' ' + noun + (g.items.length === 1 ? '' : 's') + ' · ' + g.hint, dot: `width:8px;height:8px;border-radius:999px;background:${g.label === 'Private' ? T.muted : g.label === 'Team' ? PAL[0] : PAL[2]}`, items: g.items }));
-    const libTiles = collections.map(c => ({ a: 1.3, title: c.title, year: c.meta, kind: 'Factbook', icon: 'M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.3l2.9-.8 3.5 14.4-2.9.8z', vis: c.vis, pick: c.pick,
+    const libTiles = collections.map((c, ci) => ({ a: 1.3, title: c.title, year: c.meta, kind: 'Factbook', icon: 'M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.3l2.9-.8 3.5 14.4-2.9.8z', vis: c.vis, pick: go({ ...CLR, view: 'realm', realmOpen: 'f_' + COLL[ci].id, hasSearched: true }),
       artStyle: tileArt(c.colors, 1.3), marks: marksOf(c.marks), hasMarks: (c.marks || []).length >= 2, lineMark }));
     const projTiles = projects.map(p => ({ a: 1.3, title: p.title, year: p.meta, kind: 'Project', icon: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', vis: p.vis, pick: p.pick,
       artStyle: tileArt(p.colors, 1.3), marks: [], hasMarks: false, lineMark }));
@@ -483,19 +492,19 @@ __DEMOS__
       sources, recentsSide, continuity, fresh, wonders, projects, sidebarOpen: true, sidebarHidden: !s.sidebar, sbWrapStyle: `position:relative;min-width:0;height:100%;overflow:hidden;visibility:${s.sidebar?'visible':'hidden'}`, settingsOn: !!s.settings, toggleSidebar: go({ sidebar: !s.sidebar }), isProjects: false, goProjects: go({ ...CLR, ...restore, view: 'projects' }), libraryItems: collections, projectItems: projects,
       navProjects: { current: view === 'projects' ? 'page' : 'false' }, newSearch: resume(s.demo, {}),
       resultGroups, typeRow: typeRow.length > 2 ? typeRow : [], suggestions: suggestionsAll, hasSuggestions: suggestionsAll.length > 0 && s.typing, chips: chipViews, showing, isEmpty, starters, recents, trail, filtersOpen: s.filters, toggleFilters: go({ filters: !s.filters }), kindOpts,
-      hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') { const tq = (ev.target.value || s.q || '').trim(); this.setState(!tq ? { typing: false } : /^mercury$/i.test(tq) ? { ...CLR, typing: false, hasSearched: true, view: 'realm', q: tq } : { ...CLR, typing: false, hasSearched: true, view: 'browse', q: tq, browseQ: tq }); } else if (ev.key === 'Escape') this.setState({ typing: false }); },
+      hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') { const tq = (ev.target.value || s.q || '').trim(); this.setState(!tq ? { typing: false } : { ...CLR, typing: false, hasSearched: true, view: 'realm', realmOpen: 'query', realmQuery: tq }); } else if (ev.key === 'Escape') this.setState({ typing: false }); },
       expands, clearExpand: go({ expand: null }), hasExpand: !!ex,
-      isRealm: view === 'realm', realmExit: go({ ...CLR, view: 'start', hasSearched: true }), realmStyle: 'position:absolute;z-index:40;top:0;bottom:0;right:0;left:0', realmExtra: this._realms, realmRecents, realmOpen: s.realmOpen || 'mercury', realmFocus: s.focus || '', realmNav: (k) => this.setState(k === 'settings' ? { ...CLR, view: 'start', hasSearched: true, settings: true } : k === 'home' ? { ...CLR, view: 'home' } : { ...CLR, view: k }), themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: !!s.settings, showBar: view === 'search' || view === 'home' || view === 'start' || view === 'browse', barCrumb: view === 'search' || view === 'browse' ? (s.hasSearched || view === 'search' ? go({ ...CLR, view: 'start', hasSearched: true }) : goHome) : null, barCompact: !isHome,
+      isRealm: view === 'realm', realmExit: go({ ...CLR, view: 'start', hasSearched: true }), realmStyle: 'position:absolute;z-index:40;top:0;bottom:0;right:0;left:0', realmExtra: this._realms, realmRecents, realmOpen: s.realmOpen || 'mercury', realmFocus: s.focus || '', realmQuery: s.realmQuery || '', realmNav: (k) => this.setState(k === 'settings' ? { ...CLR, view: 'library', settings: true } : k === 'home' ? { ...CLR, view: 'home' } : { ...CLR, view: k }), themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: !!s.settings, showBar: view === 'search' || view === 'home' || view === 'start' || view === 'browse', barCrumb: view === 'search' || view === 'browse' ? (s.hasSearched || view === 'search' ? go({ ...CLR, view: 'start', hasSearched: true }) : goHome) : null, barCompact: !isHome,
       showCtx: view === 'library' || view === 'projects',
       ctxIcon: view === 'library' ? 'M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.3l2.9-.8 3.5 14.4-2.9.8z' : 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
       ctxSection: view === 'library' ? 'Library' : 'Projects', ctxUp: view === 'library' ? go({ settings: false, keepLayer: null, coll: null, focus: null, sel: [], trail: [], expand: null, topQ: '' }) : go({ settings: false, proj: null, topQ: '' }), ctxUpLabel: 'Back to all ' + (view === 'library' ? 'factbooks' : 'projects'),
       ctxTitle: view === 'library' && s.coll ? coll.title : view === 'projects' && proj ? proj.title : '', ctxHasTitle: (view === 'library' && !!s.coll) || (view === 'projects' && !!proj),
       ctxMeta: view === 'library' && s.coll ? ({ private: 'Private', team: 'Team', public: 'Public' })[coll.vis] || '' : view === 'projects' && proj ? proj.searches.length + ' searches · ' + proj.factbooks.length + ' factbooks' : '',
-      ctxStyle: 'position:absolute;z-index:30;top:20px;' + boxSpan + ';height:44px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 32px var(--shadow);transition:left .25s ease',
+      ctxStyle: 'position:absolute;z-index:30;top:6px;' + boxSpan + ';height:44px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 4px;background:transparent;border:none;box-shadow:none;transition:left .25s ease', ctxSectionName: view === 'library' ? 'Library' : view === 'projects' ? 'Projects' : '',
       navSearch: navBtn(view === 'search'), navLibrary: navBtn(view === 'library'),
       cogStyle: `display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:none;border-radius:999px;cursor:pointer;background:${s.settings?T.ink:'transparent'};color:${s.settings?T.paper:T.muted}`,
       // Before the first search, Search shows the centred landing; after it, Search's top level keeps the bar at the top (like Library and Projects)
-      goSearch: s.hasSearched || view === 'search' ? go({ ...CLR, view: 'start', hasSearched: true }) : goHome, goLibrary: go({ ...CLR, ...restore, view: 'library' }), goSettings: go({ settings: !s.settings, lensMenu: false, crumbMenu: false }), settingsOn: !!s.settings,
+      goSearch: go({ ...CLR, view: 'realm', realmOpen: 'new', hasSearched: true }), goLibrary: go({ ...CLR, ...restore, view: 'library' }), goSettings: go({ settings: !s.settings, lensMenu: false, crumbMenu: false }), settingsOn: !!s.settings,
       demoList, demoValue: s.demo, onDemo: (ev) => this.setState({ demo: ev.target.value, sel: [], focus: null, q: '', concept: 'all', until: null, layer: 'auto', coll: null, role: 'made' }),
       themeName: dark ? 'Dark' : 'Light', onTheme: (v) => this.setState({ dark: v === 'Dark' }),
       query: s.q || s.qShown || '', onQuery: (ev) => this.setState({ q: ev.target.value, qShown: '', focus: null, typing: true, expand: null }), count: vis.length,

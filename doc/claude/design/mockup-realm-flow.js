@@ -116,19 +116,32 @@ const TYPES = [['person', 'People'], ['event', 'Events'], ['place', 'Places'], [
 const fy = (y) => y < 0 ? `${-y} BC` : String(y);
 const V0 = () => Object.fromEntries(Object.keys(REALMS).map(k => [k, []]));
 // one search = one snapshot of these keys; switching saves the current one and loads the other
-const SNAP = ['view', 'realm', 'eid', 'path', 'hinge', 'visited', 'log', 'term', 'draft'];
+const SNAP = ['view', 'realm', 'eid', 'path', 'hinge', 'visited', 'log', 'term', 'draft', 'setType'];
 const pickSnap = (o) => Object.fromEntries(SNAP.map(k => [k, o[k]]));
-const blank = () => ({ view: 'start', realm: 'mercury', eid: null, path: [], hinge: null, visited: V0(), log: [], term: '', draft: '' });
+// a typed term: Mercury goes through the Prism; a realm whose name matches opens; else an entry whose title matches opens in its realm
+const findTerm = (raw) => { const t = (raw || '').trim().toLowerCase(); if (!t) return null;
+  if (t === 'mercury') return { prism: true };
+  const direct = { 'albert einstein': 'einstein', einstein: 'einstein', 'freddie mercury': 'freddie', 'project mercury': 'project', 'mercury (element)': 'element', hg: 'element' }[t];
+  if (direct) return { realm: direct };
+  const keys = Object.keys(REALMS).filter(k => !k.startsWith('f_'));
+  const byName = keys.find(k => REALMS[k].name.toLowerCase().includes(t)); if (byName) return { realm: byName };
+  for (const k of keys) for (const id of Object.keys(REALMS[k].E)) if (REALMS[k].E[id].title.toLowerCase() === t) return { realm: k, eid: id };
+  if (t.length >= 4) for (const k of keys) for (const id of Object.keys(REALMS[k].E)) if (REALMS[k].E[id].title.toLowerCase().includes(t)) return { realm: k, eid: id };
+  return null; };
+const blank = () => ({ view: 'start', realm: 'mercury', eid: null, path: [], hinge: null, visited: V0(), log: [], term: '', draft: '', setType: null });
 class Component extends DCLogic {
   constructor(p) {
     super(p);
     if (p.extra) Object.assign(REALMS, p.extra);
     const st = p.step || 'model';
-    const seeded = { ...V0(), mercury: ['transit', 'leverrier', 'precession'] }, base = { toast: '', hover: null, trail: false, path: [], hinge: null, realm: 'mercury', eid: null, visited: V0(), log: [], term: 'Mercury', draft: '', sb: true, head: false, menuFor: null };
+    const seeded = { ...V0(), mercury: ['transit', 'leverrier', 'precession'] }, base = { toast: '', hover: null, trail: false, path: [], hinge: null, realm: 'mercury', eid: null, visited: V0(), log: [], term: 'Mercury', draft: '', sb: true, head: false, menuFor: null, more: false, mode: 'cards', setType: null };
     const hop = { realm: 'mercury', eid: 'precession', label: 'explained its orbit', sentence: 'In 1915 Albert Einstein showed that general relativity predicts the missing amount exactly, one of the first tests the new theory passed.' };
     const cross = { view: 'entry', realm: 'einstein', eid: 'einstein', hinge: 'berlin', path: [hop], visited: { ...seeded, einstein: ['einstein'] }, log: [{ realm: 'mercury', via: '' }, { realm: 'einstein', via: 'explained its orbit' }] };
     const S = {
-      model: { view: 'model' }, meaning: { view: 'meaning' }, realm: { view: 'overview', log: [{ realm: 'mercury', via: '' }] },
+      model: { view: 'model' }, meaning: { view: 'meaning' }, realm: { view: 'overview', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
+      article: { view: 'overview', mode: 'article', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
+      set: { view: 'set', setType: 'place', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
+      start: { view: 'start', term: '' },
       entry: { view: 'entry', eid: 'precession', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
       bridge: { view: 'entry', eid: 'precession', hover: 'einstein', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
       crossed: cross, trail: { ...cross, head: true },
@@ -149,16 +162,24 @@ class Component extends DCLogic {
       this.state.searches[0].t = 100;
       p.recents.forEach((r, i) => { if (!REALMS[r.realm]) return; const id = this.state.nextId++;
         this.state.searches.push({ id, t: 90 - i, ...blank(), view: r.focus ? 'entry' : 'overview', realm: r.realm, eid: r.focus, term: r.label, visited: { ...V0(), [r.realm]: r.focus ? [r.focus] : [] }, log: [{ realm: r.realm, via: '' }] }); });
-      let want = p.open && p.open !== 'mercury' ? this.state.searches.find(x => x.realm === 'd_' + p.open) : null;
+      const key = p.open && p.open.startsWith('f_') ? p.open : p.open && !['mercury', 'new', 'query'].includes(p.open) ? 'd_' + p.open : null;
+      let want = key ? this.state.searches.find(x => x.realm === key) : null;
+      if (p.open === 'new' || p.open === 'query') {
+        const hit = p.open === 'query' ? findTerm(p.query) : null, base = { id: this.state.nextId++, t: 300, ...blank() };
+        if (hit && hit.prism) Object.assign(base, { view: 'meaning', term: 'Mercury' });
+        else if (hit) Object.assign(base, { view: hit.eid ? 'entry' : 'overview', realm: hit.realm, eid: hit.eid || null, term: REALMS[hit.realm].name, visited: { ...V0(), [hit.realm]: hit.eid ? [hit.eid] : [] }, log: [{ realm: hit.realm, via: '' }] });
+        else if (p.open === 'query') Object.assign(base, { draft: p.query || '' });
+        this.state.searches.push(base); Object.assign(this.state, pickSnap(base), { active: base.id, toast: p.open === 'query' && !hit ? `No results for “${p.query}” in this prototype. Try Mercury, Einstein, Van Gogh or Miles Davis.` : '' });
+      }
       // a realm that is not among the recents gets a search of its own
-      if (!want && p.open && REALMS['d_' + p.open]) { want = { id: this.state.nextId++, ...blank(), view: 'overview', realm: 'd_' + p.open, term: REALMS['d_' + p.open].name, log: [{ realm: 'd_' + p.open, via: '' }] }; this.state.searches.push(want); }
+      if (!want && key && REALMS[key]) { want = { id: this.state.nextId++, ...blank(), view: 'overview', realm: key, term: REALMS[key].name, log: [{ realm: key, via: '' }] }; this.state.searches.push(want); }
       if (want && p.focus && REALMS[want.realm].E[p.focus]) Object.assign(want, { view: 'entry', eid: p.focus, visited: { ...want.visited, [want.realm]: want.visited[want.realm].filter(x => x !== p.focus).concat(p.focus) } });
       if (want) { want.t = 200; Object.assign(this.state, pickSnap(want), { active: want.id }); }
     }
   }
   renderVals() {
     const P = this.props, s = this.state, R = REALMS[s.realm], E = R.E, e = s.eid ? E[s.eid] : null, view = s.view, panel = view === 'entry';
-    const set = (patch) => () => this.setState({ toast: '', hover: null, trail: false, head: false, menuFor: null, ...patch });
+    const set = (patch) => () => this.setState({ toast: '', hover: null, trail: false, head: false, menuFor: null, more: false, ...patch });
     const saved = () => s.searches.map(x => x.id === s.active ? { ...x, ...pickSnap(s) } : x);
     const switchTo = (id) => () => { if (id === s.active) return this.setState({ head: false, menuFor: null }); const list = saved().map(x => x.id === id ? { ...x, t: Date.now() } : x), t = list.find(x => x.id === id); this.setState({ searches: list, active: id, ...pickSnap(t), toast: '', hover: null, trail: false, head: false, menuFor: null }); };
     const addSearch = (snap, bg, note) => { const id = s.nextId, list = saved().concat({ id, t: Date.now(), ...snap });
@@ -182,11 +203,10 @@ class Component extends DCLogic {
     // a meaning starts a new branch; the old one stays in the trail
     const pickMeaning = (rk) => (ev) => mod(ev) ? addSearch({ ...blank(), view: 'overview', realm: rk, term: REALMS[rk].name, log: [{ realm: rk, via: '' }] }, true, `Added to your searches: ${REALMS[rk].name}`) : set({ view: 'overview', realm: rk, eid: null, path: [], hinge: null, log: logged(rk, 'picked from the meanings') })();
     // a new search: Mercury goes through the Prism; a term with one meaning skips it
-    const resolve = (raw) => { const t = (raw || '').trim().toLowerCase(); if (!t) return;
-      const direct = { 'albert einstein': 'einstein', einstein: 'einstein', 'freddie mercury': 'freddie', 'project mercury': 'project', 'mercury (element)': 'element', hg: 'element' }[t];
-      if (t === 'mercury') return this.setState({ view: 'meaning', term: 'Mercury', draft: '', toast: '' });
-      if (direct) return this.setState({ view: 'overview', realm: direct, eid: null, path: [], hinge: null, term: REALMS[direct].name, draft: '', log: logged(direct, ''), toast: '' });
-      say('Only Mercury and Albert Einstein are stubbed as searches in this prototype.')(); };
+    const resolve = (raw) => { const hit = findTerm(raw); if (!(raw || '').trim()) return;
+      if (hit && hit.prism) return this.setState({ view: 'meaning', term: 'Mercury', draft: '', toast: '' });
+      if (hit) return this.setState({ view: hit.eid ? 'entry' : 'overview', realm: hit.realm, eid: hit.eid || null, path: [], hinge: null, term: REALMS[hit.realm].name, draft: '', visited: hit.eid ? visit(hit.realm, hit.eid) : s.visited, log: logged(hit.realm, ''), toast: '' });
+      say(`No results for “${raw.trim()}” in this prototype. Try Mercury, Einstein, Van Gogh or Miles Davis.`)(); };
     // crossing a bridge; a realm already on the path is not added twice: the path is cut back to it (the loop rule)
     const crossTo = (target, hinge, label, sentence) => {
       if (!REALMS[target]) return say(`${(OTHER[target] || [target])[0]} would open its own realm across this bridge. It is not stubbed in this prototype.`);
@@ -216,6 +236,8 @@ class Component extends DCLogic {
       });
       segs.push({ t: ' ', cls: '', pick: null, enter: null, leave: null });
     });
+    const segsOf = (en) => { const out = []; en.text.split(/(?<=\.)\s+(?![^\[]*\])/).forEach(sent => { sent.split(/(\[[^\]]+\])/).forEach(part => { const m = part.match(/^\[([^|]+)\|(>?)([^|\]@]+)(?:@([^|\]]+))?(?:\|([^\]]+))?\]$/); if (!m) { if (part) out.push({ t: part, cls: '', pick: null }); return; } out.push(m[2] ? { t: m[1], cls: 'lk x', pick: crossTo(m[3], m[4], m[5], plainOfS(sent)) } : { t: m[1], cls: 'lk', pick: open(m[3]) }); }); out.push({ t: ' ', cls: '', pick: null }); }); return out; };
+    const plainOfS = (t) => t.replace(/\[([^|\]]+)\|[^\]]*\]/g, '$1');
     const hvSeg = s.hover != null && segs.find(g => g.card && g.cls.includes('hot')), hv = hvSeg && hvSeg.card;
     const C = R.color;
     const shape = (t, size, ent, col = C) => {
@@ -235,7 +257,7 @@ class Component extends DCLogic {
     // timeline control: dated entries; the open entry is larger and dark, the shared moment (hinge) is ringed
     const [y0, y1] = R.range, X = (y) => 3 + (y - y0) / (y1 - y0) * 94;
     let lastX = -99;
-    const tl = ids.filter(id => E[id].y != null && E[id].y >= y0 && E[id].y <= y1).sort((a, b) => E[a].y - E[b].y).map(id => { const en = E[id], on = id === s.eid, ring = id === s.hinge, crowd = X(en.y) - lastX < 4 && !on; if (!crowd) lastX = X(en.y);
+    const tl = ids.filter(id => E[id].y != null && E[id].y >= y0 && E[id].y <= y1 && !(view === 'set' && E[id].type !== s.setType)).sort((a, b) => E[a].y - E[b].y).map(id => { const en = E[id], on = id === s.eid, ring = id === s.hinge, crowd = X(en.y) - lastX < 4 && !on; if (!crowd) lastX = X(en.y);
       return { label: crowd ? '' : fy(en.y), tip: en.title + ' · ' + fy(en.y), pick: open(id), lbStyle: `left:${X(en.y)}%;${on ? 'color:var(--ink);font-weight:600' : ''}`,
         style: `left:${X(en.y)}%;width:${on ? 14 : 10}px;height:${on ? 14 : 10}px;background:${on ? 'var(--ink)' : C};border-radius:${en.type === 'person' ? '999px' : '2px'};${en.type === 'person' ? '' : 'transform:translate(-50%,-50%) rotate(45deg);'}${ring ? 'box-shadow:0 0 0 3px #FAF9F5,0 0 0 5px #D97757;' : ''}` }; });
     // lens: Mercury's surface or the Earth, orthographic, centred on the realm
@@ -248,7 +270,7 @@ class Component extends DCLogic {
       const px = 50 + x * 44 * k, py = 50 - y * 44 * k; return Math.hypot(px - 50, py - 50) > 46 ? null : { x: px, y: py };
     };
     const placed = [], pins = [];
-    ids.forEach(id => { const en = E[id], q = proj(en); if (!q) return; const on = id === s.eid, ring = id === s.hinge, crowd = placed.some(o => Math.hypot(o.x - q.x, o.y - q.y) < 3.5);
+    ids.forEach(id => { const en = E[id], q = proj(en); if (!q || (view === 'set' && en.type !== s.setType)) return; const on = id === s.eid, ring = id === s.hinge, crowd = placed.some(o => Math.hypot(o.x - q.x, o.y - q.y) < 3.5);
       placed.push({ ...q, id, yr: en.y });
       const sz = on ? 16 : 12;
       pins.push({ tip: en.title, pick: open(id), label: crowd && !on ? '' : (en.pl || en.short), lstyle: on ? 'font-weight:600' : '',
@@ -272,9 +294,42 @@ class Component extends DCLogic {
         dot: `width:10px;height:10px;border-radius:999px;margin-top:5px;flex-shrink:0;background:${Rr.color}`,
         pick: v.length ? open(v[v.length - 1], l.realm, pi >= 0 ? { path: s.path.slice(0, pi) } : l.realm === s.realm ? {} : { path: [], hinge: null }) : set({ view: 'overview', realm: l.realm, path: [], hinge: null }) }; });
     const nRead = s.log.reduce((a, l) => a + s.visited[l.realm].length, 0), nBr = s.log.filter(l => l.via && l.via !== 'picked from the meanings').length;
-    const hints = { start: 'Type a term, or pick one. ⌘K opens a new search', meaning: 'Pick a meaning. ⌘-click opens it in a new search', overview: 'Open any card, or read the overview in the banner', entry: s.path.length ? 'Back returns across the bridge. The title ▾ shows your trail' : 'Solid links open here. Hover a dotted ↗ link to see where it crosses' };
+    const hints = { start: '', meaning: '', overview: '', set: 'Pick an entry, or click a level in the header to go up', entry: s.path.length ? 'Back returns across the bridge. The title ▾ shows your trail' : 'Solid links open here. Hover a dotted ↗ link to see where it crosses' };
     const hero = e ? shape(e.type, 56, e) : {};
     const MK = ['mercury', 'element', 'god', 'freddie', 'project'];
+    // ---- Levels: Prism › Realm › Set › Entry. The header is the one breadcrumb; every level above is clickable (Up),
+    // crossings show as bridges, and a long path folds into "…".
+    const typeLabel = (t, Rr = R) => t === 'place' && Rr.placesTitle ? Rr.placesTitle : (TYPES.find(x => x[0] === t) || [0, ''])[1];
+    const openSet = (t) => set({ view: 'set', setType: t, eid: null });
+    const items = [];
+    if (s.term === 'Mercury' && view !== 'meaning' && view !== 'start') items.push({ isCrumb: true, label: 'Mercury', title: 'All meanings of Mercury', pick: set({ view: 'meaning' }), hasDot: false });
+    s.path.forEach((h, i) => { const Rh = REALMS[h.realm];
+      items.push({ isCrumb: true, label: Rh.chip, title: 'Back to ' + Rh.name, hasDot: true, dot: `background:${Rh.color}`, pick: open(h.eid, h.realm, { path: s.path.slice(0, i), hinge: h.hinge || null }) });
+      items.push({ isBridge: true, label: h.label, title: h.sentence || '' }); });
+    let lastLvl = null;
+    if (view === 'overview' || view === 'set' || view === 'entry') {
+      const realmCrumb = { isCrumb: true, label: s.term === 'Mercury' || s.path.length ? R.chip : R.name, title: R.name + ' · overview', hasDot: true, dot: `background:${R.color}`, pick: set({ view: 'overview', setType: null, eid: null }) };
+      if (view === 'overview') lastLvl = realmCrumb; else items.push(realmCrumb);
+      if (view === 'set') lastLvl = { label: typeLabel(s.setType) };
+      if (view === 'entry') { if (s.eid !== R.main) items.push({ isCrumb: true, label: typeLabel(e.type), title: 'All ' + typeLabel(e.type).toLowerCase() + ' in ' + R.name, pick: openSet(e.type), hasDot: false }); lastLvl = { label: e.short }; }
+    }
+    let crumbs = items, moreList = [];
+    if (items.length > 5) { const keep = items.slice(-3), hidden = items.slice(1, -3); moreList = hidden.filter(x => x.isCrumb).map(x => ({ label: x.label, pick: x.pick })); crumbs = [items[0], { isMore: true }].concat(keep); }
+    crumbs = crumbs.map((c, i) => ({ isCrumb: !!c.isCrumb, isBridge: !!c.isBridge, isMore: !!c.isMore, label: c.label || '', title: c.title || '', pick: c.pick || null, hasDot: !!c.hasDot, dot: c.dot || '', sep: i > 0 && !crumbs[i - 1].isBridge && !c.isBridge }));
+    const titleSep = crumbs.length > 0 && !crumbs[crumbs.length - 1].isBridge;
+    const headTitleX = view === 'start' ? 'New search' : view === 'meaning' ? (s.term || 'Mercury') : lastLvl ? lastLvl.label : R.name;
+    // ---- the Realm screen: banner details, highlights, article
+    const plainOf = (t) => (t || '').replace(/\[([^|\]]+)\|[^\]]*\]/g, '$1');
+    const firstSentence = (t) => { const p0 = plainOf(t).split(/(?<=\.)\s+/)[0] || ''; return p0.length > 150 ? p0.slice(0, 147) + '…' : p0; };
+    const inbound = {}; ids.forEach(id => (E[id].text.match(/\|([a-z0-9_]+)\]/gi) || []).forEach(m => { const t = m.slice(1, -1); if (t !== id) inbound[t] = (inbound[t] || 0) + 1; }));
+    const featured = listed.slice().sort((a, b) => (inbound[b] || 0) - (inbound[a] || 0)).slice(0, 3);
+    const highlights = featured.map(id => { const en = E[id], sh = shape(en.type, 76, en); return { title: en.short, kind: en.kind + (en.y != null ? ' · ' + fy(en.y) : ''), excerpt: firstSentence(en.text), art: sh.style.replace('width:76px;height:76px', 'width:76px;height:76px;box-shadow:0 10px 26px ' + C + '26'), text: sh.text || '', pin: !!sh.pin, bulb: !!sh.bulb, bg: `background:linear-gradient(135deg, ${C}10, ${C}2A)`, pick: open(id) }; });
+    const typeStats = sections.map(sec => ({ n: sec.n, label: sec.title.replace(' on Mercury', '').toLowerCase(), glyph: 'width:8px;height:8px;flex-shrink:0;background:currentColor;' + ({ People: 'border-radius:999px', Events: 'transform:rotate(45deg);width:7px;height:7px', Ideas: 'border-radius:999px;background:transparent;border:1.5px solid currentColor;box-sizing:border-box' }[sec.title] || (sec.title.startsWith('Places') ? 'border-radius:50% 50% 50% 0;transform:rotate(-45deg)' : 'border-radius:1px')) }));
+    const dotsIn = ids.filter(id => E[id].y != null && E[id].y >= y0 && E[id].y <= y1), dotAt = (id) => `left:${(2 + (E[id].y - y0) / (y1 - y0) * 96).toFixed(1)}%`;
+    const bannerDots = dotsIn.map(id => ({ title: E[id].title + ' · ' + fy(E[id].y), style: dotAt(id) + ';background:' + (R.cover.art === 'space' ? '#FAF9F5' : C) }));
+    const glanceDots = dotsIn.map(id => ({ title: E[id].title + ' · ' + fy(E[id].y), style: dotAt(id) + ';background:' + C }));
+    const articleSecs = sections.map(sec => ({ ...sec, rows: sec.tiles.map(t0 => { const id = listed.find(x => E[x].short === t0.title), en = E[id], sh = shape(en.type, 40, en); return { title: en.title, sub: en.sub, excerpt: firstSentence(en.text), art: sh.style, text: sh.text || '', pin: !!sh.pin, bulb: !!sh.bulb, read: t0.read, pick: t0.pick }; }) }));
+    const glance = [['Entries', String(ids.length)], ['Span', `${fy(R.range[0] < 0 ? R.range[0] : Math.min(...ids.filter(i => E[i].y != null).map(i => E[i].y).concat([R.range[1]])))} to ${R.range[1] >= 2020 ? 'today' : fy(R.range[1])}`], ['Places', String(ids.filter(i => E[i].at || E[i].xy).length)], ['Bridges out', String(new Set(ids.flatMap(i => (E[i].text.match(/\|>([a-z_]+)/g) || []).map(m => m.slice(2)))).size)]].map(([k, v]) => ({ k, v }));
     const list = saved();
     // titles as in Claude: what the search is about, plus where it has crossed to
     const titleOf = (x) => x.view === 'start' ? 'New search' : x.view === 'meaning' ? x.term : x.path.length ? REALMS[x.path[0].realm].name + ' → ' + REALMS[x.realm].chip : REALMS[x.realm].name;
@@ -285,7 +340,7 @@ class Component extends DCLogic {
     const starredRows = newestFirst.filter(x => x.starred).map(rowOf), recentRows = newestFirst.filter(x => !x.starred).map(rowOf), cur = list.find(x => x.id === s.active);
     const kicker = (k) => k.charAt(0) + k.slice(1).toLowerCase();
     return {
-      rootVars: `grid-template-columns:${s.sb ? '232px ' : ''}minmax(0,1fr) ${panel ? '420px' : '0px'}`,
+      rootVars: `grid-template-columns:${s.sb ? '232px ' : ''}minmax(0,1fr) ${panel || view === 'set' ? '420px' : '0px'}`,
       sbOpen: s.sb, sbHidden: !s.sb, toggleSb: () => this.setState({ sb: !s.sb, head: false, menuFor: null }), stageStyle: 'top:56px',
       starredRows, recentRows, hasStarred: starredRows.length > 0, newSearch, stop: (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); },
       toggleHead: () => this.setState({ head: !s.head, menuFor: null }), headOpen: s.head && view !== 'model', headOpenS: s.head ? 'true' : 'false', curTitle2: titleOf(cur), curStar: toggleStar(s.active), curStarLabel: cur.starred ? 'Unstar' : 'Star', curDelete: closeSearch(s.active),
@@ -294,7 +349,7 @@ class Component extends DCLogic {
       navHome: P.onNav ? () => P.onNav('home') : say('Goes to the landing page.'), navLibrary: P.onNav ? () => P.onNav('library') : say('Opens the Library.'),
       navProjects: P.onNav ? () => P.onNav('projects') : say('Opens Projects.'), navSettings: P.onNav ? () => P.onNav('settings') : say('Opens Settings.'),
       isStart: view === 'start', draft: s.draft, onDraft: (ev) => this.setState({ draft: ev.target.value }), onDraftKey: (ev) => { if (ev.key === 'Enter') resolve(ev.target.value); },
-      tryList: ['Mercury', 'Albert Einstein', 'Freddie Mercury'].map(l => ({ label: l, pick: () => resolve(l) })),
+      tryList: ['Mercury', 'Albert Einstein', 'Van Gogh', 'Miles Davis'].map(l => ({ label: l, pick: () => resolve(l) })),
       cardEnter: () => clearTimeout(this._hv), cardLeave: () => this.setState({ hover: null }),
       termShown: s.term || 'Mercury',
       isModel: view === 'model', showHeader: view !== 'model',
@@ -310,19 +365,28 @@ class Component extends DCLogic {
       isMeaning: view === 'meaning',
       pick: Object.fromEntries(MK.map(k => [k, pickMeaning(k)])), vm: Object.fromEntries(MK.map(k => [k, s.visited[k].length > 0])),
       vt: Object.fromEntries(MK.map(k => [k, `Visited · ${s.visited[k].length} read`])), mm: Object.fromEntries(MK.map(k => [k, `${kicker(REALMS[k].cover.kicker)} · ${Object.keys(REALMS[k].E).length} entries`])),
-      isOverview: view === 'overview', sections,
+      isOverview: view === 'overview', sections: sections.map(sec => ({ ...sec, openSet: openSet(TYPES.find(t => typeLabel(t[0]) === sec.title)[0]), glyph: (typeStats.find(x => x.n === sec.n && sec.title.toLowerCase().startsWith(x.label.split(' ')[0])) || typeStats[0]).glyph })),
+      noMapSections: view === 'set' ? sections.filter(sec => sec.title === typeLabel(s.setType)) : sections,
+      crumbs, titleSep, headTitle: headTitleX, titleDot: view !== 'start', moreList, moreOpen: s.more, moreOpenS: s.more ? 'true' : 'false', toggleMore: () => this.setState({ more: !s.more, head: false }),
+      isCards: view === 'overview' && s.mode !== 'article', isArticle: view === 'overview' && s.mode === 'article', cardsOn: s.mode !== 'article' ? 'true' : 'false', articleOn: s.mode === 'article' ? 'true' : 'false',
+      cardsStyle: s.mode !== 'article' ? 'background:var(--ink);color:var(--paper)' : 'background:transparent;color:var(--muted)', articleStyle: s.mode === 'article' ? 'background:var(--ink);color:var(--paper)' : 'background:transparent;color:var(--muted)',
+      setCards: () => this.setState({ mode: 'cards' }), setArticle: () => this.setState({ mode: 'article' }),
+      highlights, typeStats, bannerDots, glanceDots, bannerDotColor: R.cover.art === 'space' ? '#FAF9F5' : C, articleSecs, glance, mainSegs: segsOf(E[R.main]), mainTitle: E[R.main].title,
+      isSetPanel: view === 'set', isEntryPanel: view === 'entry', setKicker: R.name, setTitle: view === 'set' ? typeLabel(s.setType) : '', setSub: view === 'set' ? `${listed.filter(id => E[id].type === s.setType).length} in this realm` : '',
+      setRows: view === 'set' ? (sections.find(sec => sec.title === typeLabel(s.setType)) || { tiles: [] }).tiles.map(t => ({ ...t, onStyle: '' })) : [],
+      closePanel: view === 'entry' ? (s.eid === R.main ? set({ view: 'overview', eid: null }) : openSet(e.type)) : set({ view: 'overview', setType: null }),
       cover: { ...R.cover, meta: `${ids.length} entries · ${fy(Math.min(...ids.filter(i => E[i].y != null).map(i => E[i].y)))} to ${R.range[1] >= 2020 ? 'today' : fy(Math.max(...ids.filter(i => E[i].y != null).map(i => E[i].y)))} · from Wikipedia` },
       coverSpace: R.cover.art === 'space', artInitials: R.cover.art === 'initials', artElement: R.cover.art === 'element', artSymbol: R.cover.art === 'symbol', artDate: R.cover.art === 'date',
       artCircle: `position:relative;margin-right:12px;width:132px;height:132px;border-radius:999px;background:${C}24;color:${C};display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:600;box-shadow:0 0 0 10px ${C}10`,
       coverStyle: R.cover.art === 'space' ? 'background:radial-gradient(circle at 80% 10%,#3A3936 0%,#1F1E1D 70%);color:#FAF9F5' : `background:linear-gradient(120deg,${C}12,${C}2E);color:var(--ink)`,
       readBtnStyle: R.cover.art === 'space' ? 'border:1px solid #FAF9F555;background:#FAF9F514;color:#FAF9F5' : 'border:1px solid var(--line2);background:var(--surface);color:var(--ink)',
       openMain: open(R.main),
-      showLens: panel, showMap: panel && pins.length > 0, noMap: panel && pins.length === 0, lensMercury: R.lens === 'mercury', lensEarth: R.lens === 'earth', pins, lifePath, lifeColor: C, anchorPath,
+      showLens: panel || view === 'set', showMap: (panel || view === 'set') && pins.length > 0, noMap: (panel || view === 'set') && pins.length === 0, lensMercury: R.lens === 'mercury', lensEarth: R.lens === 'earth', pins, lifePath, lifeColor: C, anchorPath,
       showAnchor: !!last, anchorName: LR ? LR.name : '', anchorLabel: last ? last.label + (s.hinge && E[s.hinge] && E[s.hinge].y != null ? ', ' + fy(E[s.hinge].y) : '') : '',
       anchorOrb: LR ? (LR.cover.art === 'space' ? 'width:40px;height:40px;border-radius:999px;flex-shrink:0;background:radial-gradient(circle at 36% 32%,#E4E1D9,#9A968D 70%,#5E5B55)' : `width:40px;height:40px;border-radius:999px;flex-shrink:0;background:${LR.color}33;box-shadow:0 0 0 4px ${LR.color}14`) : '',
-      showTlc: panel, tl,
+      showTlc: panel || view === 'set', tl,
       isTrail: s.trail, trailGroups: trailGroups.map(g => ({ ...g, hmStyle: g.footText === 'You are here' ? 'background:var(--slot)' : '', hmFoot: g.footText === 'You are here' ? 'You are here' : '' })), trailSummary: `${s.log.length} ${s.log.length === 1 ? 'realm' : 'realms'}, ${nBr} ${nBr === 1 ? 'bridge' : 'bridges'}, ${nRead} entries read`,
-      showPanel: panel, e: e || {}, realmShort: R.short, typeCrumb: e ? (s.eid === R.main ? 'Overview' : TYPES.find(t => t[0] === e.type)[1]) : '',
+      showPanel: panel || view === 'set', e: e || {}, realmShort: R.short, typeCrumb: e ? (s.eid === R.main ? 'Overview' : TYPES.find(t => t[0] === e.type)[1]) : '',
       heroStyle: hero.style || '', heroText: hero.text || '', heroPin: !!hero.pin, heroBulb: !!hero.bulb,
       segs, hasHover: !!hv, hv: hv || {}, hasBridges: bridges.length > 0, bridgeList: bridges,
       showBanner: !!last, fromTitle: LR ? LR.name : '', fromLabel: last ? last.label : '',

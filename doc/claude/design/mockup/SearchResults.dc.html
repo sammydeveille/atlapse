@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search and results</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+.rrow .radd{opacity:0;transition:opacity .15s}.rrow:hover .radd,.rrow .radd:focus-visible,.rrow .radd[aria-pressed="true"]{opacity:1}
+.rrow:hover{background:var(--selbg,#F0EEE6)}body{margin:0}</style>
+</helmet>
+<div style="{{rootStyle}}">
+
+<sc-if value="{{hasTypeRow}}" hint-placeholder-val="{{ false }}">
+<div role="radiogroup" aria-label="Show" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{typeRow}}" as="ty" hint-placeholder-count="3">
+<button role="radio" aria-checked="{{ty.current}}" onClick="{{ty.pick}}" style="{{ty.style}}">{{ty.label}}<span style="{{ty.countStyle}}">{{ty.count}}</span></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{hasTrail}}" hint-placeholder-val="{{ false }}">
+<nav aria-label="Your trail" style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: 12px; color: var(--muted,#73726C); flex-shrink: 0">
+<sc-for list="{{trail}}" as="t" hint-placeholder-count="3">
+<button onClick="{{t.pick}}" aria-current="{{t.currentAttr}}" style="{{t.style}}">{{t.title}}</button><span aria-hidden="true" style="{{t.sep}}">›</span>
+</sc-for>
+</nav>
+</sc-if>
+
+<div style="display: flex; flex-direction: column; gap: 8px; flex-shrink: 0">
+<sc-if value="{{hasShowing}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted,#73726C)">
+<span style="display: flex; flex-direction: column; gap: 2px"><span>{{showing}}</span><sc-if value="{{hasSearched}}" hint-placeholder-val="{{ false }}"><button onClick="{{openSources}}" style="padding: 0; border: none; background: transparent; color: var(--accentText,#A9502F); font: inherit; font-size: 12px; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px">{{searched}} · change</button></sc-if></span>
+<sc-if value="{{hasExpand}}" hint-placeholder-val="{{ false }}"><button onClick="{{clearExpand}}" style="height: 26px; padding: 0 10px; border: none; border-radius: 999px; background: var(--slot,#F0EEE6); color: inherit; font: inherit; font-size: 12px; cursor: pointer">Back to search</button></sc-if>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{filtersOpen}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--slot,#F0EEE6); flex-shrink: 0">
+<span style="font-size: 12px; color: var(--muted,#73726C)">Kind</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{kindList}}" as="k" hint-placeholder-count="4">
+<button onClick="{{k.pick}}" aria-pressed="{{k.on}}" style="{{k.style}}">{{k.label}}</button>
+</sc-for>
+</div>
+<span style="font-size: 12px; color: var(--muted,#73726C)">Concept</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="4">
+<button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}"><span style="{{c.dot}}"></span>{{c.label}}</button>
+</sc-for>
+</div>
+<button onClick="{{toggleComputed}}" role="switch" aria-checked="{{showComputed}}" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 36px; padding: 0; border: none; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer">Show links computed by the system<span style="{{switchTrack}}"><span style="{{switchKnob}}"></span></span></button>
+</div>
+</sc-if>
+
+<sc-if value="{{hasSuggestions}}" hint-placeholder-val="{{ false }}">
+<div role="listbox" aria-label="Suggestions" style="display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0">
+<sc-for list="{{suggestions}}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted,#73726C); padding: 0 8px 4px">{{g.kind}}</span>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="2">
+<button role="option" onClick="{{it.pick}}" style="display: flex; flex-direction: column; gap: 2px; padding: 8px; border: none; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer"><span style="font-size: 15px">{{it.title}}</span><span style="font-size: 12px; color: var(--muted,#73726C)">{{it.sub}}</span></button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted,#73726C)">Try</span>
+<sc-for list="{{starters}}" as="st" hint-placeholder-count="5">
+<button onClick="{{st.pick}}" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line,#E8E6DC); border-radius: 12px; background: var(--surface,#FFFFFF); color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer">{{st.label}}<span style="font-size: 12px; color: var(--muted,#73726C)">{{st.kind}}</span></button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted,#73726C)">Continue</span>
+<sc-for list="{{recents}}" as="rc" hint-placeholder-count="3">
+<button onClick="{{rc.pick}}" style="display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: none; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer"><span style="font-size: 14px">{{rc.label}}</span><span style="font-size: 12px; color: var(--muted,#73726C)">{{rc.sub}}</span></button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showList}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--muted,#73726C); flex-shrink: 0">
+<span>{{countLabel}}</span><span></span>
+</div>
+<div style="{{listStyle}}">
+<sc-for list="{{groupViews}}" as="g" hint-placeholder-count="2">
+<div style="{{g.headStyle}}"><span aria-hidden="true" style="{{g.glyph}}"></span><span style="font-family: 'Newsreader', Georgia, serif; font-size: 19px; font-weight: 400">{{g.label}}</span><span style="font-size: 12px; color: var(--muted,#73726C)">{{g.count}}</span></div>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+<div class="rrow" style="{{r.style}}">
+<button onClick="{{r.pick}}" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: none; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer">
+<span aria-hidden="true" style="{{r.badge}}"><sc-if value="{{r.showStrip}}" hint-placeholder-val="{{ false }}"><span style="{{r.strip}}"></span></sc-if><sc-if value="{{r.showInitials}}" hint-placeholder-val="{{ false }}">{{r.initials}}</sc-if><sc-if value="{{r.showYear}}" hint-placeholder-val="{{ false }}"><span style="display: flex; flex-direction: column; align-items: center; line-height: 1.05"><span style="font-size: 13px; font-weight: 600; letter-spacing: -0.01em">{{r.yearBig}}</span><span style="font-size: 9px; color: var(--muted,#73726C)">{{r.era}}</span></span></sc-if><sc-if value="{{r.showIcon}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="{{r.iconStyle}}"><path d="{{r.icon}}"></path></svg></sc-if></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span><span style="font-size: 13px; color: var(--muted,#73726C); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.sub}}</span></span>
+</button>
+<span title="{{r.conceptTip}}" style="{{r.dot}}"></span>
+<button class="radd" onClick="{{r.toggle}}" aria-pressed="{{r.inTray}}" aria-label="{{r.toggleLabel}}" title="{{r.toggleLabel}}" style="{{r.toggleStyle}}">{{r.toggleGlyph}}</button>
+</div>
+</sc-for>
+</sc-for>
+</div>
+<sc-if value="{{hasTray}}" hint-placeholder-val="{{ false }}">
+<div style="flex-shrink: 0; border-top: 1px solid var(--line,#E8E6DC); padding-top: 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{tray}}" as="t" hint-placeholder-count="2">
+<button onClick="{{t.remove}}" aria-label="Remove {{t.title}}" style="{{t.style}}"><span style="{{t.dot}}"></span>{{t.title}}<span aria-hidden="true" style="color: var(--muted,#73726C)">×</span></button>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; font-size: 13px; color: var(--muted,#73726C)">{{compareLabel}}</span>
+<button onClick="{{onClear}}" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line2,#D1CFC5); background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer">Clear</button>
+</div>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{compactClosed}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{expand}}" style="height: 36px; border: none; border-radius: 999px; background: var(--slot,#F0EEE6); color: inherit; font: inherit; font-size: 13px; cursor: pointer">{{expandLabel}}</button>
+</sc-if>
+<sc-if value="{{compactOpen}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{collapse}}" style="height: 32px; border: none; border-radius: 999px; background: transparent; color: var(--muted,#73726C); font: inherit; font-size: 12px; cursor: pointer">Hide results</button>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"query":{"editor":null},"onQuery":{"editor":null},"results":{"editor":null},"groups":{"editor":null},"typeRow":{"editor":null},"concepts":{"editor":null},"count":{"editor":null},"tray":{"editor":null},"onClear":{"editor":null},"maxHeight":{"editor":null},"compact":{"editor":null},"suggestions":{"editor":null},"typing":{"editor":null},"chipsIn":{"editor":null},"showing":{"editor":null},"empty":{"editor":null},"starters":{"editor":null},"recents":{"editor":null},"trail":{"editor":null},"filtersOpen":{"editor":null},"toggleFilters":{"editor":null},"kinds":{"editor":null},"hideComputed":{"editor":null},"toggleComputed":{"editor":null},"onFocus":{"editor":null},"onKey":{"editor":null},"hasExpand":{"editor":null},"clearExpand":{"editor":null},"searched":{"editor":null},"flat":{"editor":null},"kindsRow":{"editor":null},"openSources":{"editor":null},"$preview":{"width":400,"height":640}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { open: false }; }
+  renderVals() {
+    const P = this.props, noop = () => {};
+    const results = P.results ?? [{ title: 'Proto-cuneiform tablets', place: 'Uruk · 3300 BCE', color: '#0F5F5C', on: true, inTray: true }, { title: 'Phoenician alphabet', place: 'Byblos · 1050 BCE', color: '#0F5F5C' }];
+    const concepts = P.concepts ?? [{ label: 'All', color: '#141413', on: true }, { label: 'Writing', color: '#0F5F5C' }];
+    const tray = P.tray ?? [];
+    const n = P.count ?? results.length, canCompare = tray.length >= 2;
+    const suggestions = [], typing = false;
+    const flat = !!P.flat, compact = !flat && !!P.compact, full = !compact || this.state.open;
+    const chipsIn = P.chipsIn ?? [], trail = P.trail ?? [];
+    const pill = (on) => `min-height:32px;padding:0 12px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;border:1px solid ${on?'var(--ink,#141413)':'var(--line2,#D1CFC5)'};background:${on?'var(--ink,#141413)':'var(--surface,#FFFFFF)'};color:${on?'var(--paper,#FAF9F5)':'var(--ink,#141413)'}`;
+    const showComputed = !P.hideComputed;
+    return { rootStyle: flat ? 'position:absolute;inset:0;overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:16px 24px 20px;font-family:Inter, system-ui, sans-serif;color:var(--ink,#141413)'
+        : 'width:100%;max-height:' + (P.maxHeight ?? '100vh') + ';box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:18px 18px 14px;background:var(--paper,#FAF9F5);border:1px solid var(--line,#E8E6DC);border-radius:18px;box-shadow:0 12px 40px var(--shadow,#14141314);font-family:Inter, system-ui, sans-serif;color:var(--ink,#141413)',
+      hasKindsRow: flat && (P.kindsRow ?? []).length > 0, kindsRow: P.kindsRow ?? [], maxHeight: P.maxHeight ?? '100vh', query: P.query ?? '', onQuery: P.onQuery ?? noop, onFocus: P.onFocus ?? noop, onKey: P.onKey ?? noop,
+      inputBorder: typing ? '#D97757' : 'var(--line2,#D1CFC5)',
+      hasTrail: !flat && trail.length > 1, trail: trail.map((t, i) => ({ ...t, currentAttr: t.current ? 'page' : 'false', sep: i === trail.length - 1 ? 'display:none' : 'padding:0 2px',
+        style: `height:26px;padding:0 8px;border:none;border-radius:999px;font:inherit;font-size:12px;cursor:pointer;background:${t.current?'var(--slot,#F0EEE6)':'transparent'};color:${t.current?'var(--ink,#141413)':'var(--muted,#73726C)'};font-weight:${t.current?600:400}` })),
+      hasChips: chipsIn.length > 0, chipList: chipsIn, chipsLead: typing ? 'Understood as' : 'Searching for',
+      hasShowing: (!!P.showing || !!P.searched) && !typing, showing: P.showing || (P.count ?? results.length) + ' entries', hasSearched: !!P.searched, searched: P.searched ?? '', openSources: P.openSources ?? noop, hasExpand: !!P.hasExpand, clearExpand: P.clearExpand ?? noop,
+      filtersOpen: !flat && !!P.filtersOpen && full, toggleFilters: P.toggleFilters ?? noop,
+      filterBtn: `flex-shrink:0;width:34px;height:34px;padding:0;border:none;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:${P.filtersOpen?'var(--ink,#141413)':'transparent'};color:${P.filtersOpen?'var(--paper,#FAF9F5)':'var(--muted,#73726C)'}`,
+      kindList: (P.kinds ?? []).map(k => ({ ...k, style: pill(k.on) })), showComputed, toggleComputed: P.toggleComputed ?? noop,
+      switchTrack: `flex-shrink:0;position:relative;width:40px;height:24px;border-radius:999px;background:${showComputed?'#D97757':'var(--line2,#D1CFC5)'}`,
+      switchKnob: `position:absolute;top:3px;left:${showComputed?19:3}px;width:18px;height:18px;border-radius:999px;background:#FFFFFF`,
+      hasSuggestions: typing, suggestions,
+      isEmpty: !!P.empty && !typing && full, starters: P.starters ?? [], recents: P.recents ?? [],
+      showList: full && !typing && !P.empty,
+      compactClosed: compact && !this.state.open && !typing, compactOpen: compact && this.state.open,
+      expand: () => this.setState({ open: true }), collapse: () => this.setState({ open: false }), expandLabel: 'Show ' + n + ' results' + (tray.length ? ' · ' + tray.length + ' picked' : ''),
+      listStyle: flat ? 'display:flex;flex-direction:column;gap:2px;margin:0 -8px;padding:0 8px' : 'flex:0 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;margin:0 -8px;padding:0 8px',
+      countLabel: P.showing || P.searched ? '' : n + (n === 1 ? ' entry' : ' entries'),
+      chips: concepts.map(c => ({ ...c,
+        dot: `width:7px;height:7px;border-radius:999px;background:${c.on ? 'var(--paper,#FAF9F5)' : c.color}`,
+        style: `display:flex;align-items:center;gap:7px;min-height:32px;padding:0 12px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;border:1px solid ${c.on?'var(--ink,#141413)':'var(--line2,#D1CFC5)'};background:${c.on?'var(--ink,#141413)':'var(--surface,#FFFFFF)'};color:${c.on?'var(--paper,#FAF9F5)':'var(--ink,#141413)'}` })),
+      rows: results.map(r => ({ ...r, sub: [r.place, r.yearLabel].filter(Boolean).join(' · '),
+        toggleLabel: (r.inTray ? 'Remove ' : 'Add ') + r.title + (r.inTray ? ' from comparison' : ' to comparison'), toggleGlyph: r.inTray ? '✓' : '+',
+        toggleStyle: `flex-shrink:0;width:36px;height:36px;border-radius:999px;font:inherit;font-size:16px;line-height:1;cursor:pointer;border:1px solid ${r.inTray?r.color:'var(--line2,#D1CFC5)'};background:${r.inTray?r.color:'transparent'};color:${r.inTray?'#FFFFFF':'var(--muted,#73726C)'}`,
+        tile: `flex-shrink:0;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:${r.color};background:${r.color}1F`,
+        style: `display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;border:1px solid ${r.on?'#D97757':'transparent'};background:${r.on?'var(--selbg,#F0EEE6)':'transparent'}` })),
+      hasTypeRow: flat && (P.typeRow ?? []).length > 0,
+      typeRow: (P.typeRow ?? []).map(ty => ({ ...ty, current: ty.on ? 'true' : 'false', countStyle: `margin-left:6px;color:${ty.on?'var(--paper,#FAF9F5)':'var(--muted,#73726C)'};opacity:0.8`,
+        style: `height:30px;padding:0 12px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;border:1px solid ${ty.on?'var(--ink,#141413)':'var(--line2,#D1CFC5)'};background:${ty.on?'var(--ink,#141413)':'transparent'};color:${ty.on?'var(--paper,#FAF9F5)':'var(--ink,#141413)'}` })),
+      groupViews: (P.groups ?? [{ label: '', count: '', rows: results }]).map((g, gi) => ({ label: g.label, count: g.count,
+        headStyle: g.label ? `display:flex;align-items:center;gap:8px;padding:${gi ? 18 : 4}px 8px 6px;color:var(--ink,#141413)` : 'display:none',
+        glyph: (() => { const ty = (g.rows[0] || {}).type || 'work', b = 'flex-shrink:0;width:9px;height:9px;background:var(--ink,#141413);';
+          return ty === 'person' ? b + 'border-radius:999px' : ty === 'event' ? b + 'transform:rotate(45deg);border-radius:1px;width:8px;height:8px' : ty === 'place' ? b + 'border-radius:50% 50% 50% 0;transform:rotate(-45deg)' : ty === 'idea' ? 'flex-shrink:0;width:9px;height:9px;border-radius:999px;border:1.5px solid var(--ink,#141413);box-sizing:border-box' : b + 'border-radius:1px'; })(),
+        rows: g.rows.map(r => { const ty = r.type || 'work', c = r.color;
+          // one shape per type: people round, events a date badge, works a square, places a pin, ideas a hollow dashed ring
+          const base = 'position:relative;overflow:hidden;flex-shrink:0;width:40px;height:40px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;';
+          const badge = ty === 'person' ? base + `border-radius:999px;background:${c}24;color:${c};font-size:12px;font-weight:600`
+            : ty === 'event' ? base + `border-radius:9px;border:1px solid var(--line2,#D1CFC5);background:var(--surface,#FFFFFF);color:var(--ink,#141413);box-shadow:inset 0 3px 0 ${c}`
+            : ty === 'place' ? base + `overflow:visible;width:32px;height:32px;margin:4px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${c}24;color:${c}`
+            : ty === 'idea' ? base + `border-radius:999px;border:1.5px dashed ${c};color:${c}`
+            : base + `border-radius:4px;border:1px solid var(--line2,#D1CFC5);background:var(--surface,#FFFFFF);color:${c};padding-bottom:5px`;
+          return { ...r, badge, showStrip: ty === 'work', strip: `position:absolute;left:0;right:0;bottom:0;height:5px;background:${c}`, showInitials: ty === 'person', showYear: ty === 'event' && !!r.yearBig, showIcon: ty !== 'person' && !(ty === 'event' && r.yearBig),
+            iconStyle: ty === 'place' ? 'transform:rotate(45deg)' : '', conceptTip: r.concept || '',
+            dot: `flex-shrink:0;width:7px;height:7px;border-radius:999px;background:${c}`,
+            toggleLabel: (r.inTray ? 'Remove ' : 'Add ') + r.title + (r.inTray ? ' from comparison' : ' to comparison'), toggleGlyph: r.inTray ? '✓' : '+',
+            toggleStyle: `flex-shrink:0;width:30px;height:30px;border-radius:999px;font:inherit;font-size:15px;line-height:1;cursor:pointer;border:1px solid ${r.inTray?c:'var(--line2,#D1CFC5)'};background:${r.inTray?c:'transparent'};color:${r.inTray?'#FFFFFF':'var(--muted,#73726C)'}`,
+            style: `display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;border:1px solid ${r.on?'#D97757':'transparent'};background:${r.on?'var(--selbg,#F0EEE6)':'transparent'}` }; }) })),
+      hasTray: tray.length > 0,
+      tray: tray.map(t => ({ ...t, dot: `width:7px;height:7px;border-radius:999px;background:${t.color}`,
+        style: 'display:flex;align-items:center;gap:7px;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line2,#D1CFC5);background:var(--surface,#FFFFFF);color:inherit;font:inherit;font-size:12px;cursor:pointer' })),
+      compareLabel: canCompare ? 'Comparing ' + tray.length + ' in the panel' : 'Add one more to compare', onClear: P.onClear ?? noop };
+  }
+}
+</script>
+</body>
+</html>

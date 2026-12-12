@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Graph layer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.node{position:absolute;transform:translate(-50%,-50%) rotate(var(--rot,0deg));padding:0;box-sizing:border-box;cursor:pointer;border-radius:999px;transition:left .5s ease,top .5s ease,opacity .3s}
+.nlabel{position:absolute;transform:translate(-50%,0);white-space:nowrap;pointer-events:none;transition:left .5s ease,top .5s ease,opacity .3s}
+</style>
+</helmet>
+<div ref="{{rootRef}}" style="opacity: {{dim}}; transition: opacity 0.4s; position: absolute; inset: 0; overflow: hidden; background: var(--map,#F0EEE6); font-family: Inter, system-ui, sans-serif; color: var(--ink,#141413)">
+<svg aria-hidden="true" width="{{w}}" height="{{h}}" viewBox="{{viewBox}}" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<defs>
+<radialGradient id="graph-glow" cx="{{gx}}" cy="{{gy}}" r="{{gr}}" gradientUnits="userSpaceOnUse">
+<stop offset="0" style="stop-color: var(--surface,#FFFFFF)" stop-opacity="0.9"></stop>
+<stop offset="1" style="stop-color: var(--map,#F0EEE6)" stop-opacity="0"></stop>
+</radialGradient>
+</defs>
+<rect x="0" y="0" width="{{w}}" height="{{h}}" fill="url(#graph-glow)"></rect>
+<sc-for list="{{edges}}" as="l" hint-placeholder-count="10">
+<path d="{{l.d}}" fill="none" stroke="{{l.color}}" stroke-width="{{l.w}}" stroke-dasharray="{{l.dash}}" opacity="{{l.op}}" stroke-linecap="round"></path>
+</sc-for>
+</svg>
+<sc-for list="{{elabels}}" as="el" hint-placeholder-count="0">
+<span style="{{el.style}}">{{el.text}}</span>
+</sc-for>
+<div style="{{axisLine}}"></div>
+<sc-for list="{{axis}}" as="ax" hint-placeholder-count="0">
+<span style="{{ax.mark}}"></span><span style="{{ax.style}}">{{ax.label}}</span>
+</sc-for>
+<span style="{{modeStyle}}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="{{modeIcon}}"></path></svg>{{modeLabel}}</span>
+<sc-for list="{{nodes}}" as="n" hint-placeholder-count="12">
+<button class="node" onClick="{{n.pick}}" onMouseEnter="{{n.hover}}" onMouseLeave="{{unhover}}" onFocus="{{n.hover}}" onBlur="{{unhover}}" aria-label="{{n.title}}" style="{{n.style}}"><sc-if value="{{n.hasIcon}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="{{n.iconSize}}" height="{{n.iconSize}}" viewBox="0 0 24 24" fill="none" stroke="{{n.iconColor}}" stroke-width="2.1" style="transform: rotate(calc(var(--rot, 0deg) * -1))" stroke-linecap="round" stroke-linejoin="round"><path d="{{n.icon}}"></path></svg></sc-if></button>
+<span class="nlabel" style="{{n.labelStyle}}">{{n.title}}</span>
+</sc-for>
+<sc-if value="{{hasTip}}" hint-placeholder-val="{{ false }}">
+<div role="tooltip" style="{{tip.style}}">
+<span style="flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: {{tip.tint}}; color: {{tip.color}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{tip.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{tip.name}}</span>
+<span style="font-size: 12px; color: var(--muted,#73726C); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{tip.sub}}</span>
+<span style="font-size: 11px; color: var(--muted,#73726C)">Click to open</span>
+</span>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"nodes":{"editor":null},"edges":{"editor":null},"bottomPad":{"editor":null},"topPad":{"editor":null},"leftPad":{"editor":null},"dim":{"editor":null},"$preview":{"width":960,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { w: 960, h: 900 }; this.cache = { key: '', pos: {} }; }
+  componentDidMount() {
+    if (this.el && typeof ResizeObserver !== 'undefined') {
+      this.ro = new ResizeObserver(() => { const r = this.el.getBoundingClientRect(); if (r.width && r.height) this.setState({ w: r.width, h: r.height }); });
+      this.ro.observe(this.el);
+    }
+  }
+  componentWillUnmount() { if (this.ro) this.ro.disconnect(); }
+  layout(nodes, edges, W, H, tx) {
+    // small deterministic force layout: repulsion between all, springs on edges, gentle pull to centre
+    const key = nodes.map(n => n.id).join(',') + '|' + edges.map(e => e.a + '-' + e.b).join(',') + '|' + Math.round(W) + 'x' + Math.round(H) + (tx ? '|t' : '');
+    if (key === this.cache.key) return this.cache.pos;
+    const P = {}, n = nodes.length, cx = W / 2, cy = H / 2;
+    nodes.forEach((d, i) => { const prev = this.cache.pos[d.id], a = i * 2.39996, r = 40 + 18 * Math.sqrt(i);
+      P[d.id] = prev ? { x: prev.x, y: prev.y } : { x: tx && tx[d.id] != null ? tx[d.id] : cx + r * Math.cos(a), y: cy + r * Math.sin(a) }; });
+    const k = Math.sqrt((W * H) / Math.max(1, n)) * 0.38;
+    for (let it = 0; it < 260; it++) {
+      const F = {}; nodes.forEach(d => { F[d.id] = { x: 0, y: 0 }; });
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const a = P[nodes[i].id], b = P[nodes[j].id]; let dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy + 0.01, d = Math.sqrt(d2);
+        const f = (k * k) / d; dx /= d; dy /= d; F[nodes[i].id].x += dx * f; F[nodes[i].id].y += dy * f; F[nodes[j].id].x -= dx * f; F[nodes[j].id].y -= dy * f; }
+      edges.forEach(e => { const a = P[e.a], b = P[e.b]; if (!a || !b) return; let dx = a.x - b.x, dy = a.y - b.y, d = Math.sqrt(dx * dx + dy * dy) + 0.01;
+        const f = (d * d) / k * (e.strong ? 1 : 0.3); dx /= d; dy /= d; F[e.a].x -= dx * f; F[e.a].y -= dy * f; F[e.b].x += dx * f; F[e.b].y += dy * f; });
+      const t = Math.max(1, (k * 0.9) * (1 - it / 260));
+      nodes.forEach(d => { const f = F[d.id], p = P[d.id]; f.x += (cx - p.x) * 0.06; f.y += (cy - p.y) * (tx ? 0.012 : 0.06);
+        const m = Math.sqrt(f.x * f.x + f.y * f.y) + 0.01; p.x += f.x / m * Math.min(m, t); p.y += f.y / m * Math.min(m, t);
+        if (tx && tx[d.id] != null) p.x = tx[d.id];
+        p.x = Math.max(60, Math.min(W - 60, p.x)); p.y = Math.max(40, Math.min(H - 40, p.y)); });
+    }
+    this.cache = { key, pos: P };
+    return P;
+  }
+  renderVals() {
+    const { w, h } = this.state;
+    const demoN = [{ id: 'a', title: 'Record-keeping', color: '#0F5F5C', idea: true, on: true }, { id: 'b', title: 'Uruk tablets', color: '#0F5F5C' }, { id: 'c', title: 'Electrum coins', color: '#B4531A' }];
+    const tipFor = (pt, x, y, W, H, gap) => { if (!pt) return { style: 'display:none', name: '', sub: '', icon: '', color: '', tint: '' };
+      const TW = 248, TH = 64, left = Math.max(12, Math.min(W - TW - 12, x - TW / 2)), below = y - gap - TH < 12;
+      return { name: pt.name || pt.title, sub: pt.sub || '', icon: pt.icon || '', color: pt.color, tint: pt.color + '1F',
+        style: `position:absolute;z-index:6;left:${left}px;top:${below ? y + gap : y - gap}px;width:${TW}px;box-sizing:border-box;transform:translateY(${below ? '0' : '-100%'});display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--paper,#FAF9F5);border:1px solid var(--line,#E8E6DC);box-shadow:0 12px 32px var(--shadow,#14141324);pointer-events:none;color:var(--ink,#141413);font-family:Inter,system-ui,sans-serif` }; };
+    // one shape per type, as in the results list: people round, events diamonds, works squares, places pins, ideas hollow rings
+    const shapeOf = (t) => t === 'event' ? { r: '2px', rot: '45deg', k: 0.82 } : t === 'work' ? { r: '3px', rot: '0deg', k: 0.9 } : t === 'place' ? { r: '50% 50% 50% 0', rot: '-45deg', k: 1 } : { r: '999px', rot: '0deg', k: 1 };
+    const nodes = this.props.nodes ?? demoN, edgesIn = this.props.edges ?? [{ a: 'a', b: 'b', strong: true }, { a: 'a', b: 'c', strong: true }];
+    // the graph lives in the part of the area not covered by the search card, header and timeline
+    const nodes0 = this.props.nodes ?? demoN, things0 = nodes0.filter(n => !n.idea), dated0 = things0.filter(n => typeof n.year === 'number'), years0 = dated0.map(n => n.year);
+    const byTime0 = things0.length >= 3 && dated0.length / things0.length >= 0.6 && new Set(years0).size >= 3 && Math.max(...years0) > Math.min(...years0);
+    const L = this.props.leftPad ?? (w > 900 ? 440 : 0), T = this.props.topPad ?? 110, B = (this.props.bottomPad ?? 132) + (byTime0 ? 56 : 30), W = Math.max(200, w - L - 24), H = Math.max(200, h - T - B);
+    // One rule for every search: when most of the things shown have dates, the graph is laid out by date (earliest on the left)
+    // with a date axis; otherwise it is laid out by links alone. A label always says which.
+    const things = nodes.filter(n => !n.idea), dated = things.filter(n => typeof n.year === 'number');
+    const years = dated.map(n => n.year), y0 = years.length ? Math.min(...years) : 0, y1 = years.length ? Math.max(...years) : 0;
+    const byTime = things.length >= 3 && dated.length / things.length >= 0.6 && new Set(years).size >= 3 && y1 > y0;
+    const xOf = (y) => 60 + (y - y0) / (y1 - y0) * (W - 120);
+    const tx = byTime ? Object.fromEntries(dated.map(n => [n.id, xOf(n.year)])) : null;
+
+    const P = this.layout(nodes, edgesIn, W, H, tx);
+    let axis = [], axisLine = 'display:none';
+    if (byTime) { const span = y1 - y0, raw = span / Math.max(3, Math.round(W / 140)), p10 = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(k => k * p10).find(k => k >= raw);
+      const ay = T + H + 14, lab = (y) => y < 0 ? (-y) + ' BCE' : String(y);
+      axisLine = `position:absolute;left:${L + 60}px;width:${W - 120}px;top:${ay}px;height:1px;background:var(--line2,#D1CFC5)`;
+      for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) axis.push({ label: lab(y), mark: `position:absolute;left:${L + xOf(y)}px;top:${ay - 3}px;width:1px;height:7px;background:var(--line2,#D1CFC5)`, style: `position:absolute;left:${L + xOf(y)}px;top:${ay + 8}px;transform:translateX(-50%);font-size:11px;color:var(--muted,#73726C);white-space:nowrap` }); }
+    const modeLabel = byTime ? 'Arranged by date, earliest on the left' : 'Arranged by links';
+    const modeStyle = `position:absolute;left:${L + 8}px;top:${T + H + (byTime ? 34 : 10)}px;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted,#73726C);white-space:nowrap`;
+    const at = (id) => ({ x: L + P[id].x, y: T + P[id].y });
+    const deg = {}; edgesIn.forEach(e => { deg[e.a] = (deg[e.a] || 0) + 1; deg[e.b] = (deg[e.b] || 0) + 1; });
+    const byId = {}; nodes.forEach(n => { byId[n.id] = n; });
+    const edges = edgesIn.filter(e => P[e.a] && P[e.b]).map(e => { const a = at(e.a), b = at(e.b), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y;
+      const lit = e.lit, dim = byId[e.a].dim || byId[e.b].dim;
+      return { d: `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${(mx - dy * 0.12).toFixed(1)} ${(my + dx * 0.12).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`,
+        color: lit ? '#D97757' : 'var(--muted,#87867F)', w: lit ? 2.2 : e.claim === 'sourced' ? 1.4 : 1.1, dash: e.claim === 'computed' ? '1 5' : e.claim === 'attributed' ? '6 4' : '0', op: lit ? 1 : dim ? 0.15 : 0.5,
+        lx: mx - dy * 0.06, ly: my + dx * 0.06, label: e.label || '', lit }; });
+    const elabels = edges.filter(e => e.lit && e.label).map(e => ({ text: e.label, style: `position:absolute;left:${e.lx}px;top:${e.ly}px;transform:translate(-50%,-50%);font-size:11px;color:var(--accentText,#A9502F);background:var(--map,#F0EEE6);padding:1px 6px;border-radius:999px;white-space:nowrap;pointer-events:none` }));
+    const list = nodes.filter(n => P[n.id]).map(n => { const p = at(n.id), r = Math.round((n.idea ? 13 : 11) + Math.min(4, (deg[n.id] || 0) * 0.8)), sz = (n.on ? r + 3 : r) * 2;
+      return { ...n, px: p.x, py: p.y, hasIcon: !!n.icon, iconColor: n.idea ? n.color : '#FFFFFF', iconSize: Math.round(sz * 0.5), hover: () => this.setState({ hov: n.id || n.title }),
+        style: `left:${p.x}px;top:${p.y}px;width:${Math.round(sz * shapeOf(n.type).k)}px;height:${Math.round(sz * shapeOf(n.type).k)}px;border-radius:${shapeOf(n.type).r};--rot:${shapeOf(n.type).rot};opacity:${n.dim?0.3:1};border:${n.idea?'2px solid '+n.color:'none'};background:${n.idea?'var(--paper,#FAF9F5)':n.color};box-shadow:${n.ring?'0 0 0 3px var(--map,#F0EEE6), 0 0 0 5px #D97757':n.on?'0 0 0 6px '+n.color+'33':'0 0 0 2px var(--map,#F0EEE6)'};display:flex;align-items:center;justify-content:center`,
+        labelStyle: `left:${p.x}px;top:${p.y + sz / 2 + 6}px;font-size:${n.idea?13:12}px;font-weight:${n.on||n.idea?600:400};opacity:${n.dim?0.35:1};color:var(--ink,#141413)` }; });
+    const hn = list.find(n => (n.id || n.title) === this.state.hov), tip = tipFor(hn, hn ? hn.px : 0, hn ? hn.py : 0, w, h, 16);
+    return { modeIcon: byTime ? 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4' : 'M6 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M18 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M18 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8 7l8 10M8 6h8', axis, axisLine, modeLabel, modeStyle, byTime, hasTip: !!hn, tip, unhover: () => this.setState({ hov: null }), dim: this.props.dim ?? 1, elabels, w, h, viewBox: '0 0 ' + w + ' ' + h, gx: L + W / 2, gy: T + H / 2, gr: Math.max(W, H) * 0.6, edges, nodes: list, rootRef: (el) => { this.el = el; } };
+  }
+}
+</script>
+</body>
+</html>

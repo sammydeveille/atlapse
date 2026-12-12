@@ -1,0 +1,702 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Curious.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 G \u00b7 Curiosity: you might also wonder, continue, what is new",
+      "w": 1440,
+      "x": 0,
+      "y": 15786
+    },
+    "DemoBlues.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 8 \u00b7 Music \u00b7 a listening path across the Atlantic",
+      "w": 1440,
+      "x": 3040,
+      "y": 7926
+    },
+    "DemoCO2.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 11 \u00b7 Science teacher \u00b7 the timeline as a chart",
+      "w": 1440,
+      "x": 1520,
+      "y": 8946
+    },
+    "DemoDialectics.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 9 \u00b7 Philosophy \u00b7 an attributed claim, not a fact",
+      "w": 1440,
+      "x": 0,
+      "y": 8946
+    },
+    "DemoFermat.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C15 \u00b7 Nothing to map: entries instead of the globe",
+      "w": 1440,
+      "x": 6080,
+      "y": -3400
+    },
+    "DemoPhoto.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 7 \u00b7 Photography \u00b7 rows by kind, an image strip",
+      "w": 1440,
+      "x": 1520,
+      "y": 7926
+    },
+    "DemoPlebiscites.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 4 \u00b7 Journalist \u00b7 one place, so time and quantities lead",
+      "w": 1440,
+      "x": 3040,
+      "y": 5886
+    },
+    "DemoRevolutions.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 1 \u00b7 History teacher \u00b7 Age of Revolutions, comparing three",
+      "w": 1440,
+      "x": 0,
+      "y": 4866
+    },
+    "DemoRevolutionsPresent.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 1 \u00b7 History teacher \u00b7 the same, in Present width",
+      "w": 1440,
+      "x": 1520,
+      "y": 4866
+    },
+    "DemoVanGogh.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C14 \u00b7 A demo search in the new layout: Van Gogh, The Starry Night",
+      "w": 1440,
+      "x": 4560,
+      "y": -3400
+    },
+    "DemoVanGoghHeld.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 3 \u00b7 Art lover \u00b7 the same works, where they are held",
+      "w": 1440,
+      "x": 1520,
+      "y": 5886
+    },
+    "DemoVolcanoes.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 6 \u00b7 Nature \u00b7 deep time on a log scale",
+      "w": 1440,
+      "x": 0,
+      "y": 7926
+    },
+    "DemoWaves.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 5 \u00b7 Student \u00b7 the wave equation, on the graph",
+      "w": 1440,
+      "x": 0,
+      "y": 6906
+    },
+    "DemoWavesCompare.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 5 \u00b7 Student \u00b7 comparing two tsunamis",
+      "w": 1440,
+      "x": 3040,
+      "y": 6906
+    },
+    "DemoWavesModel.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 5 \u00b7 Student \u00b7 a model shown where it applies",
+      "w": 1440,
+      "x": 1520,
+      "y": 6906
+    },
+    "DetailPanel.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Component \u00b7 Component: detail panel",
+      "w": 480,
+      "x": 1520,
+      "y": 1243
+    },
+    "GalleryLayer.dc.html": {
+      "h": 700,
+      "is_interactive": true,
+      "title": "Component \u00b7 Component: gallery layer",
+      "w": 960,
+      "x": 5232,
+      "y": 1243
+    },
+    "GraphLayer.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Component \u00b7 Component: graph layer",
+      "w": 960,
+      "x": 3040,
+      "y": 1243
+    },
+    "Home.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 I \u00b7 Home: click the Atlas logo. The globe turns, search waits in the middle",
+      "w": 1440,
+      "x": 3040,
+      "y": 15786
+    },
+    "JourneyAnswerEntity.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 3a \u00b7 First answer: it names one thing, so it opens",
+      "w": 1440,
+      "x": 0,
+      "y": 11346
+    },
+    "JourneyAnswerPattern.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 3c \u00b7 First answer: a pattern, found by kinds and dates",
+      "w": 1440,
+      "x": 3040,
+      "y": 11346
+    },
+    "JourneyAnswerSet.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 3b \u00b7 First answer: a set, shown by its shape",
+      "w": 1440,
+      "x": 1520,
+      "y": 11346
+    },
+    "JourneyEmpty.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 1 \u00b7 Empty: invite, don\u2019t wait",
+      "w": 1440,
+      "x": 0,
+      "y": 10326
+    },
+    "JourneyExpand.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 5 \u00b7 Explore from here: follow threads, keep a trail",
+      "w": 1440,
+      "x": 1520,
+      "y": 12366
+    },
+    "JourneyRefine.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 4 \u00b7 Refine: chips, filters and the timeline together",
+      "w": 1440,
+      "x": 0,
+      "y": 12366
+    },
+    "JourneyTypeEntity.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 2a \u00b7 Typing: suggestions grouped by kind, from every collection",
+      "w": 1440,
+      "x": 1520,
+      "y": 10326
+    },
+    "JourneyTypeParse.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 2b \u00b7 Typing: the question read back as chips",
+      "w": 1440,
+      "x": 3040,
+      "y": 10326
+    },
+    "LayoutCollapsed.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 B \u00b7 Sidebar collapsed, reading an entry: the lens gets the room",
+      "w": 1440,
+      "x": 1520,
+      "y": 13746
+    },
+    "LayoutDefault.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 A \u00b7 Sidebar with recent sessions, search on top, results under it",
+      "w": 1440,
+      "x": 0,
+      "y": 13746
+    },
+    "LeadGallery.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 E2 \u00b7 Gallery leads: a discography is mostly works to look at, so it opens as a mosaic",
+      "w": 1440,
+      "x": 4560,
+      "y": 14766
+    },
+    "LeadPlace.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 F \u00b7 Place leads: three continents, so the globe stays in front",
+      "w": 1440,
+      "x": 3040,
+      "y": 14766
+    },
+    "LeadTime.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 E \u00b7 Timeline view, picked by hand: the same discography laid out by date, one city over 35 years",
+      "w": 1440,
+      "x": 1520,
+      "y": 14766
+    },
+    "LibraryGallery.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C16 \u00b7 Library",
+      "w": 1440,
+      "x": 0,
+      "y": -2400
+    },
+    "LibraryList.dc.html": {
+      "h": 520,
+      "is_interactive": true,
+      "title": "Component \u00b7 Component: library list",
+      "w": 400,
+      "x": 2080,
+      "y": 1243
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 963,
+      "is_interactive": true,
+      "title": "Component \u00b7 Atlas: desktop explorer",
+      "w": 1686,
+      "x": 0,
+      "y": 0
+    },
+    "MapLayer.dc.html": {
+      "h": 900,
+      "title": "Component \u00b7 Component: map layer",
+      "w": 960,
+      "x": 0,
+      "y": 1243
+    },
+    "Projects.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 H \u00b7 Projects: searches and factbooks grouped by purpose",
+      "w": 1440,
+      "x": 1520,
+      "y": 15786
+    },
+    "ProjectsGallery.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C18 \u00b7 Projects",
+      "w": 1440,
+      "x": 3040,
+      "y": -2400
+    },
+    "ScreenCompare.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 Search \u00b7 comparison (two or more picked)",
+      "w": 1440,
+      "x": 3040,
+      "y": 2466
+    },
+    "ScreenGraph.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 Search \u00b7 graph (results without a place)",
+      "w": 1440,
+      "x": 3040,
+      "y": 3486
+    },
+    "ScreenLibrary.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 Library",
+      "w": 1440,
+      "x": 0,
+      "y": 3486
+    },
+    "ScreenRead.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 Search \u00b7 entry (one open)",
+      "w": 1440,
+      "x": 1520,
+      "y": 2466
+    },
+    "ScreenSearch.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 Search \u00b7 overview (nothing picked)",
+      "w": 1440,
+      "x": 0,
+      "y": 2466
+    },
+    "ScreenSettings.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 Settings",
+      "w": 1440,
+      "x": 1520,
+      "y": 3486
+    },
+    "SearchBar.dc.html": {
+      "h": 120,
+      "is_interactive": true,
+      "title": "Component \u00b7 Component: search bar",
+      "w": 760,
+      "x": 4392,
+      "y": 1243
+    },
+    "SearchResults.dc.html": {
+      "h": 640,
+      "is_interactive": true,
+      "title": "Component \u00b7 Component: search and results",
+      "w": 400,
+      "x": 1040,
+      "y": 1243
+    },
+    "SettingsCard.dc.html": {
+      "h": 560,
+      "is_interactive": true,
+      "title": "Component \u00b7 Component: settings card",
+      "w": 400,
+      "x": 2560,
+      "y": 1243
+    },
+    "Sidebar.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Component \u00b7 Component: sidebar",
+      "w": 232,
+      "x": 4080,
+      "y": 1243
+    },
+    "SourcesAuto.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 D \u00b7 Sources, phase 2: picked automatically, the same list as a fallback",
+      "w": 1440,
+      "x": 0,
+      "y": 14766
+    },
+    "SourcesManual.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Legacy \u00b7 C \u00b7 Sources, phase 1: chosen by hand next to the search bar",
+      "w": 1440,
+      "x": 3040,
+      "y": 13746
+    },
+    "StateMachine.dc.html": {
+      "h": 680,
+      "title": "Component \u00b7 State machine",
+      "w": 1048,
+      "x": 1766,
+      "y": 0
+    },
+    "Timeline.dc.html": {
+      "h": 88,
+      "is_interactive": true,
+      "title": "Component \u00b7 Component: timeline",
+      "w": 912,
+      "x": 1040,
+      "y": 1963
+    },
+    "SearchTop.dc.html": {
+      "x": 4560,
+      "y": 2466,
+      "w": 1440,
+      "h": 900,
+      "title": "Legacy \u00b7 Search, top level after a first search: the bar stays at the top",
+      "is_interactive": true
+    },
+    "SearchOverview.dc.html": {
+      "x": 6080,
+      "y": 2466,
+      "w": 1440,
+      "h": 900,
+      "title": "Legacy \u00b7 Search overview: \u201cparis\u201d sorted by type before any view opens",
+      "is_interactive": true
+    },
+    "RealmModel.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C20 \u00b7 Model: levels, steps, bridges",
+      "w": 1440,
+      "x": 6080,
+      "y": -2400
+    },
+    "Realm1Meaning.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C03 \u00b7 Prism: \u201cMercury\u201d splits into its meanings",
+      "w": 1440,
+      "x": 3040,
+      "y": -5400
+    },
+    "Realm2Overview.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C04 \u00b7 Realm, Cards: banner, start here, sections",
+      "w": 1440,
+      "x": 4560,
+      "y": -5400
+    },
+    "Realm3Entry.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C07 \u00b7 Entry: solid links step, dotted links bridge",
+      "w": 1440,
+      "x": 1520,
+      "y": -4400
+    },
+    "Realm4Bridge.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C08 \u00b7 Bridge preview: where it goes and why",
+      "w": 1440,
+      "x": 3040,
+      "y": -4400
+    },
+    "Realm5Crossed.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C09 \u00b7 Crossed: path in the header, anchor, Back",
+      "w": 1440,
+      "x": 4560,
+      "y": -4400
+    },
+    "Realm6Trail.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C10 \u00b7 Title menu: trail, other meanings, actions",
+      "w": 1440,
+      "x": 6080,
+      "y": -4400
+    },
+    "Realm7Again.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C11 \u00b7 Back at the Prism: visited meaning",
+      "w": 1440,
+      "x": 0,
+      "y": -3400
+    },
+    "RealmFlow.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Component \u00b7 RealmFlow component (clickable: start at any step)",
+      "w": 1440,
+      "x": 6080,
+      "y": 17086
+    },
+    "RealmEndToEnd.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C01 \u00b7 Landing, end to end: type a term, or pick a recent",
+      "w": 1440,
+      "x": 0,
+      "y": -5400
+    },
+    "Realm8Searches.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C12 \u00b7 Searches in the sidebar, as in Claude",
+      "w": 1440,
+      "x": 1520,
+      "y": -3400
+    },
+    "Realm9Hidden.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C13 \u00b7 Sidebar hidden: searches in the title menu",
+      "w": 1440,
+      "x": 3040,
+      "y": -3400
+    },
+    "RealmArticle.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C05 \u00b7 Realm, Article: encyclopedia layout",
+      "w": 1440,
+      "x": 6080,
+      "y": -5400
+    },
+    "RealmSet.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C06 \u00b7 Set: Places on Mercury, on the map, list in the panel",
+      "w": 1440,
+      "x": 0,
+      "y": -4400
+    },
+    "ConNewSearch.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C02 \u00b7 New search",
+      "w": 1440,
+      "x": 1520,
+      "y": -5400
+    },
+    "ConFactbook.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C17 \u00b7 Factbook opened as a realm",
+      "w": 1440,
+      "x": 1520,
+      "y": -2400
+    },
+    "ConSettings.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "C19 \u00b7 Settings, over the current screen",
+      "w": 1440,
+      "x": 4560,
+      "y": -2400
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-10T11:15:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "file": "Main.dc.html",
+    "view": "focused"
+  },
+  "notes": {
+    "components": {
+      "kind": "title1",
+      "maxW": 5160,
+      "text": "Components",
+      "w": 240,
+      "x": 0,
+      "y": 1000
+    },
+    "demos": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Demo use cases",
+      "x": 0,
+      "y": 4626
+    },
+    "journey": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Search journey: from an empty bar to a factbook",
+      "x": 0,
+      "y": 10086
+    },
+    "journeyNext": {
+      "fill": "orange",
+      "text": "Steps 6 and 7 (compare, deep dive, save and present) are shown in the Demo use cases section above: Revolutions, comparing three, and the same in Present width.",
+      "w": 420,
+      "x": 3040,
+      "y": 12366
+    },
+    "layout": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Unified layout, sources, lead dimension, curiosity",
+      "x": 0,
+      "y": 13506
+    },
+    "screens": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Screens by state",
+      "x": 0,
+      "y": 2223
+    }
+  },
+  "order": [
+    "RealmEndToEnd.dc.html",
+    "ConNewSearch.dc.html",
+    "Realm1Meaning.dc.html",
+    "Realm2Overview.dc.html",
+    "RealmArticle.dc.html",
+    "RealmSet.dc.html",
+    "Realm3Entry.dc.html",
+    "Realm4Bridge.dc.html",
+    "Realm5Crossed.dc.html",
+    "Realm6Trail.dc.html",
+    "Realm7Again.dc.html",
+    "Realm8Searches.dc.html",
+    "Realm9Hidden.dc.html",
+    "DemoVanGogh.dc.html",
+    "DemoFermat.dc.html",
+    "LibraryGallery.dc.html",
+    "ConFactbook.dc.html",
+    "ProjectsGallery.dc.html",
+    "ConSettings.dc.html",
+    "RealmModel.dc.html",
+    "Main.dc.html",
+    "MapLayer.dc.html",
+    "SearchResults.dc.html",
+    "DetailPanel.dc.html",
+    "Timeline.dc.html",
+    "StateMachine.dc.html",
+    "ScreenSearch.dc.html",
+    "ScreenCompare.dc.html",
+    "ScreenRead.dc.html",
+    "ScreenLibrary.dc.html",
+    "ScreenSettings.dc.html",
+    "LibraryList.dc.html",
+    "SettingsCard.dc.html",
+    "GraphLayer.dc.html",
+    "ScreenGraph.dc.html",
+    "DemoRevolutions.dc.html",
+    "DemoRevolutionsPresent.dc.html",
+    "DemoVanGoghHeld.dc.html",
+    "DemoPlebiscites.dc.html",
+    "DemoWaves.dc.html",
+    "DemoWavesModel.dc.html",
+    "DemoWavesCompare.dc.html",
+    "DemoVolcanoes.dc.html",
+    "DemoPhoto.dc.html",
+    "DemoBlues.dc.html",
+    "DemoDialectics.dc.html",
+    "DemoCO2.dc.html",
+    "JourneyEmpty.dc.html",
+    "JourneyTypeEntity.dc.html",
+    "JourneyTypeParse.dc.html",
+    "JourneyAnswerEntity.dc.html",
+    "JourneyAnswerSet.dc.html",
+    "JourneyAnswerPattern.dc.html",
+    "JourneyRefine.dc.html",
+    "JourneyExpand.dc.html",
+    "LayoutDefault.dc.html",
+    "LayoutCollapsed.dc.html",
+    "SourcesManual.dc.html",
+    "SourcesAuto.dc.html",
+    "LeadTime.dc.html",
+    "LeadPlace.dc.html",
+    "Curious.dc.html",
+    "Projects.dc.html",
+    "Sidebar.dc.html",
+    "SearchBar.dc.html",
+    "Home.dc.html",
+    "LeadGallery.dc.html",
+    "GalleryLayer.dc.html",
+    "SearchTop.dc.html",
+    "SearchOverview.dc.html",
+    "RealmFlow.dc.html"
+  ],
+  "pages": [],
+  "title": "Atlas of time"
+}

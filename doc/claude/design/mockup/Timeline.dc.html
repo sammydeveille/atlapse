@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timeline</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+.bracket{position:absolute;transform:translateY(-50%);padding:0;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.bracket:hover{background:var(--slot2,#E8E6DC)}
+body{margin:0}
+.tick{position:absolute;transform:translate(-50%,-50%) rotate(var(--rot,0deg));border:none;padding:0;cursor:pointer;border-radius:999px;display:flex;align-items:center;justify-content:center;transition:transform .12s ease}
+.tick:hover{transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(1.18)}
+.scrub{position:absolute;left:0;right:0;width:100%;height:20px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;pointer-events:none}
+.scrub::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:6px;height:20px;border-radius:3px;background:#D97757;cursor:ew-resize}
+.scrub::-moz-range-thumb{pointer-events:auto;width:6px;height:20px;border:none;border-radius:3px;background:#D97757;cursor:ew-resize}
+</style>
+</helmet>
+<div style="position: absolute; inset: 0; box-sizing: border-box; padding: {{pad}}; background: var(--glass,#FAF9F5F2); border: 1px solid var(--line,#E8E6DC); border-radius: 20px; box-shadow: 0 10px 32px var(--shadow,#14141314); font-family: Inter, system-ui, sans-serif; color: var(--ink,#141413); display: flex; flex-direction: {{flexDir}}; align-items: {{alignItems}}; gap: {{gap}}">
+<sc-if value="{{detail}}" hint-placeholder-val="{{ false }}">
+<div style="flex-shrink: 0; display: flex; align-items: baseline; gap: 12px; min-width: 0">
+<span title="{{note}}" style="flex: 1; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{caption}}</span>
+<sc-if value="{{hasRowModes}}" hint-placeholder-val="{{ false }}"><div role="radiogroup" aria-label="Rows" style="flex-shrink: 0; display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--slot,#F0EEE6)"><sc-for list="{{rowModes}}" as="rm" hint-placeholder-count="3"><button role="radio" aria-checked="{{rm.current}}" onClick="{{rm.pick}}" style="{{rm.style}}">{{rm.label}}</button></sc-for></div></sc-if>
+<span title="Showing up to this date" style="flex-shrink: 0; font-size: 12px; color: var(--muted,#73726C)">{{untilLabel}}</span>
+</div>
+</sc-if>
+<div ref="{{trackRef}}" style="{{trackStyle}}">
+<sc-for list="{{rowLines}}" as="r" hint-placeholder-count="0">
+<div style="{{r.line}}"></div>
+<span style="{{r.label}}">{{r.text}}</span>
+</sc-for>
+<div style="{{axisStyle}}"></div>
+<sc-for list="{{eras}}" as="g" hint-placeholder-count="5">
+<span style="{{g.mark}}"></span>
+<span style="{{g.style}}">{{g.label}}</span>
+</sc-for>
+<sc-if value="{{hasSeries}}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" viewBox="0 0 1000 100" preserveAspectRatio="none" style="{{seriesBox}}">
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="1">
+<polyline points="{{l.points}}" fill="none" stroke="{{l.color}}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"></polyline>
+</sc-for>
+</svg>
+</sc-if>
+<div style="{{fadeStyle}}"></div>
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="0">
+<span style="{{b.style}}"></span>
+</sc-for>
+<sc-for list="{{brackets}}" as="bk" hint-placeholder-count="0">
+<button class="bracket" onClick="{{openView}}" onMouseEnter="{{bk.hover}}" onMouseLeave="{{unhover}}" onFocus="{{bk.hover}}" onBlur="{{unhover}}" aria-label="{{bk.label}}" style="{{bk.style}}"><span style="{{bk.countStyle}}">{{bk.count}}</span></button>
+</sc-for>
+<sc-for list="{{ticks}}" as="e" hint-placeholder-count="8">
+<button class="tick" onClick="{{e.pick}}" onMouseEnter="{{e.hover}}" onMouseLeave="{{unhover}}" onFocus="{{e.hover}}" onBlur="{{unhover}}" aria-label="{{e.title}}" style="{{e.tickStyle}}"><sc-if value="{{e.showIcon}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{e.iconColor}}" stroke-width="2.2" style="transform: rotate(calc(var(--rot, 0deg) * -1))" stroke-linecap="round" stroke-linejoin="round"><path d="{{e.icon}}"></path></svg></sc-if></button>
+</sc-for>
+<input class="scrub" type="range" min="0" max="1000" step="1" value="{{u}}" onChange="{{onScrub}}" aria-label="Show entries up to a date" style="{{scrubStyle}}">
+<sc-if value="{{hasTip}}" hint-placeholder-val="{{ false }}">
+<div role="tooltip" style="{{tip.style}}">
+<span style="flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: {{tip.tint}}; color: {{tip.color}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{tip.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{tip.name}}</span>
+<span style="font-size: 12px; color: var(--muted,#73726C); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{tip.sub}}</span>
+<span style="font-size: 11px; color: var(--muted,#73726C)">{{tip.hint}}</span>
+</span>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{notDetail}}" hint-placeholder-val="{{ true }}">
+<span title="Showing up to this date" style="flex-shrink: 0; font-size: 12px; color: var(--muted,#73726C); white-space: nowrap; align-self: center">{{untilLabel}}</span>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"events":{"editor":null},"until":{"editor":null},"onUntil":{"editor":null},"caption":{"editor":null},"kicker":{"editor":null},"min":{"editor":null},"max":{"editor":null},"scale":{"editor":null},"rows":{"editor":null},"series":{"editor":null},"note":{"editor":null},"rowModes":{"editor":null},"onOpenView":{"editor":null},"large":{"editor":null},"detail":{"editor":null},"$preview":{"width":912,"height":104}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tw: 800, hov: null }; }
+  componentDidMount() { if (this.el && typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(() => { const r = this.el.getBoundingClientRect(); if (r.width && Math.abs(r.width - this.state.tw) > 2) this.setState({ tw: r.width }); }); this.ro.observe(this.el); } }
+  componentWillUnmount() { if (this.ro) this.ro.disconnect(); }
+  renderVals() {
+    const detail = !!this.props.detail, log = this.props.scale === 'log';
+    const ev0 = this.props.events ?? [{ title: 'Uruk tablets', name: 'Uruk tablets', sub: 'Uruk · 3300 BCE', year: -3300, color: '#0F5F5C', on: true, q: null }, { title: 'Gutenberg press', name: 'Gutenberg press', sub: 'Mainz · 1455', year: 1455, color: '#3B4BA8', q: null }];
+    let min = this.props.min ?? -3500, max = this.props.max ?? 1500;
+    const hasSeries = detail && !!(this.props.series && this.props.series.length);
+    // expanded, linear: fit the range to what is shown so the track uses its full width
+    if (detail && !log && !hasSeries) { const ys = ev0.map(e => e.year).filter(y => y >= min && y <= max);
+      if (ys.length) { const lo = Math.min(...ys), hi = Math.max(...ys), pad = Math.max(2, (hi - lo) * 0.04); min = Math.max(min, Math.floor(lo - pad)); max = Math.min(max, Math.ceil(hi + pad)); } }
+    const NOW = 2025.5, tMax = NOW - min, tMin = 10;
+    const pos = (y) => log ? Math.max(0, Math.min(1, 1 - Math.log(Math.max(tMin, NOW - y) / tMin) / Math.log(tMax / tMin))) : (y - min) / (max - min);
+    const inv = (u) => log ? Math.round(NOW - tMin * Math.exp((1 - u) * Math.log(tMax / tMin))) : Math.round(min + u * (max - min));
+    const yl = (y) => y <= -10000 ? Math.round((NOW - y) / 1000).toLocaleString('en-GB') + ',000 years ago' : y < 0 ? (-y) + ' BCE' : String(y);
+    // expanded rows: the row name sits in a gutter, level with its line; each row is one fixed height so the card is only as tall as it needs
+    const rows = detail && !hasSeries ? (this.props.rows ?? []) : [], R = detail && !hasSeries ? Math.max(1, rows.length) : 0;
+    const G = detail && !hasSeries && rows.length ? 132 : 0, RH = 56, AX = 36;
+    const tw = Math.max(200, this.state.tw - G);
+    const X = (u) => G ? `calc(${G}px + ${(u * 100).toFixed(3)}% - ${(u * G).toFixed(1)}px)` : (u * 100).toFixed(3) + '%';
+    const axisY = !detail ? 32 : hasSeries ? 200 : R * RH + 4, rowY = (i) => R ? RH * (i + 0.5) : axisY;
+    const ev = ev0.filter(e => e.year >= min && e.year <= max);
+    const until = Math.min(max, this.props.until ?? max);
+    const barH = detail ? 26 : 0, ICON = 22;
+    // expanded: icons that would overlap step above or below their line
+    const off = {};
+    if (detail && !hasSeries) { const last = {}; const LV = [0, -15, 15];
+      ev.slice().sort((a, b) => a.year - b.year).forEach((e, i) => { const r = e.row || 0, px = pos(e.year) * tw; last[r] = last[r] || LV.map(() => -1e9);
+        let k = last[r].findIndex(x => px - x >= ICON + 2); if (k < 0) k = last[r].indexOf(Math.min(...last[r])); last[r][k] = px; off[e.title] = LV[k]; }); }
+    // one shape per type, as in the results list: people round, events diamonds, works squares, places pins, ideas hollow rings
+    const shapeOf = (t) => t === 'event' ? { r: '2px', rot: '45deg', k: 0.82 } : t === 'work' ? { r: '3px', rot: '0deg', k: 0.9 } : t === 'place' ? { r: '50% 50% 50% 0', rot: '-45deg', k: 1 } : { r: '999px', rot: '0deg', k: 1 };
+    const hov = this.state.hov;
+    // Timeline control: one line. With many results, points closer than 22 px are bracketed into a region with a count;
+    // hovering a region shows its span, clicking it opens the Timeline view
+    const brackets = [], hidden = new Set();
+    if (!detail && ev.length > 12) { const srt = ev.map((e, i) => ({ e, i, px: pos(e.year) * tw })).sort((a, b) => a.px - b.px); let run = [];
+      const flush = () => { if (run.length >= 3) { const lo = run[0], hi = run[run.length - 1], bi = brackets.length; run.forEach(r => hidden.add(r.i));
+          const yrs = yl(lo.e.year) + (hi.e.year !== lo.e.year ? '–' + yl(hi.e.year) : '');
+          brackets.push({ count: String(run.length), label: run.length + ' entries, ' + yrs, years: yrs, px: (lo.px + hi.px) / 2, color: run[0].e.color,
+            hover: () => this.setState({ hov: 'b' + bi }),
+            style: `left:${lo.px - 7}px;top:${axisY}px;width:${Math.max(26, hi.px - lo.px + 14)}px;height:16px;border-radius:999px;border:1.5px solid var(--ink,#141413);background:var(--paper,#FAF9F5)`,
+            countStyle: 'font-size:10px;font-weight:600;line-height:1;color:var(--ink,#141413)' }); }
+        run = []; };
+      srt.forEach(p => { if (run.length && p.px - run[run.length - 1].px > 22) flush(); run.push(p); }); flush(); }
+    const ticks = ev.map((e, i) => { const y = rowY(e.row || 0) + (off[e.title] || 0), x = X(pos(e.year)), sz = detail && !hasSeries ? (e.on ? 26 : ICON) : (e.on ? 13 : 9);
+      if (hidden.has(i)) return null;
+      return { ...e, iconColor: e.type === 'idea' ? e.color : '#FFFFFF', showIcon: detail && !hasSeries && !!e.icon, hover: () => this.setState({ hov: i }),
+        tickStyle: `left:${x};top:${y}px;width:${Math.round(sz * shapeOf(e.type).k)}px;height:${Math.round(sz * shapeOf(e.type).k)}px;border-radius:${shapeOf(e.type).r};--rot:${shapeOf(e.type).rot};background:${e.type === 'idea' ? 'var(--paper,#FAF9F5)' : e.color};border:${e.type === 'idea' ? '2px solid ' + e.color : 'none'};box-sizing:border-box;opacity:${e.dim?0.3:1};box-shadow:${e.on?'0 0 0 3px var(--paper,#FAF9F5), 0 0 0 4px '+e.color:detail?'0 0 0 2px var(--paper,#FAF9F5)':'none'}` }; });
+    const tickList = ticks.filter(Boolean);
+    // hover preview: a small tile above the point, kept inside the card's edges
+    const TW = 248, hb = typeof hov === 'string' ? brackets[+hov.slice(1)] : null, hev = hov != null && !hb ? ev[hov] : null;
+    let tip = { style: 'display:none', name: '', sub: '', hint: '', icon: '', color: '', tint: '' };
+    if (hb) { const left = Math.max(G - 8, Math.min(this.state.tw - TW + 8, hb.px - TW / 2));
+      tip = { name: hb.count + ' entries', sub: hb.years, hint: 'Click to see them in the Timeline view', icon: 'M4 6h16M4 12h16M4 18h16', color: hb.color, tint: hb.color + '1F',
+        style: `position:absolute;z-index:5;left:${left}px;top:-14px;width:${TW}px;box-sizing:border-box;transform:translateY(-100%);display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--paper,#FAF9F5);border:1px solid var(--line,#E8E6DC);box-shadow:0 12px 32px var(--shadow,#14141324);pointer-events:none;color:var(--ink,#141413)` }; }
+    else if (hev) { const px = G + pos(hev.year) * tw, left = Math.max(G - 8, Math.min(this.state.tw - TW + 8, px - TW / 2));
+      const top = detail ? rowY(hev.row || 0) + (off[hev.title] || 0) - 18 : -14;
+      tip = { name: hev.name || hev.title, sub: [hev.sub, hev.qLabel].filter(Boolean).join(' · '), hint: 'Click to open', icon: hev.icon || '', color: hev.color, tint: hev.color + '1F',
+        style: `position:absolute;z-index:5;left:${left}px;top:${top}px;width:${TW}px;box-sizing:border-box;transform:translateY(-100%);display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--paper,#FAF9F5);border:1px solid var(--line,#E8E6DC);box-shadow:0 12px 32px var(--shadow,#14141324);pointer-events:none;color:var(--ink,#141413)` }; }
+    const bars = hasSeries || !detail ? [] : ev.filter(e => e.q != null).map(e => { const y = rowY(e.row || 0), hgt = Math.round(e.q * barH);
+      return { style: `position:absolute;left:${X(pos(e.year))};top:${y - hgt}px;width:4px;height:${hgt}px;transform:translateX(-50%);border-radius:2px 2px 0 0;background:${e.color};opacity:${e.dim?0.25:0.45}` }; });
+    const rowLines = rows.map((t, i) => ({ text: t,
+      line: `position:absolute;left:${G}px;right:0;top:${rowY(i)}px;height:1px;background:var(--line,#E8E6DC)`,
+      label: `position:absolute;left:0;top:${rowY(i)}px;transform:translateY(-50%);width:${G - 16}px;font-size:12px;color:var(--muted,#73726C);white-space:nowrap;overflow:hidden;text-overflow:ellipsis` }));
+    let eraYears;
+    if (log) eraYears = [100000, 10000, 1000, 100].map(t => NOW - t).filter(y => y > min);
+    else { const span = max - min, raw = span / (detail ? Math.max(6, Math.round(tw / 110)) : 6), p = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(k => k * p).find(k => k >= raw);
+      eraYears = []; for (let y = Math.ceil(min / step) * step; y <= max; y += step) eraYears.push(y); }
+    const eraLabel = (y) => log ? Math.round(NOW - y).toLocaleString('en-GB') + ' yrs ago' : y < 0 ? (-y) + ' BC' : y === 0 ? '0' : String(y);
+    const eras = eraYears.map(y => ({ label: eraLabel(y),
+      mark: `position:absolute;left:${X(pos(y))};top:${axisY - 4}px;width:1px;height:8px;background:var(--line2,#D1CFC5)`,
+      style: `position:absolute;left:${X(pos(y))};top:${axisY + 8}px;transform:translateX(-50%);font-size:11px;color:var(--muted,#73726C);white-space:nowrap;opacity:0.85` }));
+    const lines = (this.props.series ?? []).map(sr => ({ color: sr.color, points: sr.pts.map(p => (pos(p.year) * 1000).toFixed(1) + ',' + (100 - p.v * 100).toFixed(1)).join(' ') }));
+    const u = Math.round(pos(until) * 1000);
+    return { trackRef: (el) => { this.el = el; }, detail, notDetail: !detail, pad: detail ? '16px 24px 12px' : '0 20px 0 24px', alignItems: detail ? 'stretch' : 'stretch', flexDir: detail ? 'column' : 'row', gap: detail ? '12px' : '16px',
+      trackStyle: `position:relative;flex:1;min-width:0;min-height:0`,
+      ticks: tickList, brackets, openView: this.props.onOpenView ?? (() => {}), hasRowModes: detail && (this.props.rowModes ?? []).length > 1,
+      rowModes: (this.props.rowModes ?? []).map(m => ({ ...m, current: m.on ? 'true' : 'false', style: `height:26px;padding:0 10px;border:none;border-radius:999px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;background:${m.on?'var(--paper,#FAF9F5)':'transparent'};color:${m.on?'var(--ink,#141413)':'var(--muted,#73726C)'};box-shadow:${m.on?'0 1px 2px var(--shadow,#14141324)':'none'}` })), bars, eras, rowLines, lines, hasSeries, u, untilLabel: yl(until), hasTip: !!hev || !!hb, tip, unhover: () => this.setState({ hov: null }),
+      seriesBox: `position:absolute;left:0;right:0;top:4px;height:${axisY - 8}px;width:100%;overflow:visible`,
+      axisStyle: R && rows.length ? `position:absolute;left:${G}px;right:0;top:${axisY}px;height:1px;background:var(--line2,#D1CFC5)` : `position:absolute;left:0;right:0;top:${axisY}px;height:1px;background:var(--line2,#D1CFC5)`,
+      scrubStyle: `top:${axisY - 10}px;left:${G}px;width:calc(100% - ${G}px)`,
+      onScrub: (ev) => (this.props.onUntil ?? (() => {}))(inv(+ev.target.value / 1000)),
+      fadeStyle: `position:absolute;top:0;bottom:0;right:0;left:${X(pos(until))};background:var(--glass,#FAF9F5F2);opacity:0.75;pointer-events:none`,
+      note: this.props.note ?? '', caption: this.props.caption ?? 'All entries' };
+  }
+}
+</script>
+</body>
+</html>

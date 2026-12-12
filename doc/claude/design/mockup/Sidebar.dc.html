@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidebar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500;600&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<nav aria-label="Main" style="position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 18px 12px 14px; background: var(--paper,#FAF9F5); border-right: 1px solid var(--line,#E8E6DC); border-radius: 0 16px 16px 0; font-family: Inter, system-ui, sans-serif; color: var(--ink,#141413); overflow: hidden">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 40px; padding: 0 6px 0 8px; margin-bottom: 10px">
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}"><button onClick="{{goHome}}" aria-label="Atlas home" title="Home" style="padding: 0; border: none; background: transparent; color: inherit; cursor: pointer; font-family: 'Newsreader', Georgia, serif; font-size: 26px; line-height: 1; letter-spacing: -0.01em">Atlas</button></sc-if>
+<button onClick="{{toggle}}" aria-label="{{toggleLabel}}" title="{{toggleLabel}}" style="width: 32px; height: 32px; padding: 0; border: none; border-radius: 8px; background: transparent; color: var(--muted,#73726C); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M9 4v16"></path></svg></button>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -4px; padding: 0 4px">
+<button onClick="{{newSearch}}" aria-label="New search" title="New search (⌘K)" style="{{newStyle}}"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 999px; background: #D97757; color: #FAF9F5; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-left: -2px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span><span>New search</span></button>
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="3">
+<button onClick="{{sec.pick}}" aria-current="{{sec.current}}" aria-label="{{sec.label}}" title="{{sec.label}}" style="{{sec.style}}">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{sec.icon}}"></path></svg>
+<span style="flex: 1; text-align: left">{{sec.label}}</span>
+</button>
+</sc-for>
+<sc-if value="{{hasRecents}}" hint-placeholder-val="{{ true }}">
+<span style="font-size: 12px; color: var(--muted,#73726C); padding: 14px 10px 4px">Recents</span>
+<sc-for list="{{recentRows}}" as="r" hint-placeholder-count="5">
+<button onClick="{{r.pick}}" aria-current="{{r.current}}" title="{{r.label}}" style="{{r.style}}"><span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left">{{r.label}}</span></button>
+</sc-for>
+</sc-if>
+</div>
+</sc-if>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line,#E8E6DC)">
+<button onClick="{{goSettings}}" aria-current="{{settingsCurrent}}" aria-label="Settings" title="Settings" style="{{settingsStyle}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg><sc-if value="{{open}}" hint-placeholder-val="{{ true }}">Settings</sc-if></button>
+</div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"open":{"editor":null},"toggle":{"editor":null},"view":{"editor":null},"goHome":{"editor":null},"goSearch":{"editor":null},"goLibrary":{"editor":null},"goProjects":{"editor":null},"goSettings":{"editor":null},"settingsOn":{"editor":null},"recents":{"editor":null},"libraryItems":{"editor":null},"projectItems":{"editor":null},"$preview":{"width":232,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = this.props, noop = () => {}, open = P.open ?? true, view = P.view ?? 'home';
+    const row = (on) => `display:flex;align-items:center;gap:10px;height:38px;padding:0 ${open ? 10 : 0}px;justify-content:${open ? 'flex-start' : 'center'};border:none;border-radius:10px;font:inherit;font-size:14px;cursor:pointer;background:${on?'var(--slot,#F0EEE6)':'transparent'};color:var(--ink,#141413);font-weight:${on?600:400}`;
+    const child = (on) => `display:flex;align-items:center;gap:8px;padding:6px 8px;border:none;border-radius:8px;background:${on?'var(--slot,#F0EEE6)':'transparent'};color:inherit;font:inherit;text-align:left;cursor:pointer`;
+    const IC = { search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4', library: 'M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.3l2.9-.8 3.5 14.4-2.9.8z', projects: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' };
+    const VIS = { public: 'Public', team: 'Team', private: 'Private' };
+    const recents = (P.recents ?? []).map(r => ({ label: r.label, sub: r.when, hasDots: true, dots: r.dots ?? [], hasColor: false, current: r.on ? 'true' : 'false', pick: r.pick ?? noop, style: child(r.on) }));
+    const lib = (P.libraryItems ?? []).map(c => ({ label: c.title, sub: (VIS[c.vis] || '') + ' · ' + (c.meta || ''), hasDots: false, hasColor: true, swatch: `flex-shrink:0;width:8px;height:8px;border-radius:2px;background:${(c.colors || ['#999'])[0]}`, current: c.on ? 'true' : 'false', pick: c.pick ?? noop, style: child(c.on) }));
+    const proj = (P.projectItems ?? []).map(c => ({ label: c.title, sub: (VIS[c.vis] || '') + ' · ' + (c.meta || ''), hasDots: false, hasColor: true, swatch: `flex-shrink:0;width:8px;height:8px;border-radius:2px;background:${(c.colors || ['#999'])[0]}`, current: c.on ? 'true' : 'false', pick: c.pick ?? noop, style: child(!!c.on) }));
+    // As in Claude: New search, the section rows, then Recents (the user's searches, most recent first)
+    const active = (k) => k !== 'search' && view === k;
+    const sections = [['search', 'Searches', P.goSearch], ['library', 'Library', P.goLibrary], ['projects', 'Projects', P.goProjects]]
+      .map(([k, label, fn]) => ({ label, icon: IC[k], pick: fn ?? noop, current: active(k) ? 'page' : 'false', style: row(active(k)).replace('height:38px', 'height:34px').replace('font-size:14px', 'font-size:14px;color:var(--ink,#141413)') }));
+    const recentRows = (P.recents ?? []).map(r => ({ label: r.label, current: r.on ? 'page' : 'false', pick: r.pick ?? noop,
+      style: `display:flex;align-items:center;height:32px;padding:0 10px;border:none;border-radius:8px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--ink,#141413);background:${r.on ? 'var(--slot,#F0EEE6)' : 'transparent'};font-weight:${r.on ? 500 : 400}` }));
+    return { open, sections, recentRows, hasRecents: recentRows.length > 0, newSearch: P.goSearch ?? noop, newStyle: row(false).replace('font-size:14px', 'font-size:14px;font-weight:500') + ';margin-bottom:4px',
+      toggle: P.toggle ?? noop, toggleLabel: open ? 'Close sidebar' : 'Open sidebar', goHome: P.goHome ?? noop,
+      goSettings: P.goSettings ?? noop, settingsCurrent: P.settingsOn ? 'page' : 'false', settingsStyle: row(!!P.settingsOn) };
+  }
+}
+</script>
+</body>
+</html>
