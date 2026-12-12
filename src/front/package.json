@@ -11,6 +11,7 @@
     "check:layers": "node scripts/check-layers.mjs"
   },
   "dependencies": {
+    "@atlapse/contract": "file:../../packages/contract",
     "@tanstack/react-query": "^5.51.1",
     "@trpc/client": "^11.0.0",
     "@trpc/server": "^11.0.0",
