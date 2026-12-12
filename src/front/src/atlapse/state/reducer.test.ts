@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { currentSearch, currentView, reducer, type Event } from './reducer';
+import { initialState, type AppState, type ViewState } from './types';
+import { decodeView, encodeView } from './url';
+
+const run = (events: Event[], s: AppState = initialState()) => events.reduce(reducer, s);
+const start = (topic = 'vincent'): Event => ({ type: 'searchStarted', id: 's1', query: 'van gogh', title: 'Vincent van Gogh', view: { v: 2, topic, filter: {} }, now: 1 });
+const labels = (s: AppState) => currentSearch(s)!.path.map((p) => [p.view.topic, p.view.focus ?? '', p.view.filter.types?.join(',') ?? '', p.view.filter.time?.join('-') ?? ''].join('|'));
+
+describe('reducer', () => {
+  it('starts a search on its topic', () => {
+    const s = run([start()]);
+    expect(currentView(s)?.topic).toBe('vincent');
+    expect(s.searches).toHaveLength(1);
+  });
+
+  it('opening another entry in the same topic replaces the entry step', () => {
+    const s = run([start(), { type: 'open', entry: 'starry', now: 2 }, { type: 'open', entry: 'sunfl', now: 3 }]);
+    expect(labels(s)).toEqual(['vincent|||', 'vincent|sunfl||']);
+  });
+
+  it('following a link that leaves the topic records via', () => {
+    const s = run([start(), { type: 'open', entry: 'starry', now: 2 }, { type: 'follow', link: 'p:starry>hokusai', topic: 'hokusai', entry: 'hokusai', out: true, now: 3 }]);
+    const path = currentSearch(s)!.path;
+    expect(path).toHaveLength(3);
+    expect(path[2].via).toBe('p:starry>hokusai');
+    expect(path[2].view.topic).toBe('hokusai');
+  });
+
+  it('loop rule: crossing back into a topic on the path cuts the path back to it', () => {
+    const s = run([
+      start(),
+      { type: 'open', entry: 'starry', now: 2 },
+      { type: 'follow', link: 'p:starry>hokusai', topic: 'hokusai', entry: 'hokusai', out: true, now: 3 },
+      { type: 'follow', link: 'p:hokusai>japon', topic: 'vincent', entry: 'japon', out: true, now: 4 },
+    ]);
+    expect(labels(s)).toEqual(['vincent|||', 'vincent|starry||', 'vincent|japon||']);
+    expect(currentSearch(s)!.path.every((p) => !p.via)).toBe(true);
+  });
+
+  it('goTo restores the exact view', () => {
+    const s1 = run([start(), { type: 'setTypes', types: ['work'], now: 2 }, { type: 'open', entry: 'starry', now: 3 }]);
+    const before = currentSearch(s1)!.path[1].view;
+    const s2 = reducer(s1, { type: 'goTo', index: 1, now: 4 });
+    expect(currentView(s2)).toEqual(before);
+    expect(currentSearch(s2)!.path).toHaveLength(2);
+  });
+
+  it('browser Back equals goTo(previous)', () => {
+    const s1 = run([start(), { type: 'open', entry: 'starry', now: 2 }]);
+    const back = reducer(s1, { type: 'goTo', index: 0, now: 3 });
+    expect(currentView(back)).toEqual(currentSearch(s1)!.path[0].view);
+  });
+
+  it('Settings never clears the view', () => {
+    const s1 = run([start(), { type: 'open', entry: 'starry', now: 2 }]);
+    const s2 = run([{ type: 'openSettings' }, { type: 'setSource', id: 'moma', on: false }, { type: 'closeOverlay' }], s1);
+    expect(currentView(s2)).toEqual(currentView(s1));
+  });
+
+  it('panel width survives every event except setPanelWidth', () => {
+    const s1 = run([start(), { type: 'setPanelWidth', px: 500 }]);
+    const s2 = run([{ type: 'open', entry: 'starry', now: 2 }, { type: 'newSearch' }, { type: 'openSettings' }, { type: 'toggleSidebar' }], s1);
+    expect(s2.prefs.panelWidth).toBe(500);
+    expect(reducer(s2, { type: 'setPanelWidth', px: 9999 }).prefs.panelWidth).toBe(640);
+  });
+
+  it('a filter change adds a path step, and a second one replaces it', () => {
+    const s1 = run([start(), { type: 'setTypes', types: ['work'], now: 2 }]);
+    expect(labels(s1)).toEqual(['vincent|||', 'vincent||work|']);
+    const s2 = reducer(s1, { type: 'brush', range: [1886, 1888], now: 3 });
+    expect(labels(s2)).toEqual(['vincent|||', 'vincent||work|1886-1888']);
+  });
+
+  it('× closes the entry, then clears the type chip, then the time range', () => {
+    let s = run([start(), { type: 'brush', range: [1886, 1888], now: 2 }, { type: 'setTypes', types: ['work'], now: 3 }, { type: 'open', entry: 'starry', now: 4 }]);
+    s = reducer(s, { type: 'closeEntry', now: 5 });
+    expect(currentView(s)?.focus).toBeUndefined();
+    expect(currentView(s)?.filter.types).toEqual(['work']);
+    s = reducer(s, { type: 'closeEntry', now: 6 });
+    expect(currentView(s)?.filter.types).toBeUndefined();
+    expect(currentView(s)?.filter.time).toEqual([1886, 1888]);
+    s = reducer(s, { type: 'closeEntry', now: 7 });
+    expect(currentView(s)?.filter.time).toBeUndefined();
+  });
+
+  it('Show all turns the strip into the scope as a new step, and × returns', () => {
+    let s = run([start(), { type: 'open', entry: 'starry', now: 2 }, { type: 'showAll', filter: { near: { lon: 4.83, lat: 43.79, km: 50, name: 'Saint-Rémy' } }, now: 3 }]);
+    expect(currentView(s)?.explore).toBe(true);
+    expect(currentSearch(s)!.path).toHaveLength(3);
+    s = reducer(s, { type: 'closeEntry', now: 4 });
+    expect(currentView(s)?.focus).toBe('starry');
+  });
+
+  it('moving the map click point replaces the previous click', () => {
+    const s = run([start('age_rev'), { type: 'clickMap', near: { lon: -72, lat: 19, km: 50 }, now: 2 }, { type: 'clickMap', near: { lon: 2, lat: 48, km: 50 }, now: 3 }]);
+    expect(currentSearch(s)!.path).toHaveLength(2);
+    expect(currentView(s)?.filter.near?.lon).toBe(2);
+  });
+
+  it('Recents are ordered by last use', () => {
+    const second: Event = { type: 'searchStarted', id: 's2', query: 'rev', title: 'Age of Revolutions', view: { v: 2, topic: 'age_rev', filter: {} }, now: 5 };
+    const s = run([start(), second, { type: 'openRecent', id: 's1', now: 9 }]);
+    expect(s.searches.map((x) => x.id)).toEqual(['s1', 's2']);
+    expect(s.currentId).toBe('s1');
+  });
+});
+
+describe('url codec', () => {
+  it('round-trips a view', () => {
+    const v: ViewState = { v: 2, topic: 'vincent', focus: 'starry', filter: { types: ['work'], time: [1886, 1888] } };
+    expect(decodeView(encodeView(v))).toEqual(v);
+  });
+  it('accepts old prototype keys', () => {
+    const v = decodeView('focus=starry&from=1880&to=1890&t=vincent');
+    expect(v.focus).toBe('starry');
+    expect(v.filter.time).toEqual([1880, 1890]);
+  });
+});
