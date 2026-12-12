@@ -31,6 +31,14 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 29 (12 Dec): old searches in the new layout
+
+- The old demo searches (Van Gogh, Miles Davis, coups and plebiscites, waves, CO₂ and the rest) open in the new search layout: header with the path title, Realm banner, entry cards by type, globe, timeline, entries with links.
+- Realms are generated from the demo data, so no data was rewritten. Links come from the demos' connections ("In this search: The Great Wave (made)"). A main entry summarises each search.
+- Recents (sidebar) and the ten base demo boards open them. They are also searches in the realm flow, so you can switch between them and Mercury.
+- **Nothing to map** (for example Fermat): the main area shows the entry cards instead of an empty globe.
+- Variant boards (compare, present, held at, wave model, Lead*) stay on the old screen until the Set level is designed.
+
 ### Round 28 (12 Dec): search navigation tidied
 
 The Claude-style search management clashed with the existing search bar. Agreed with the user:

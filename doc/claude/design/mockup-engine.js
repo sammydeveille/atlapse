@@ -11,7 +11,9 @@
       refine: { demo: 'vangogh', q: 'paintings', filters: true, until: 1889 },
       layout: {}, collapsed: { sidebar: false, demo: 'vangogh', focus: 'starry' }, srcManual: { demo: 'miles', q: 'albums', srcOpen: true }, srcAuto: { demo: 'miles', q: 'albums', srcOpen: true, routing: 'auto' },
       miles: { demo: 'miles' }, milesTimeline: { demo: 'miles', layer: 'timeline' }, milesPlace: { demo: 'revolutions' }, curious: { demo: 'vangogh', focus: 'starry', width: 'narrow' }, projects: { view: 'projects', proj: 'y10' }, expand: { demo: 'vangogh', focus: 'hokusai', trail: ['vincent', 'plum', 'japon', 'hokusai'], expand: { mode: 'follow', from: 'hokusai' } } };
-    this.state = Object.assign({ dark: null, demo, hasSearched: !!p.preset && p.preset !== 'home', view: p.preset && p.preset !== 'home' ? 'search' : 'home', focus: null, sel: [], concept: 'all', q: '', until: null, coll: null, saved: [], vis: {}, layer: 'auto', role: 'made', width: null, typing: false, filters: false, kinds: [], hideComputed: false, trail: [], expand: null, sidebar: true, srcOpen: false, srcSel: null, routing: null }, P[p.preset] || {}); }
+    this.state = Object.assign({ dark: null, demo, hasSearched: !!p.preset && p.preset !== 'home', view: p.preset && p.preset !== 'home' ? 'search' : 'home', focus: null, sel: [], concept: 'all', q: '', until: null, coll: null, saved: [], vis: {}, layer: 'auto', role: 'made', width: null, typing: false, filters: false, kinds: [], hideComputed: false, trail: [], expand: null, sidebar: true, srcOpen: false, srcSel: null, routing: null }, P[p.preset] || {});
+    // the old demo searches open in the new search layout (the realm flow)
+    if (p.realm) Object.assign(this.state, { view: 'realm', realmOpen: p.realm === 'mercury' ? 'mercury' : demo, hasSearched: true }); }
   renderVals() {
     const s = this.state, dark = s.dark ?? this.props.dark ?? false;
     // Anthropic / Claude palette: Ivory, Slate and warm greys; Clay as the one accent
@@ -360,7 +362,36 @@ __DEMOS__
     const suggestionsAll = realmSug.concat(recentHits.length ? [{ type: 'recent', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', kind: 'Recent searches',
       items: recentHits.map(([k, label, st, when]) => ({ type: 'recent', color: T.muted, icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', title: label, sub: when, pick: resume(k, st, termOf(label)) })) }] : []).concat(suggestions);
     // Recents in the sidebar, as in Claude: the realm prototype's Mercury search first, then the demo searches
-    const recentsSide = [{ label: 'Mercury', when: 'Today', dots: [], on: view === 'realm', pick: go({ ...CLR, view: 'realm', q: 'mercury', hasSearched: true }) }].concat(SESS.map(([k, label, st, when]) => ({ label, when, dots: thumb(k), on: k === s.demo && view === 'search', pick: resume(k, st, termOf(label)) })));
+    const recentsSide = [{ label: 'Mercury', when: 'Today', dots: [], on: view === 'realm', pick: go({ ...CLR, view: 'realm', realmOpen: 'mercury', q: 'mercury', hasSearched: true }) }].concat(SESS.map(([k, label, st, when]) => ({ label, when, dots: thumb(k), on: false, pick: go({ ...CLR, view: 'realm', realmOpen: k, hasSearched: true }) })));
+    // Each demo dataset as a realm for the new search layout: entries by type, places on the globe, links from the demo's own connections
+    if (!this._realms) {
+      const RCOL = ['#2E6FA8', '#2E7D74', '#A64D87', '#5E7A3E', '#B5532E'], fyr = (y) => y < 0 ? `${-y} BC` : String(y);
+      const lab = (t) => String(t).replace(/[\[\]|]/g, '');
+      this._realms = {};
+      Object.keys(DEMOS).forEach((k, di) => {
+        const d = DEMOS[k], byId = {}; d.nodes.forEach(n => byId[n[0]] = n);
+        const E = {}, pts = [];
+        d.nodes.forEach(([id, facet, kind, title, place, year, lon, lat, text, o = {}]) => {
+          const type = typeOf({ kind, idea: o.idea }), rel = d.links.filter(l => (l[0] === id || l[1] === id) && byId[l[0]] && byId[l[1]]).slice(0, 4);
+          const relText = rel.length ? ' In this search: ' + rel.map(l => { const other = l[0] === id ? l[1] : l[0]; return `[${lab(byId[other][3])}|${other}] (${l[2]})`; }).join(', ') + '.' : '';
+          const yr = typeof year === 'number' ? year : null, at = lon != null && lat != null ? [lon, lat] : null; if (at) pts.push(at);
+          E[id] = { type, kind, title, short: title, initials: title.split(/\s+/).filter(w => /^[A-Z]/.test(w)).map(w => w[0]).join('').slice(0, 2) || title.slice(0, 2), sub: [place, yr != null ? fyr(yr) : ''].filter(Boolean).join(' · '), tile: place ? place.split(',')[0] : kind,
+            y: yr, at, pl: at ? (place ? place.split(',')[0] : title) + (yr != null ? ' · ' + fyr(yr) : '') : undefined, text: (o.about || text || '') + relText };
+        });
+        const firsts = d.nodes.filter(n => !n[9] || !n[9].idea).slice(0, 3);
+        E._about = { type: 'idea', kind: 'Search', title: d.title, short: d.title, sub: Object.values(d.facets || {}).join(' · '),
+          text: `${d.title} brings together ${d.nodes.length} entries${Object.keys(d.facets || {}).length ? ' across ' + Object.values(d.facets).join(', ') : ''}. ${d.factbook && d.factbook.desc ? d.factbook.desc + ' ' : ''}Start with ${firsts.map(n => `[${lab(n[3])}|${n[0]}]`).join(', ')}.` };
+        // centre and zoom of the globe from the places in the data
+        let cx = 0, cy = 0, cz = 0; pts.forEach(([l, f]) => { const a = l * Math.PI / 180, b = f * Math.PI / 180; cx += Math.cos(b) * Math.cos(a); cy += Math.cos(b) * Math.sin(a); cz += Math.sin(b); });
+        const lon0 = pts.length ? Math.atan2(cy, cx) * 180 / Math.PI : 0, lat0 = pts.length ? Math.atan2(cz, Math.hypot(cx, cy)) * 180 / Math.PI : 20;
+        const ang = pts.reduce((m, [l, f]) => { const r = Math.PI / 180, c = Math.sin(lat0 * r) * Math.sin(f * r) + Math.cos(lat0 * r) * Math.cos(f * r) * Math.cos((l - lon0) * r); return Math.max(m, Math.acos(Math.max(-1, Math.min(1, c)))); }, 0);
+        const zoom = ang >= Math.PI / 2 ? 1 : Math.max(1, Math.min(6, 0.9 / Math.max(0.05, Math.sin(ang))));
+        const words = d.title.split(/\s+/), chip = d.title.length > 24 ? words.slice(0, 3).join(' ').replace(/[,:]$/, '') : d.title;
+        this._realms['d_' + k] = { name: d.title, short: d.title, chip, color: RCOL[di % RCOL.length], main: '_about', lens: 'earth', center: [lon0, lat0], zoom, range: d.range || [1800, 2025],
+          cover: { kicker: 'SEARCH', title: d.title, desc: Object.values(d.facets || {}).join(' · '), art: 'initials', initials: words.filter(w => w.length > 2 && !/^(and|the|from|of|to|for|a)$/i.test(w)).map(w => w[0].toUpperCase()).join('').slice(0, 2) || 'A' }, E };
+      });
+    }
+    const realmRecents = SESS.map(([k, label, st]) => ({ realm: 'd_' + k, label, focus: st.focus && DEMOS[k].nodes.some(n => n[0] === st.focus) ? st.focus : null }));
     const continuity = { text: 'You left off at Katsushika Hokusai', sub: 'Van Gogh › Japonisme › Hokusai', pick: resume('vangogh', SESS[0][2]) };
     const fresh = { text: '3 new connections in Van Gogh and Japonisme since your last visit', pick: resume('vangogh', { focus: 'japon' }) };
     // 'You might also wonder' is parked until it is designed properly (see doc/claude/ux-architecture.md)
@@ -454,7 +485,7 @@ __DEMOS__
       resultGroups, typeRow: typeRow.length > 2 ? typeRow : [], suggestions: suggestionsAll, hasSuggestions: suggestionsAll.length > 0 && s.typing, chips: chipViews, showing, isEmpty, starters, recents, trail, filtersOpen: s.filters, toggleFilters: go({ filters: !s.filters }), kindOpts,
       hideComputed: s.hideComputed, toggleComputed: go({ hideComputed: !s.hideComputed }), onFocusSearch: go({ typing: true }), onKeySearch: (ev) => { if (ev.key === 'Enter') { const tq = (ev.target.value || s.q || '').trim(); this.setState(!tq ? { typing: false } : /^mercury$/i.test(tq) ? { ...CLR, typing: false, hasSearched: true, view: 'realm', q: tq } : { ...CLR, typing: false, hasSearched: true, view: 'browse', q: tq, browseQ: tq }); } else if (ev.key === 'Escape') this.setState({ typing: false }); },
       expands, clearExpand: go({ expand: null }), hasExpand: !!ex,
-      isRealm: view === 'realm', realmExit: go({ ...CLR, view: 'start', hasSearched: true }), realmStyle: 'position:absolute;z-index:40;top:0;bottom:0;right:0;left:0', realmOthers: recentsSide.slice(1), realmNav: (k) => this.setState(k === 'settings' ? { ...CLR, view: 'start', hasSearched: true, settings: true } : k === 'home' ? { ...CLR, view: 'home' } : { ...CLR, view: k }), themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: !!s.settings, showBar: view === 'search' || view === 'home' || view === 'start' || view === 'browse', barCrumb: view === 'search' || view === 'browse' ? (s.hasSearched || view === 'search' ? go({ ...CLR, view: 'start', hasSearched: true }) : goHome) : null, barCompact: !isHome,
+      isRealm: view === 'realm', realmExit: go({ ...CLR, view: 'start', hasSearched: true }), realmStyle: 'position:absolute;z-index:40;top:0;bottom:0;right:0;left:0', realmExtra: this._realms, realmRecents, realmOpen: s.realmOpen || 'mercury', realmFocus: s.focus || '', realmNav: (k) => this.setState(k === 'settings' ? { ...CLR, view: 'start', hasSearched: true, settings: true } : k === 'home' ? { ...CLR, view: 'home' } : { ...CLR, view: k }), themeVars, gridCols: cols, isSearch: view === 'search', isLibrary: false, isSettings: !!s.settings, showBar: view === 'search' || view === 'home' || view === 'start' || view === 'browse', barCrumb: view === 'search' || view === 'browse' ? (s.hasSearched || view === 'search' ? go({ ...CLR, view: 'start', hasSearched: true }) : goHome) : null, barCompact: !isHome,
       showCtx: view === 'library' || view === 'projects',
       ctxIcon: view === 'library' ? 'M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.3l2.9-.8 3.5 14.4-2.9.8z' : 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
       ctxSection: view === 'library' ? 'Library' : 'Projects', ctxUp: view === 'library' ? go({ settings: false, keepLayer: null, coll: null, focus: null, sel: [], trail: [], expand: null, topQ: '' }) : go({ settings: false, proj: null, topQ: '' }), ctxUpLabel: 'Back to all ' + (view === 'library' ? 'factbooks' : 'projects'),

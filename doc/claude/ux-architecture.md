@@ -155,7 +155,13 @@ A busy researcher keeps several searches going at once, for example Mercury and 
   - Star, Rename, Add to project and Delete.
 - **New searches come only from New search** (sidebar, + or ⌘K), as in Claude. "Search ›" is gone.
 - **The same Claude-style sidebar is used across the whole mockup** (landing, demos, Library, Projects, realm flow): New search, Searches, Library, Projects, Starred, Recents, Settings. Recents include the demo searches and Mercury, and stay the same list inside the realm flow.
-- Known gap: the twelve older demo screens still show the floating search bar. They move to the header when the realm model replaces them.
+- **The old demo searches use the new layout too** (round 29).
+  - Each demo dataset becomes a realm automatically. Every node becomes an entry, typed by its kind, with its place on the globe and its year on the timeline. Its text is followed by "In this search: …" links built from the demo's own connections, each with its predicate.
+  - A main entry ("Read about …") summarises the search.
+  - The globe is centred and zoomed on the search's places.
+  - Recents and the base demo boards open them in the realm flow.
+- **Nothing to map:** when no entry in a realm has a place, the main area shows the realm's entry cards instead of an empty globe, with the open entry outlined. Fermat's Last Theorem is the example.
+- Still on the old screen: the variant boards (compare, present, "held at", the wave model, the Lead* boards for view selection, factbooks in Library). Their purpose is views and comparisons that the new layout gets at the Set level.
 - **Opening in a new search from the main view:**
   - ⌘/Ctrl-click on any link, card, pin, timeline point or meaning opens it as a new search **in the background**, with a toast, like a browser tab.
   - The bridge hover card has **Open in a new search**, which opens it and switches to it.

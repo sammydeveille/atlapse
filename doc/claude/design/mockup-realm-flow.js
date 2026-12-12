@@ -122,6 +122,7 @@ const blank = () => ({ view: 'start', realm: 'mercury', eid: null, path: [], hin
 class Component extends DCLogic {
   constructor(p) {
     super(p);
+    if (p.extra) Object.assign(REALMS, p.extra);
     const st = p.step || 'model';
     const seeded = { ...V0(), mercury: ['transit', 'leverrier', 'precession'] }, base = { toast: '', hover: null, trail: false, path: [], hinge: null, realm: 'mercury', eid: null, visited: V0(), log: [], term: 'Mercury', draft: '', sb: true, head: false, menuFor: null };
     const hop = { realm: 'mercury', eid: 'precession', label: 'explained its orbit', sentence: 'In 1915 Albert Einstein showed that general relativity predicts the missing amount exactly, one of the first tests the new theory passed.' };
@@ -143,6 +144,17 @@ class Component extends DCLogic {
       { id: 3, ...blank(), view: 'entry', realm: 'freddie', eid: 'liveaid', term: 'Freddie Mercury', visited: { ...V0(), freddie: ['freddie', 'liveaid'] }, log: [{ realm: 'freddie', via: '' }] }] : [];
     this.state.searches = [{ id: 1, t: 9, ...pickSnap(this.state) }].concat(more.map((m, k) => ({ t: 5 - k, ...m })));
     this.state.active = 1; this.state.nextId = 5;
+    // the main mockup's other searches (the old demos), each a realm in this layout
+    if (p.recents) {
+      this.state.searches[0].t = 100;
+      p.recents.forEach((r, i) => { if (!REALMS[r.realm]) return; const id = this.state.nextId++;
+        this.state.searches.push({ id, t: 90 - i, ...blank(), view: r.focus ? 'entry' : 'overview', realm: r.realm, eid: r.focus, term: r.label, visited: { ...V0(), [r.realm]: r.focus ? [r.focus] : [] }, log: [{ realm: r.realm, via: '' }] }); });
+      let want = p.open && p.open !== 'mercury' ? this.state.searches.find(x => x.realm === 'd_' + p.open) : null;
+      // a realm that is not among the recents gets a search of its own
+      if (!want && p.open && REALMS['d_' + p.open]) { want = { id: this.state.nextId++, ...blank(), view: 'overview', realm: 'd_' + p.open, term: REALMS['d_' + p.open].name, log: [{ realm: 'd_' + p.open, via: '' }] }; this.state.searches.push(want); }
+      if (want && p.focus && REALMS[want.realm].E[p.focus]) Object.assign(want, { view: 'entry', eid: p.focus, visited: { ...want.visited, [want.realm]: want.visited[want.realm].filter(x => x !== p.focus).concat(p.focus) } });
+      if (want) { want.t = 200; Object.assign(this.state, pickSnap(want), { active: want.id }); }
+    }
   }
   renderVals() {
     const P = this.props, s = this.state, R = REALMS[s.realm], E = R.E, e = s.eid ? E[s.eid] : null, view = s.view, panel = view === 'entry';
@@ -188,7 +200,7 @@ class Component extends DCLogic {
     const goBack = s.path.length ? back() : set({ view: 'overview' });
     // entry text → segments
     const segs = [], bridges = [];
-    if (e) e.text.split(/(?<=\.)\s+/).forEach(sent => {
+    if (e) e.text.split(/(?<=\.)\s+(?![^\[]*\])/).forEach(sent => {
       const plain = sent.replace(/\[([^|\]]+)\|[^\]]*\]/g, '$1');
       sent.split(/(\[[^\]]+\])/).forEach(part => {
         const m = part.match(/^\[([^|]+)\|(>?)([^|\]@]+)(?:@([^|\]]+))?(?:\|([^\]]+))?\]$/);
@@ -218,12 +230,12 @@ class Component extends DCLogic {
     const sections = TYPES.map(([t, label]) => {
       const list = listed.filter(id => E[id].type === t); if (!list.length) return null;
       const title = t === 'place' && R.placesTitle ? R.placesTitle : label, noun = t === 'person' ? 'people' : t === 'work' ? 'works' : label.toLowerCase();
-      return { title, n: list.length, act: `Explore ${noun} on the views →`, tiles: list.map(id => { const sh = shape(t, 52, E[id]); return { title: E[id].short, sub: E[id].tile || E[id].sub, art: sh.style, text: sh.text || '', pin: !!sh.pin, bulb: !!sh.bulb, read: s.visited[s.realm].includes(id), pick: open(id) }; }) };
+      return { title, n: list.length, act: `Explore ${noun} on the views →`, tiles: list.map(id => { const sh = shape(t, 52, E[id]); return { title: E[id].short, sub: E[id].tile || E[id].sub, art: sh.style, text: sh.text || '', pin: !!sh.pin, bulb: !!sh.bulb, read: s.visited[s.realm].includes(id), onStyle: id === s.eid ? 'border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)' : '', pick: open(id) }; }) };
     }).filter(Boolean);
     // timeline control: dated entries; the open entry is larger and dark, the shared moment (hinge) is ringed
     const [y0, y1] = R.range, X = (y) => 3 + (y - y0) / (y1 - y0) * 94;
     let lastX = -99;
-    const tl = ids.filter(id => E[id].y != null).sort((a, b) => E[a].y - E[b].y).map(id => { const en = E[id], on = id === s.eid, ring = id === s.hinge, crowd = X(en.y) - lastX < 4 && !on; if (!crowd) lastX = X(en.y);
+    const tl = ids.filter(id => E[id].y != null && E[id].y >= y0 && E[id].y <= y1).sort((a, b) => E[a].y - E[b].y).map(id => { const en = E[id], on = id === s.eid, ring = id === s.hinge, crowd = X(en.y) - lastX < 4 && !on; if (!crowd) lastX = X(en.y);
       return { label: crowd ? '' : fy(en.y), tip: en.title + ' · ' + fy(en.y), pick: open(id), lbStyle: `left:${X(en.y)}%;${on ? 'color:var(--ink);font-weight:600' : ''}`,
         style: `left:${X(en.y)}%;width:${on ? 14 : 10}px;height:${on ? 14 : 10}px;background:${on ? 'var(--ink)' : C};border-radius:${en.type === 'person' ? '999px' : '2px'};${en.type === 'person' ? '' : 'transform:translate(-50%,-50%) rotate(45deg);'}${ring ? 'box-shadow:0 0 0 3px #FAF9F5,0 0 0 5px #D97757;' : ''}` }; });
     // lens: Mercury's surface or the Earth, orthographic, centred on the realm
@@ -275,7 +287,7 @@ class Component extends DCLogic {
     return {
       rootVars: `grid-template-columns:${s.sb ? '232px ' : ''}minmax(0,1fr) ${panel ? '420px' : '0px'}`,
       sbOpen: s.sb, sbHidden: !s.sb, toggleSb: () => this.setState({ sb: !s.sb, head: false, menuFor: null }), stageStyle: 'top:56px',
-      starredRows, recentRows, hasStarred: starredRows.length > 0, otherRecents: (P.others || []).map(o => ({ label: o.label, pick: o.pick })), newSearch, stop: (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); },
+      starredRows, recentRows, hasStarred: starredRows.length > 0, newSearch, stop: (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); },
       toggleHead: () => this.setState({ head: !s.head, menuFor: null }), headOpen: s.head && view !== 'model', headOpenS: s.head ? 'true' : 'false', curTitle2: titleOf(cur), curStar: toggleStar(s.active), curStarLabel: cur.starred ? 'Unstar' : 'Star', curDelete: closeSearch(s.active),
       nsAllSearches: say('Searches lists every search you have run, with its own search box, like Chats in Claude. Not stubbed here.'),
       nsRename: say('Rename turns the title into a text field. Not stubbed here.'), nsAddProject: say('Add to project files this search, with its path and trail, into a project. Not stubbed here.'),
@@ -305,7 +317,7 @@ class Component extends DCLogic {
       coverStyle: R.cover.art === 'space' ? 'background:radial-gradient(circle at 80% 10%,#3A3936 0%,#1F1E1D 70%);color:#FAF9F5' : `background:linear-gradient(120deg,${C}12,${C}2E);color:var(--ink)`,
       readBtnStyle: R.cover.art === 'space' ? 'border:1px solid #FAF9F555;background:#FAF9F514;color:#FAF9F5' : 'border:1px solid var(--line2);background:var(--surface);color:var(--ink)',
       openMain: open(R.main),
-      showLens: panel, lensMercury: R.lens === 'mercury', lensEarth: R.lens === 'earth', pins, lifePath, lifeColor: C, anchorPath,
+      showLens: panel, showMap: panel && pins.length > 0, noMap: panel && pins.length === 0, lensMercury: R.lens === 'mercury', lensEarth: R.lens === 'earth', pins, lifePath, lifeColor: C, anchorPath,
       showAnchor: !!last, anchorName: LR ? LR.name : '', anchorLabel: last ? last.label + (s.hinge && E[s.hinge] && E[s.hinge].y != null ? ', ' + fy(E[s.hinge].y) : '') : '',
       anchorOrb: LR ? (LR.cover.art === 'space' ? 'width:40px;height:40px;border-radius:999px;flex-shrink:0;background:radial-gradient(circle at 36% 32%,#E4E1D9,#9A968D 70%,#5E5B55)' : `width:40px;height:40px;border-radius:999px;flex-shrink:0;background:${LR.color}33;box-shadow:0 0 0 4px ${LR.color}14`) : '',
       showTlc: panel, tl,
