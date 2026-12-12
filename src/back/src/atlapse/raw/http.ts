@@ -7,6 +7,7 @@ type Limit = { concurrency: number; minIntervalMs: number };
 class HostLimiter {
   private active = 0;
   private last = 0;
+  private pausedUntil = 0;
   private queue: (() => void)[] = [];
   constructor(private l: Limit) {}
 
@@ -25,7 +26,7 @@ class HostLimiter {
 
   private pump() {
     if (this.active >= this.l.concurrency || !this.queue.length) return;
-    const wait = this.last + this.l.minIntervalMs - Date.now();
+    const wait = Math.max(this.last + this.l.minIntervalMs, this.pausedUntil) - Date.now();
     if (wait > 0) {
       setTimeout(() => this.pump(), wait);
       return;
@@ -35,11 +36,23 @@ class HostLimiter {
     this.queue.shift()!();
     this.pump();
   }
+
+  /** The host asked us to slow down: hold every queued request, not only the one that was refused. */
+  pause(ms: number) {
+    this.pausedUntil = Math.max(this.pausedUntil, Date.now() + ms);
+  }
 }
 
-/** Per host. The query service gets one request at a time: its budget is query time. */
+/**
+ * Per host. The query service allows five parallel queries and a minute of
+ * query time a minute per client; two at once lets the strips and the
+ * connections of one entry load side by side.
+ */
 const LIMITS: Record<string, Limit> = {
-  'query.wikidata.org': { concurrency: 1, minIntervalMs: 1000 },
+  'query.wikidata.org': { concurrency: 2, minIntervalMs: 500 },
+  'en.wikipedia.org': { concurrency: 2, minIntervalMs: 200 },
+  // Full entities are heavy: Wikidata answers parallel batches with 429s.
+  'www.wikidata.org': { concurrency: 2, minIntervalMs: 250 },
   default: { concurrency: 3, minIntervalMs: 100 },
 };
 
@@ -59,6 +72,7 @@ export class HttpError extends Error {
 export type HttpStats = { requests: number; retries: number; bytes: number };
 export const stats: HttpStats = { requests: 0, retries: 0, bytes: 0 };
 
+const MAX_WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function getJson<T = unknown>(
@@ -79,6 +93,7 @@ export async function getJson<T = unknown>(
     });
 
     let retryAfter = 0;
+    let limited = false;
     if (res instanceof Error) {
       if (attempt >= tries) throw new HttpError(0, url, `${host}: ${res.message}`);
     } else if (res.ok) {
@@ -90,6 +105,7 @@ export async function getJson<T = unknown>(
       const code = json?.error?.code;
       if (code === 'maxlag' || code === 'ratelimited') {
         retryAfter = Number(res.headers.get('retry-after') ?? 5);
+        limited = true;
         if (attempt >= tries) throw new HttpError(503, url, `${host}: ${code}`);
       } else {
         if (json?.error) throw new HttpError(400, url, `${host}: ${code} ${json.error.info ?? ''}`);
@@ -97,11 +113,15 @@ export async function getJson<T = unknown>(
       }
     } else if (res.status === 429 || res.status >= 500) {
       retryAfter = Number(res.headers.get('retry-after') ?? 0);
+      limited = res.status === 429;
       if (attempt >= tries) throw new HttpError(res.status, url, `${host}: HTTP ${res.status}`);
     } else {
       throw new HttpError(res.status, url, `${host}: HTTP ${res.status}`);
     }
     stats.retries++;
-    await sleep(Math.max(retryAfter * 1000, 500 * 2 ** (attempt - 1)));
+    // Never hang a reader's request for minutes on one Retry-After.
+    const wait = Math.min(MAX_WAIT_MS, Math.max(retryAfter * 1000, 500 * 2 ** (attempt - 1)));
+    if (limited) limiterFor(host).pause(wait);
+    await sleep(wait);
   }
 }

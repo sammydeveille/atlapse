@@ -40,6 +40,7 @@ export async function buildApp(s: Service, o: { corsOrigin: string[]; checkRespo
   const app = Fastify({ logger: o.logger ?? false });
   await app.register(cors, { origin: o.corsOrigin });
   const h = handlers(s);
+  const inFlight = new Map<string, Promise<unknown>>();
 
   for (const [id, d] of Object.entries(routes) as [RouteId, RouteDef][]) {
     app.get(API_PREFIX + d.path, async (req, reply) => {
@@ -54,7 +55,14 @@ export async function buildApp(s: Service, o: { corsOrigin: string[]; checkRespo
         reply.header('Cache-Control', 'public, max-age=60').header('X-AtLapse-Cache', 'hit');
         return hit.body ?? null;
       }
-      const out = await h[id](params.data as Record<string, string>, query.data);
+      // Two readers (or the panel and a prefetch) asking at once share one computation.
+      const flightKey = key || `${id}:${req.url}`;
+      let job = inFlight.get(flightKey);
+      if (!job) {
+        job = h[id](params.data as Record<string, string>, query.data).finally(() => inFlight.delete(flightKey));
+        inFlight.set(flightKey, job);
+      }
+      const out = await job;
       if (o.cache) void o.cache.store.set(key, { url: req.url, fetchedAt: new Date().toISOString(), body: out ?? null }, o.cache.ttl).catch(() => {});
       if (o.checkResponses) {
         const chk = d.response.safeParse(out);

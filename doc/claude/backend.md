@@ -46,6 +46,12 @@ Settings (repo-root `.env`, all optional): `RAW_STORE` (redis, file, memory), `R
 - **Model** (in memory): entries keep only the Wikidata claims the model reads (no references, English sitelink only); whole entities stay in the raw cache. Holding whole entities ran the API out of heap at about 1,000 entries; slimmed, about 800 entries take under 200 MB.
 - The front end keeps query results for 30 minutes after a search is left.
 
+## Light and whole entries
+
+Wikidata rate-limits by volume (an envoy limit that answers 429 after roughly 25 MB in 15 seconds), and a famous entity is up to a megabyte of claims. So only an entry that is opened (and a topic's seed) is fetched whole with `wbgetentities`. Everything shown as a row or a pin (topic members, strip candidates, connection targets, the places entries point to) is a **light** entry: one Query Service request for up to 120 items returns their best-ranked class, occupation, coordinates, picture, places, dates with precision, typed links, sitelink count, English article and the labels of their classes and places (`Raw.light`, cached as `wdqs:light2:<QID>`). A light entry is upgraded to a whole one when it is opened. The strips leave out only the members of a topic already built; they never build one.
+
+Per host: two Query Service requests at once, two Wikipedia, two Wikidata API; a 429 pauses the whole host for its Retry-After (at most 15 s), not only the refused request. The API shares one computation between identical requests in flight.
+
 ## Images
 
 Each entry's image is the one its Wikipedia article leads with (`pageimages`, batched 50 at a time and cached), else Wikidata's P18: Wikidata's is often a giant scan that Commons refuses to thumbnail. Light entries carry `thumb`, a 330 px Commons thumbnail URL built from the file name (no API call; standard widths only, so Wikimedia serves it from cache). The full entry's `media` is the 960 px version with the author and licence from Commons and a link to the file page. Images are hotlinked from upload.wikimedia.org.
@@ -66,7 +72,7 @@ Each entry's image is the one its Wikipedia article leads with (`pageimages`, ba
 ## Measured (12 Dec, on Sammy's Mac)
 
 - Cold start with an empty cache: about 7 minutes and 70 MB from Wikimedia for the five warm topics (about 800 entries). Warm restart from Redis: about 2 to 20 seconds, almost no upstream calls.
-- Cached reads answer in 10 to 100 ms. A strip for a new place or decade costs 1 to 3 minutes once (the Query Service around Paris alone takes about 20 seconds), then is cached for 3 days.
+- Cached reads answer in 10 to 100 ms. Since light entries: a new topic about 15 s cold; for a new entry, the place strip and connections 5 to 30 s once and the same-time strip 15 to 60 s once (year and decade pages, then their entries), then cached for 3 days. Before light entries these took 1 to 3 minutes and often failed on Wikidata 429s.
 
 ## Known gaps, next
 

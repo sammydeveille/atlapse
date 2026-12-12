@@ -59,7 +59,7 @@ export function useScenes() {
   const topic = useTopic(v).data;
   const all = useTopicAll(v?.topic).data;
   const entry = useEntry(v?.focus, v?.topic).data;
-  const strips = useStrips(v?.focus && !v.explore ? v.focus : undefined);
+  const strips = useStrips(v?.focus && !v.explore ? v.focus : undefined, !!entry);
   const explore = useExplore(v).data;
   const hinge = useHinge();
 

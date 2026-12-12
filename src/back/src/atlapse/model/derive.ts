@@ -27,6 +27,8 @@ export type Node = {
   sources: SourceId[];
   entity: WdEntity;
   fetchedAt: string;
+  /** Built from the query service's few claims (a list row), not the whole entity: opening it fetches the rest. */
+  light?: true;
 };
 
 export type Lookup = {
@@ -149,6 +151,7 @@ export function derive(e: WdEntity, look: Lookup, fetchedAt: string): Node {
   return {
     id: e.id, title, enwiki: enwiki(e), summary: summary ? cap(summary) : undefined, type, kind,
     time, place, placeFrom, importance: importanceOf(sl), sitelinks: sl, image, sources, entity: slim(e), fetchedAt,
+    ...(e.light ? { light: true as const } : {}),
   };
 }
 

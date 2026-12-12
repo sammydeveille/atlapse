@@ -2,6 +2,7 @@
 // their links resolved to entries, and topics. Everything here can be thrown
 // away and rebuilt from the raw cache; nothing is persisted.
 import type { Raw, WdEntity, WdLabel } from '../raw/wiki';
+import type { RawRecord } from '../raw/store';
 import { derive, factRefs, refsOf, slimPlace, type Lookup, type Node } from './derive';
 import { listLinks, readArticle } from './html';
 import { label as wdLabel, description as wdDescription } from './wd';
@@ -36,25 +37,45 @@ export class Corpus {
     entity: (q) => this.entities.get(q) ?? this.nodes.get(q)?.entity,
   };
 
-  /** Loads entries by id: their entities, then the labels and places they refer to, then derives. */
+  /** Loads entries by id, whole: their entities, then the labels and places they refer to, then derives. */
   async ensure(qids: string[]): Promise<Node[]> {
     const ids = [...new Set(qids.filter((q) => /^Q\d+$/.test(q)))];
-    const need = ids.filter((q) => !this.nodes.has(q));
-    if (need.length) {
-      const recs = await this.raw.entities(need);
-      const labelIds = new Set<string>();
-      const placeIds = new Set<string>();
-      for (const r of recs.values()) {
-        const refs = refsOf(r.body);
-        refs.labels.forEach((x) => labelIds.add(x));
-        refs.places.forEach((x) => placeIds.add(x));
-      }
-      await Promise.all([this.ensureLabels([...labelIds]), this.ensureEntities([...placeIds])]);
-      const fresh: Node[] = [];
-      for (const [q, r] of recs) if (!this.nodes.has(q)) { const n = derive(r.body, this.look, r.fetchedAt); this.nodes.set(q, n); fresh.push(n); }
-      await this.pickImages(fresh);
-    }
+    const need = ids.filter((q) => !this.nodes.get(q) || this.nodes.get(q)!.light);
+    if (need.length) await this.load(await this.raw.entities(need));
     return ids.map((q) => this.nodes.get(q)).filter((n): n is Node => !!n);
+  }
+
+  /**
+   * Loads entries for lists (strips, connections, titles): a few claims each
+   * from the query service, many per request. Entries already loaded, light
+   * or whole, are kept as they are.
+   */
+  async ensureLight(qids: string[]): Promise<Node[]> {
+    const ids = [...new Set(qids.filter((q) => /^Q\d+$/.test(q)))];
+    const need = ids.filter((q) => !this.nodes.has(q));
+    if (need.length) await this.load(await this.raw.light(need));
+    return ids.map((q) => this.nodes.get(q)).filter((n): n is Node => !!n);
+  }
+
+  private async load(recs: Map<string, RawRecord<WdEntity>>) {
+    const labelIds = new Set<string>();
+    const placeIds = new Set<string>();
+    for (const r of recs.values()) {
+      for (const [q, l] of Object.entries(r.body.refLabels ?? {})) if (!this.labels.has(q)) this.labels.set(q, { id: q, label: l });
+      const refs = refsOf(r.body);
+      refs.labels.forEach((x) => labelIds.add(x));
+      refs.places.forEach((x) => placeIds.add(x));
+    }
+    await Promise.all([this.ensureLabels([...labelIds]), this.ensureEntities([...placeIds])]);
+    const fresh: Node[] = [];
+    for (const [q, r] of recs) {
+      const had = this.nodes.get(q);
+      if (had && !(had.light && !r.body.light)) continue;
+      const n = derive(r.body, this.look, r.fetchedAt);
+      this.nodes.set(q, n);
+      fresh.push(n);
+    }
+    await this.pickImages(fresh);
   }
 
   /**
@@ -76,6 +97,15 @@ export class Corpus {
     }
   }
 
+  /** ensure() for discovery: if Wikidata refuses, answer with what is already loaded instead of failing. */
+  private async ensureSome(qids: string[]): Promise<Node[]> {
+    try {
+      return await this.ensureLight(qids);
+    } catch {
+      return qids.map((q) => this.nodes.get(q)).filter((n): n is Node => !!n);
+    }
+  }
+
   async ensureLabels(qids: string[]) {
     const need = [...new Set(qids)].filter((q) => !this.look.label(q));
     if (!need.length) return;
@@ -85,7 +115,8 @@ export class Corpus {
   private async ensureEntities(qids: string[]) {
     const need = [...new Set(qids)].filter((q) => !this.look.entity(q));
     if (!need.length) return;
-    for (const [q, r] of await this.raw.entities(need)) this.entities.set(q, slimPlace(r.body));
+    // A place only lends its name and coordinates: the light read has both, without a city's thousand claims.
+    for (const [q, r] of await this.raw.light(need)) this.entities.set(q, slimPlace(r.body));
   }
 
   /** Labels for a node's fact values. */
@@ -111,7 +142,7 @@ export class Corpus {
   }
 
   private async readPage(qid: string): Promise<PageModel | null> {
-    const [n] = await this.ensure([qid]);
+    const [n] = await this.ensureLight([qid]);
     if (!n?.enwiki) return null;
     const rec = await this.raw.page(n.enwiki);
     const art = readArticle(rec.body.text);
@@ -152,7 +183,8 @@ export class Corpus {
     const order = [...byId.values()];
     const weight = (l: ModelProse) => l.count + (l.inLead ? 2 : 0);
     const linked = order.map((l, i) => ({ l, i })).sort((a, b) => weight(b.l) - weight(a.l) || a.i - b.i).slice(0, this.o.topicLinkCap).map((x) => x.l.to);
-    const nodes = (await this.ensure(linked)).filter((x) => !farOff(x, n));
+    // Members are list rows and pins: the light read has their class, dates, place and typed links.
+    const nodes = (await this.ensureLight(linked)).filter((x) => !farOff(x, n));
     const score: Record<string, number> = { [seed]: 1 };
     for (const x of nodes) {
       const l = byId.get(x.id);
@@ -173,7 +205,8 @@ export class Corpus {
       const titles = (await this.raw.geosearch(lon, lat)).body;
       ids = [...(await this.idsForTitles(titles)).values()];
     }
-    return this.ensure(ids);
+    // Ordered by notability: the strip shows a handful, so the long tail is not worth fetching.
+    return this.ensureSome(ids.slice(0, AROUND_CAP));
   }
 
   /** Entries from the year and decade articles that cover a window ("1880s", "1889"). */
@@ -188,9 +221,12 @@ export class Corpus {
       }
     }));
     const ids = await this.idsForTitles([...new Set(lists.flat())]);
-    return this.ensure([...ids.values()]);
+    return this.ensureSome([...ids.values()].slice(0, DURING_CAP));
   }
 }
+
+const AROUND_CAP = 80;
+const DURING_CAP = 160;
 
 /** Dated more than FAR_YEARS outside a dated seed's span: context, not part of the topic. */
 const FAR_YEARS = 150;

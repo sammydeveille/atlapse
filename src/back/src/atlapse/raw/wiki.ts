@@ -18,6 +18,11 @@ export type WdEntity = {
   descriptions?: Record<string, { value: string }>;
   claims?: Record<string, WdClaim[]>;
   sitelinks?: Record<string, { title: string }>;
+  /** Set on entities built from the query service (see light()): how many Wikipedias, without the list. */
+  sitelinkCount?: number;
+  light?: true;
+  /** Light entities only: English labels of the items their claims name (classes, places), so no second request is needed. */
+  refLabels?: Record<string, string>;
 };
 export type WdLabel = { id: string; label?: string; description?: string };
 export type TitleInfo = { asked: string; title: string; qid?: string; disambiguation: boolean; missing: boolean };
@@ -174,6 +179,39 @@ export class Raw {
     });
   }
 
+  /**
+   * Just what a list row needs (class, dates, place, picture, notability),
+   * for many items in one query-service request. A whole entity can be a
+   * megabyte of claims, and Wikidata rate-limits by volume: a strip that
+   * fetched 150 of them was refused for minutes. Shaped as a WdEntity with
+   * only the best-ranked claims of LIGHT_PROPS, marked light.
+   */
+  async light(qids: string[]): Promise<Map<string, RawRecord<WdEntity>>> {
+    return this.batched<WdEntity>(qids, (q) => `wdqs:light2:${q}`, this.o.ttl.entity, 120, async (ids) => {
+      // Truthy values (wdt:) are the best-ranked ones. Dates go through the statement for their precision; a generic
+      // statement join over every property took the query service 45 s, this takes 2–4 s for 120 items.
+      const times = LIGHT_PROPS.filter((p) => TIME_PROPS.has(p));
+      const query = `SELECT ?item ?pid ?v ?vl ?pr ?sl ?lab ?desc ?title WHERE {
+        VALUES ?item { ${ids.map((q) => `wd:${q}`).join(' ')} }
+        { ?item wikibase:sitelinks ?sl .
+          OPTIONAL { ?item rdfs:label ?lab FILTER(LANG(?lab) = "en") }
+          OPTIONAL { ?item schema:description ?desc FILTER(LANG(?desc) = "en") }
+          OPTIONAL { ?art schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?title } }
+        UNION
+        { VALUES ?pid { ${LIGHT_PROPS.filter((p) => !TIME_PROPS.has(p)).map((p) => `wdt:${p}`).join(' ')} } ?item ?pid ?v . }
+        UNION
+        { VALUES ?pid { wdt:P31 wdt:P106 wdt:P131 wdt:P276 } ?item ?pid ?v . ?v rdfs:label ?vl FILTER(LANG(?vl) = "en") }
+        UNION
+        { VALUES (?pid ?pp ?psv) { ${times.map((p) => `(wdt:${p} p:${p} psv:${p})`).join(' ')} }
+          ?item ?pp ?st . ?st a wikibase:BestRank ; ?psv ?vn . ?vn wikibase:timeValue ?v ; wikibase:timePrecision ?pr . }
+      }`;
+      const r = await getJson<{ results: { bindings: Record<string, { value: string; type: string; datatype?: string }>[] } }>(WDQS, {
+        userAgent: this.o.userAgent, accept: 'application/sparql-results+json', timeoutMs: 50_000, body: new URLSearchParams({ query }),
+      });
+      return { url: WDQS, items: lightEntities(r.results.bindings) };
+    });
+  }
+
   /** Labels only, for classes and fact values that need a name but not a place or date. */
   async labels(qids: string[]): Promise<Map<string, WdLabel>> {
     const recs = await this.batched<WdLabel>(qids, (q) => `wd:label:${q}`, this.o.ttl.entity, 50, async (ids) => {
@@ -223,4 +261,67 @@ export class Raw {
       return { url: ii?.url, thumb: ii?.thumburl, descriptionUrl: ii?.descriptionurl, artist: strip(md.Artist?.value), licence: strip(md.LicenseShortName?.value), credit: strip(md.Credit?.value) };
     });
   }
+}
+
+/**
+ * The claims a list row reads: class, occupation, coordinates, picture, places and dates, and the typed links
+ * (model/derive.ts PREDICATES) so a light entry still shows up in its neighbours' Connections.
+ */
+export const LIGHT_PROPS = ['P31', 'P106', 'P625', 'P18', 'P19', 'P551', 'P20', 'P1071', 'P276', 'P195', 'P131',
+  'P569', 'P570', 'P585', 'P580', 'P571', 'P1619', 'P582', 'P576', 'P577', 'P1191',
+  'P170', 'P50', 'P86', 'P175', 'P361', 'P179', 'P463', 'P1344', 'P710', 'P138', 'P135', 'P3373', 'P22', 'P25', 'P26',
+  'P737', 'P1066', 'P800', 'P793', 'P828', 'P1542', 'P155', 'P156', 'P921', 'P180',
+  'P108', 'P69', 'P39', 'P607', 'P1441'];
+
+const TIME_PROPS = new Set(['P569', 'P570', 'P585', 'P580', 'P571', 'P1619', 'P582', 'P576', 'P577', 'P1191']);
+
+const ENTITY = 'http://www.wikidata.org/entity/';
+
+/** Query-service rows → entities with claims in the action API's shape. */
+export function lightEntities(rows: Record<string, { value: string; type: string; datatype?: string }>[]): Map<string, WdEntity> {
+  const out = new Map<string, WdEntity>();
+  const of = (q: string) => {
+    let e = out.get(q);
+    if (!e) out.set(q, (e = { id: q, claims: {}, light: true }));
+    return e;
+  };
+  for (const b of rows) {
+    const q = b.item.value.slice(ENTITY.length);
+    const e = of(q);
+    if (b.sl) {
+      e.sitelinkCount = Number(b.sl.value);
+      if (b.lab) e.labels = { en: { value: b.lab.value } };
+      if (b.desc) e.descriptions = { en: { value: b.desc.value } };
+      if (b.title) e.sitelinks = { enwiki: { title: b.title.value } };
+      continue;
+    }
+    if (!b.pid || !b.v) continue;
+    const pid = b.pid.value.split('/').pop()!;
+    const value = lightValue(pid, b.v, b.pr?.value);
+    if (value === undefined) continue;
+    if (b.vl && typeof value === 'object' && value && 'id' in value) (e.refLabels ??= {})[(value as { id: string }).id] = b.vl.value;
+    const list = (e.claims![pid] ??= []);
+    if (list.length < 12 && !list.some((c) => JSON.stringify(c.mainsnak.datavalue?.value) === JSON.stringify(value))) {
+      list.push({ rank: 'normal', mainsnak: { snaktype: 'value', datavalue: { value } } as WdSnak });
+    }
+  }
+  return out;
+}
+
+function lightValue(pid: string, v: { value: string; type: string; datatype?: string }, precision?: string): unknown {
+  if (v.type === 'uri' && v.value.startsWith(ENTITY)) return { id: v.value.slice(ENTITY.length) };
+  if (pid === 'P625') {
+    // "Point(lon lat)", or "<globe uri> Point(lon lat)" off Earth.
+    const m = /^(?:<([^>]+)>\s*)?Point\(([-\d.eE]+) ([-\d.eE]+)\)/.exec(v.value);
+    return m ? { longitude: Number(m[2]), latitude: Number(m[3]), globe: m[1] ?? `${ENTITY}Q2` } : undefined;
+  }
+  if (v.datatype?.endsWith('#dateTime')) {
+    // "1853-03-30T00:00:00Z", or "-0043-…" for 44 BCE: the RDF counts a year 0, the action API ("-0044-…") does not.
+    const m = /^(-?)(\d+)(-.*)$/.exec(v.value);
+    if (!m) return undefined;
+    const t = m[1] ? `-${String(Number(m[2]) + 1).padStart(4, '0')}${m[3]}` : `+${m[2]}${m[3]}`;
+    return { time: t, precision: Number(precision ?? 9) };
+  }
+  if (pid === 'P18' && v.type === 'uri') return decodeURIComponent(v.value.split('/').pop()!).replace(/_/g, ' ');
+  return v.type === 'literal' ? v.value : undefined;
 }

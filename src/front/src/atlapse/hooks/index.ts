@@ -50,16 +50,21 @@ export function useEntry(id: NodeId | undefined, topic: NodeId | undefined) {
   return useQuery({ ...q.entry(id ?? '', topic, sources), enabled: !!id, retry: false });
 }
 
-export function useStrips(id: NodeId | undefined) {
+/**
+ * The two strips. They are the slow reads (the server may go to Wikidata for
+ * dozens of entries), so they wait for the entry itself and retry once only.
+ */
+export function useStrips(id: NodeId | undefined, ready = true) {
   const sources = useEnabledSources();
-  const near = useQuery({ ...q.near(id ?? '', sources), enabled: !!id });
-  const same = useQuery({ ...q.sameTime(id ?? '', sources), enabled: !!id });
-  return { near: near.data, sameTime: same.data };
+  const near = useQuery({ ...q.near(id ?? '', sources), enabled: !!id && ready, retry: 1 });
+  const same = useQuery({ ...q.sameTime(id ?? '', sources), enabled: !!id && ready, retry: 1 });
+  return { near: near.data, sameTime: same.data, nearState: near.status, sameState: same.status };
 }
 
-export function useConnections(id: NodeId | undefined, topic: NodeId | undefined) {
+export function useConnections(id: NodeId | undefined, topic: NodeId | undefined, ready = true) {
   const sources = useEnabledSources();
-  return useQuery({ ...q.connections(id ?? '', topic, sources), enabled: !!id }).data ?? [];
+  const r = useQuery({ ...q.connections(id ?? '', topic, sources), enabled: !!id && ready, retry: 1 });
+  return { groups: r.data ?? [], status: r.status };
 }
 
 export function useExplore(v: ViewState | null) {
@@ -77,7 +82,11 @@ export function useLinkPreview(link: string | null, topic: NodeId | undefined) {
   return useQuery({ ...q.link(link ?? '', topic, sources), enabled: !!link }).data ?? null;
 }
 
-/** Prefetch on intent: hovering for 150 ms fetches the entry (and the target topic). */
+/**
+ * Prefetch on intent: hovering for 150 ms fetches the entry. Only the entry:
+ * the strips are heavy, and fetching them for every row the pointer crosses
+ * crowded out the reads the panel was waiting for.
+ */
 export function usePrefetch() {
   const qc = useQueryClient();
   const sources = useEnabledSources();
@@ -87,8 +96,6 @@ export function usePrefetch() {
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => {
         void qc.prefetchQuery(q.entry(id, topic, sources));
-        void qc.prefetchQuery(q.near(id, sources));
-        void qc.prefetchQuery(q.sameTime(id, sources));
       }, 150);
     },
     [qc, sources],

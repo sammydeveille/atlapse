@@ -17,8 +17,8 @@ const SHOWN_GROUPS = 3;
 export function EntryPanel({ v }: { v: ViewState }) {
   const { data: e, isError } = useEntry(v.focus, v.topic);
   const sources = useSources();
-  const strips = useStrips(v.focus);
-  const conn = useConnections(v.focus, v.topic);
+  const strips = useStrips(v.focus, !!e);
+  const { groups: conn, status: connState } = useConnections(v.focus, v.topic, !!e);
   const hinge = useHinge();
   const saved = useApp((s) => s.saved.some((x) => x.id === v.focus));
   const prefetch = usePrefetch();
@@ -86,6 +86,7 @@ export function EntryPanel({ v }: { v: ViewState }) {
 
       <Prose segs={e.text} topic={v.topic} onFollow={(link, to, out) => void intents.follow(link, to, out)} />
 
+      {e.place && !strips.near && <StripPending title="Here, at other times" failed={strips.nearState === 'error'} />}
       {e.place && strips.near && (
         <section className="at-section" aria-label="Here, at other times">
           <div className="at-section-head">
@@ -100,6 +101,7 @@ export function EntryPanel({ v }: { v: ViewState }) {
         </section>
       )}
 
+      {e.time && !strips.sameTime && <StripPending title="Elsewhere, at the same time" failed={strips.sameState === 'error'} />}
       {e.time && strips.sameTime && (
         <section className="at-section" aria-label="Elsewhere, at the same time">
           <div className="at-section-head">
@@ -114,6 +116,7 @@ export function EntryPanel({ v }: { v: ViewState }) {
         </section>
       )}
 
+      {connState !== 'success' && <StripPending title="Connections" failed={connState === 'error'} />}
       {conn.length > 0 && (
         <section className="at-section" aria-label="Connections" style={{ gap: 4 }}>
           <h3 className="at-h3" style={{ padding: '10px 0 4px' }}>Connections</h3>
@@ -164,5 +167,15 @@ export function EntryPanel({ v }: { v: ViewState }) {
         )}
       </section>
     </>
+  );
+}
+
+/** A strip still loading (it can take a few seconds the first time), or one the server could not build. */
+function StripPending({ title, failed }: { title: string; failed: boolean }) {
+  return (
+    <section className="at-section" aria-label={title} aria-busy={!failed}>
+      <h3 className="at-h3">{title}</h3>
+      {failed ? <span className="at-muted" style={{ fontSize: 13 }}>Couldn’t load this just now. Wikipedia may be busy; try again in a moment.</span> : <Skeleton lines={3} />}
+    </section>
   );
 }
