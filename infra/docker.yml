@@ -1,7 +1,56 @@
 name: atlapse
 
 services:
+  # The AtLapse API: Wikipedia and Wikidata through the raw cache in Redis, model in memory.
+  api:
+    build:
+      context: ..
+      dockerfile: infra/api.Dockerfile
+    container_name: api
+    env_file:
+      - ../.env
+    environment:
+      ATLAPSE_API_HOST: 0.0.0.0
+      ATLAPSE_API_PORT: 4100
+      RAW_STORE: redis
+      REDIS_URL: redis://redis:6379
+      ATLAPSE_CORS: http://localhost:${PORT_FRONT:-3000}
+    ports:
+      - "${PORT_API:-4100}:4100"
+    volumes:
+      - ../src/back/src:/repo/src/back/src
+      - ../packages/contract/src:/repo/packages/contract/src
+    depends_on:
+      - redis
+    restart: unless-stopped
+    mem_limit: ${DOCKER_API_MEM:-768m}
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: infra/front.Dockerfile
+    container_name: front
+    env_file:
+      - ../.env
+    environment:
+      NEXT_PUBLIC_DATA: http
+      # Called from the browser, so the host's port, not the service name.
+      NEXT_PUBLIC_API_URL: http://localhost:${PORT_API:-4100}
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "${PORT_FRONT:-3000}:3000"
+    volumes:
+      - ../src/front/src:/repo/src/front/src
+      - ../packages/contract/src:/repo/packages/contract/src
+    depends_on:
+      - api
+    restart: unless-stopped
+    mem_limit: ${DOCKER_WEB_MEM:-1536m}
+
+  # The earlier prototype's tRPC server and its database, for /legacy only:
+  # docker compose --profile legacy ... up
   backend:
+    profiles: [legacy]
     build:
       context: ../src/back
     container_name: back
@@ -17,23 +66,8 @@ services:
     restart: unless-stopped
     mem_limit: ${DOCKER_BACK_MEM:-512m}
 
-  frontend:
-    build:
-      context: ../src/front
-    container_name: front
-    env_file:
-      - ../.env
-    ports:
-      - "${PORT_FRONT:-3000}:3000"
-    volumes:
-      - ../src/front:/app
-      - /app/node_modules
-    depends_on:
-      - backend
-    restart: unless-stopped
-    mem_limit: ${DOCKER_FRONT_MEM:-512m}
-
   postgres:
+    profiles: [legacy]
     image: postgis/postgis:15-3.4-alpine
     container_name: postgres
     ports:
