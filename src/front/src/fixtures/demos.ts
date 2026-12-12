@@ -61,7 +61,8 @@ export const ENTRIES: RawEntry[] = [
     summary: 'Oil painting by Vincent van Gogh, 1889',
     text: 'An oil painting by [Vincent van Gogh|vincent] of the view from the east-facing window of his room at the asylum in [Saint-Rémy-de-Provence|saintremy], just before sunrise, with an imagined village added. Its sky is often compared with the waves of [Hokusai|hokusai], whose prints Van Gogh collected and copied in Paris.',
     facts: [
-      { label: 'What', value: 'Oil on canvas, 73.7 × 92.1 cm', src: [M, W], alt: [{ value: '74 × 92 cm', src: [WD] }] },
+      { label: 'Medium', value: 'Oil on canvas', src: [W, WD, M] },
+      { label: 'Size', value: '73.7 × 92.1 cm', src: [M, W], alt: [{ value: '74 × 92 cm', src: [WD] }] },
       { label: 'Held by', value: 'Museum of Modern Art, New York, since 1941', src: [WD, M] },
     ],
     records: [
@@ -165,8 +166,8 @@ export const ENTRIES: RawEntry[] = [
   { id: 'panchgani', type: 'place', kind: 'School', title: 'St. Peter’s School, Panchgani', time: y(1954, 1963), place: p('Panchgani, India', 17.92, 73.82), src: [W], imp: 0.35 },
 
   // ── Entries outside the topics, for the two strips and map clicks ───
-  { id: 'glanum', type: 'place', kind: 'Ancient town', title: 'Glanum, a Greek then Roman town', time: y(-300, undefined, true), place: p('Saint-Rémy-de-Provence', 43.774, 4.832), src: B, imp: 0.6 },
-  { id: 'antiques', type: 'work', kind: 'Monuments', title: 'Les Antiques: mausoleum and arch', time: y(-30, -20, true), place: p('Saint-Rémy-de-Provence', 43.777, 4.835), src: B, imp: 0.5 },
+  { id: 'glanum', type: 'place', kind: 'Ancient town', title: 'Glanum, a Greek then Roman town', time: y(-299, undefined, true), place: p('Saint-Rémy-de-Provence', 43.774, 4.832), src: B, imp: 0.6 },
+  { id: 'antiques', type: 'work', kind: 'Monuments', title: 'Les Antiques: mausoleum and arch', time: y(-29, -19, true), place: p('Saint-Rémy-de-Provence', 43.777, 4.835), src: B, imp: 0.5 },
   { id: 'arena', type: 'work', kind: 'Amphitheatre', title: 'Arles Amphitheatre built', time: y(90, undefined, true), place: p('Arles', 43.678, 4.631), src: B, imp: 0.65 },
   { id: 'mausole', type: 'place', kind: 'Monastery', title: 'Saint-Paul-de-Mausole cloister', time: { y: 1150, precision: 'century' }, place: p('Saint-Rémy-de-Provence', 43.774, 4.836), src: B, imp: 0.45 },
   { id: 'avignon', type: 'event', kind: 'Papacy', title: 'Popes settle in Avignon', time: y(1309, 1377), place: p('Avignon', 43.949, 4.806), src: B, imp: 0.75 },

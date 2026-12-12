@@ -47,9 +47,9 @@ describe('StubData', () => {
 
   it('shows "sources differ" on the size, and recalculates when a source is off', async () => {
     const e = await d.entry('starry', 'vincent', all);
-    expect(e.facts.find((f) => f.label === 'What')?.alternatives).toHaveLength(2);
+    expect(e.facts.find((f) => f.label === 'Size')?.alternatives).toHaveLength(2);
     const noWd = await d.entry('starry', 'vincent', { sources: ['wikipedia', 'commons', 'moma'] });
-    expect(noWd.facts.find((f) => f.label === 'What')?.alternatives).toBeUndefined();
+    expect(noWd.facts.find((f) => f.label === 'Size')?.alternatives).toBeUndefined();
   });
 
   it('the link to Hokusai leaves the topic and has a hinge at Paris, 1887', async () => {
