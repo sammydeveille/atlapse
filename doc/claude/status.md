@@ -31,6 +31,19 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 24 (12 Dec): all five meanings as topics
+
+- Meaning cards titled Planet, Element, God, Freddie Mercury, Project Mercury, smaller (18 px). Footers count entries from the data.
+- New topics, each with banner art, a main entry ("Read about … →"), entry cards, texts with links, a map and a timeline:
+  - **Element:** Almadén, Idrija, Huancavelica, the thermometer, Minamata disease, the Minamata Convention.
+  - **God:** the Rome temple, Circus Maximus, the Mercuralia, the caduceus, the Puy de Dôme temple.
+  - **Freddie Mercury:** Zanzibar, Panchgani, Queen, Bohemian Rhapsody, Montreux, Live Aid.
+  - **Project Mercury:** the Mercury Seven, Cape Canaveral, Freedom 7, Friendship 7, Faith 7.
+- The planet gained a main entry.
+- Bridges between meanings (god → planet and element, element → planet, Project Mercury → god), plus the Einstein ones. The path keeps every crossing, with the loop rule, and collapses to "…" plus the last realm.
+- Maps are now built from data: pins from coordinates, zoomed per realm, life lines for people, and the hinge ringed. The previous realm is a faded orb in the corner that goes back.
+- Facts in the new texts are written from general knowledge. Check before showing outside the team.
+
 ### Round 23 (12 Dec): realm screens redesigned
 
 - The search term shows as "Mercury".

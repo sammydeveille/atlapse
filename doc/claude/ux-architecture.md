@@ -80,9 +80,21 @@ Status: **proposed**, for feedback. Iteration one draws only on Wikipedia and Wi
 
 - **End to end:** in the main mockup, typing "mercury" shows a "Meanings" suggestion, and Enter (or the suggestion) opens the realm flow in the main area with the normal sidebar. "Search" in its bar returns to Search's top level. Board "R · Realm prototype, end to end".
 - **Storyboard:** boards R0 to R7 start the same component (`RealmFlow`) at each step.
-- **Stubbed:** two realms built from data (`design/mockup-realm-flow.js`): Mercury, the planet (11 entries) and Albert Einstein (5 entries). Every tile, solid link, timeline point and breadcrumb opens a real entry. Bridges to Einstein exist from two entries, each with its own name ("explained its orbit", "made it unnecessary"). Berlin's link to Mercury's orbit leads back to where you crossed and cuts the path (the loop rule).
+- **Stubbed:** six realms built from data (`design/mockup-realm-flow.js`): the five meanings of Mercury (planet 12 entries, element 7, god 6, Freddie Mercury 7, Project Mercury 6) and Albert Einstein (5). Each has a main entry, opened from "Read about … →" in its banner.
+- **Bridges between the meanings** follow Wikipedia's links:
+  - The god gave his name to the planet and the element.
+  - The element shares its symbol with the planet.
+  - Project Mercury was named after the god.
+  - The planet and Vulcan cross to Einstein, and Berlin crosses back.
+- **The path** keeps every crossing.
+  - Back steps one bridge back.
+  - A realm already on the path is never added twice: crossing to it cuts the path back (the loop rule).
+  - From two crossings, the bar shows "…" plus the last realm. The "…" opens the trail.
+- **Maps per realm:** the planet's places on Mercury's surface, and the others on an Earth globe centred and zoomed on the realm (Rome and Gaul for the god, Florida to the Pacific for Project Mercury).
+  - People realms (Einstein, Freddie Mercury) draw a dotted line through their life in date order.
+  - The shared moment of a bridge (the hinge, for example Berlin 1915) is ringed in clay on the map and the timeline. The realm you came from sits in the top-left corner as a faded orb, with a thread to the hinge, and clicking it goes back.
 - **Bridge sentences are taken from the entry text itself:** the hover card quotes the sentence the link sits in.
-- **Not stubbed (a short note says what would happen):** the other four meanings, Explore (set level), bridges to realms other than Einstein, and the view switch.
+- **Not stubbed (a short note says what would happen):** Explore (set level), bridges to realms outside the six (Hermes, Neptune, Kepler, quantum theory…), and the view switch.
 - A hint line at the bottom right says what to try next.
 
 ### Glossary
@@ -103,7 +115,7 @@ Status: **proposed**, for feedback. Iteration one draws only on Wikipedia and Wi
 ### Screens (round 23)
 
 - **The search term is shown capitalised** in the bar and the trail ("Mercury").
-- **Which Mercury?:** the heading and one row of five picture cards, centred in the main area.
+- **Which Mercury?:** the heading and one row of five picture cards, centred in the main area. Titles are short (Planet, Element, God, Freddie Mercury, Project Mercury) at 18 px.
   - Each card has a cover in its type's shape and colour: the planet on a dark sky, the Hg element tile, the ☿ symbol for the god, initials for Freddie Mercury, a 1958 date card for Project Mercury.
   - Below the cover: the title in serif, one line of description, and a footer such as "Planet · 11 entries".
   - A visited meaning has a "✓ Visited · N read" tag on its cover. No explanatory text on this screen.
