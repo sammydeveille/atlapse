@@ -122,13 +122,16 @@ export class Corpus {
     const [n] = await this.ensure([seed]);
     if (!n) throw Object.assign(new Error(`Unknown entry ${seed}`), { statusCode: 404 });
     const page = await this.page(seed);
-    const linked = [...new Set((page?.links ?? []).map((l) => l.to))].slice(0, this.o.topicLinkCap);
-    const nodes = await this.ensure(linked);
     const byId = new Map<string, ModelProse>();
     for (const l of page?.links ?? []) {
       const k = byId.get(l.to);
       if (k) k.count += l.count; else byId.set(l.to, { ...l });
     }
+    // The most mentioned first (lead links count double), then in reading order.
+    const order = [...byId.values()];
+    const weight = (l: ModelProse) => l.count + (l.inLead ? 2 : 0);
+    const linked = order.map((l, i) => ({ l, i })).sort((a, b) => weight(b.l) - weight(a.l) || a.i - b.i).slice(0, this.o.topicLinkCap).map((x) => x.l.to);
+    const nodes = (await this.ensure(linked)).filter((x) => !farOff(x, n));
     const score: Record<string, number> = { [seed]: 1 };
     for (const x of nodes) {
       const l = byId.get(x.id);
@@ -166,6 +169,13 @@ export class Corpus {
     const ids = await this.idsForTitles([...new Set(lists.flat())]);
     return this.ensure([...ids.values()]);
   }
+}
+
+/** Dated more than FAR_YEARS outside a dated seed's span: context, not part of the topic. */
+const FAR_YEARS = 150;
+function farOff(x: Node, seed: Node): boolean {
+  if (!x.time || !seed.time) return false;
+  return (x.time.y2 ?? x.time.y) < seed.time.y - FAR_YEARS || x.time.y > (seed.time.y2 ?? seed.time.y) + FAR_YEARS;
 }
 
 /**

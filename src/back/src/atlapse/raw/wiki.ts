@@ -166,16 +166,24 @@ export class Raw {
     return new Map([...recs].map(([k, v]) => [k, v.body]));
   }
 
-  /** Items with coordinates within `km`, with an English article, most linked first. */
-  around(lon: number, lat: number, km: number, limit = 200): Promise<RawRecord<AroundHit[]>> {
+  /**
+   * Dated items with coordinates within `km` and an English article, most
+   * linked first. Administrative areas and transport hubs are left out: they
+   * outnumber everything else and their dates are when they became such.
+   */
+  around(lon: number, lat: number, km: number, limit = 300): Promise<RawRecord<AroundHit[]>> {
     const k = `${lat.toFixed(2)},${lon.toFixed(2)},${km}`;
+    const admin = ['Q484170', 'Q6465', 'Q15284', 'Q486972', 'Q1248784', 'Q644371', 'Q55488', 'Q747074', 'Q3266850', 'Q13220204', 'Q702842', 'Q2039348']
+      .map((q) => `wd:${q}`).join(' ');
     const query = `SELECT ?item ?sl WHERE {
       SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${lon.toFixed(4)} ${lat.toFixed(4)})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "${km}" . }
-      ?item wikibase:sitelinks ?sl . FILTER(?sl >= 5)
+      FILTER EXISTS { ?item wdt:P571|wdt:P580|wdt:P585|wdt:P577|wdt:P1619|wdt:P569 [] }
+      MINUS { VALUES ?admin { ${admin} } ?item wdt:P31 ?admin }
+      ?item wikibase:sitelinks ?sl . FILTER(?sl >= 3)
       ?art schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> .
     } ORDER BY DESC(?sl) LIMIT ${limit}`;
     const url = `${WDQS}?query=${encodeURIComponent(query)}`;
-    return this.cached(`wdqs:around:${k}:${limit}`, this.o.ttl.discovery, WDQS, async () => {
+    return this.cached(`wdqs:around2:${k}:${limit}`, this.o.ttl.discovery, WDQS, async () => {
       const r = await this.get<{ results: { bindings: { item: { value: string }; sl: { value: string } }[] } }>(url, 'application/sparql-results+json', 50_000);
       return r.results.bindings.map((b) => ({ qid: b.item.value.split('/').pop()!, sitelinks: Number(b.sl.value) }));
     });

@@ -321,7 +321,8 @@ export class Service {
     const [ta, tb] = await Promise.all([this.c.topic(a), this.c.topic(b)]);
     const inB = new Set(tb.members);
     const shared = ta.members.filter((m) => inB.has(m) && m !== a && m !== b).map((m) => this.c.nodes.get(m)!).filter((n) => n?.place && n.time);
-    const rank = (n: Node) => (n.type === 'place' ? 0 : 1) + n.importance;
+    const TYPE_RANK: Record<EntryType, number> = { event: 3, work: 3, idea: 2, person: 1, place: 0 };
+    const rank = (n: Node) => TYPE_RANK[n.type] + n.importance;
     let h = shared.sort((x, y) => rank(y) - rank(x))[0];
     let text = h?.summary ? `${h.title}: ${h.summary}.` : '';
     if (!h) {
@@ -330,8 +331,10 @@ export class Service {
       h = from;
       text = l.sentence ?? (h.summary ? `${h.title}: ${h.summary}.` : h.title);
     }
-    const year = h.time!.y;
     const an = this.c.nodes.get(a)!, bn = this.c.nodes.get(b)!;
+    // A long-lived hinge (a person, a movement) meets the topic we leave inside that topic's own span.
+    const start = an.time && h.time!.y2 !== undefined ? Math.max(h.time!.y, an.time.y) : h.time!.y;
+    const year = Math.min(start, h.time!.y2 ?? start);
     return {
       lonLat: [h.place!.lon, h.place!.lat], year,
       label: `${h.place!.name} · ${formatYear(year)}`,

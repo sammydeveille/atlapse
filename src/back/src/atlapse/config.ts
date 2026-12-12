@@ -33,7 +33,7 @@ export const config = {
   /** Topics built at start-up so the demos answer at once. */
   warm: (env.ATLAPSE_WARM ?? 'Q5582,Q5586,Q4691908,Q308,Q15869').split(',').filter(Boolean),
   /** Prose links read from a seed's article when building a topic. */
-  topicLinkCap: Number(env.TOPIC_LINK_CAP ?? 150),
+  topicLinkCap: Number(env.TOPIC_LINK_CAP ?? 200),
   corsOrigin: (env.ATLAPSE_CORS ?? 'http://localhost:3000').split(','),
 };
 
