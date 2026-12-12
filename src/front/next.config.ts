@@ -7,6 +7,8 @@ loadEnvConfig(path.resolve(__dirname, '../..'), process.env.NODE_ENV !== 'produc
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // The shared contract ships as TypeScript source.
+  transpilePackages: ['@atlapse/contract'],
 };
 
 export default nextConfig;

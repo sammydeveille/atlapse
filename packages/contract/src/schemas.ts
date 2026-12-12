@@ -1,0 +1,209 @@
+// The shapes the UI reads, as zod schemas. One definition validates the stubs,
+// the server's responses and the OpenAPI document. Words follow ui-spec.md §2.
+// Moved here from src/front/src/atlapse/data/contract.ts (which re-exports it).
+import { z } from 'zod';
+
+export const EntryType = z.enum(['person', 'event', 'work', 'place', 'idea']);
+export type EntryType = z.infer<typeof EntryType>;
+export const ENTRY_TYPES: EntryType[] = ['person', 'event', 'work', 'place', 'idea'];
+
+export const SourceId = z.string();
+export type SourceId = string;
+export type NodeId = string;
+export type LinkId = string;
+
+export const Source = z.object({
+  id: SourceId,
+  label: z.string(),
+  short: z.string(),
+  description: z.string(),
+  url: z.string(),
+  licence: z.string(),
+});
+export type Source = z.infer<typeof Source>;
+
+/** Astronomical years (1 BCE = 0). Never a JS Date. */
+export const Time = z.object({
+  y: z.number(),
+  y2: z.number().optional(),
+  m: z.number().optional(),
+  precision: z.enum(['day', 'month', 'year', 'decade', 'century']).default('year'),
+  approx: z.boolean().optional(),
+});
+export type Time = z.infer<typeof Time>;
+
+export const Place = z.object({
+  lon: z.number(),
+  lat: z.number(),
+  name: z.string(),
+});
+export type Place = z.infer<typeof Place>;
+
+/** Light entry: what lists, pins and timeline marks need. */
+export const EntryLite = z.object({
+  id: z.string(),
+  type: EntryType,
+  kind: z.string(),
+  title: z.string(),
+  summary: z.string().optional(),
+  time: Time.optional(),
+  place: Place.optional(),
+  importance: z.number(),
+  sources: z.array(SourceId),
+});
+export type EntryLite = z.infer<typeof EntryLite>;
+
+export const Alternative = z.object({ value: z.string(), sources: z.array(SourceId) });
+export type Alternative = z.infer<typeof Alternative>;
+
+/** One fact with its sources. `alternatives` is set only when sources differ. */
+export const Fact = z.object({
+  label: z.string(),
+  value: z.string(),
+  sources: z.array(SourceId),
+  alternatives: z.array(Alternative).optional(),
+  linkTo: z.string().optional(),
+  out: z.boolean().optional(),
+});
+export type Fact = z.infer<typeof Fact>;
+
+export const TextSeg = z.union([
+  z.object({ text: z.string(), link: z.string(), to: z.string(), out: z.boolean() }),
+  z.object({ text: z.string() }),
+]);
+export type TextSeg = z.infer<typeof TextSeg>;
+export type LinkSeg = { text: string; link: LinkId; to: NodeId; out: boolean };
+export const isLinkSeg = (s: TextSeg): s is LinkSeg => 'link' in s;
+
+export const SourceRecord = z.object({
+  source: SourceId,
+  url: z.string(),
+  detail: z.string(),
+  fetchedAt: z.string(),
+});
+export type SourceRecord = z.infer<typeof SourceRecord>;
+
+export const Media = z.object({ url: z.string().optional(), alt: z.string(), credit: z.string(), licence: z.string() });
+export type Media = z.infer<typeof Media>;
+
+export const Entry = EntryLite.extend({
+  facts: z.array(Fact),
+  text: z.array(TextSeg),
+  media: Media.optional(),
+  records: z.array(SourceRecord),
+  topic: z.string(),
+});
+export type Entry = z.infer<typeof Entry>;
+
+export const Link = z.object({
+  id: z.string(),
+  from: z.string(),
+  to: z.string(),
+  kind: z.enum(['prose', 'typed', 'computed']),
+  predicate: z.string().optional(),
+  label: z.string().optional(),
+  sentence: z.string().optional(),
+  claim: z.enum(['sourced', 'attributed', 'computed']),
+  attributedTo: z.string().optional(),
+  sources: z.array(SourceId),
+});
+export type Link = z.infer<typeof Link>;
+
+export const ConnectionRow = z.object({ link: z.string(), target: EntryLite, out: z.boolean(), sources: z.array(SourceId) });
+export type ConnectionRow = z.infer<typeof ConnectionRow>;
+export const ConnectionGroup = z.object({ label: z.string(), rows: z.array(ConnectionRow) });
+export type ConnectionGroup = z.infer<typeof ConnectionGroup>;
+
+const ByType = z.record(EntryType, z.number()) as unknown as z.ZodType<Partial<Record<EntryType, number>>>;
+const Span = z.tuple([z.number(), z.number()]);
+const BBox = z.tuple([z.number(), z.number(), z.number(), z.number()]);
+
+export const TopicStats = z.object({
+  total: z.number(),
+  byType: ByType,
+  placedShare: z.number(),
+  datedShare: z.number(),
+  span: Span.optional(),
+  bbox: BBox.optional(),
+  sources: z.array(SourceId),
+});
+export type TopicStats = z.infer<typeof TopicStats>;
+
+export const TopicPage = z.object({
+  seed: z.string(),
+  title: z.string(),
+  line: z.string(),
+  lead: z.array(TextSeg),
+  /** True totals for the current filter. */
+  stats: TopicStats,
+  unfilteredTotal: z.number(),
+  /** Ranked, filtered. */
+  members: z.array(EntryLite),
+});
+export type TopicPage = z.infer<typeof TopicPage>;
+
+export const PlacedLite = EntryLite.extend({ distanceKm: z.number().optional() });
+export type PlacedLite = z.infer<typeof PlacedLite>;
+
+export const Strip = z.object({ items: z.array(PlacedLite), total: z.number(), window: Span.optional(), km: z.number().optional() });
+export type Strip = z.infer<typeof Strip>;
+
+export const ExplorePage = z.object({
+  title: z.string(),
+  kicker: z.string(),
+  total: z.number(),
+  byType: ByType,
+  items: z.array(PlacedLite),
+  span: Span.optional(),
+  bbox: BBox.optional(),
+});
+export type ExplorePage = z.infer<typeof ExplorePage>;
+
+export const Hinge = z.object({
+  lonLat: z.tuple([z.number(), z.number()]),
+  year: z.number(),
+  label: z.string(),
+  title: z.string(),
+  text: z.string(),
+  sources: z.array(SourceId),
+});
+export type Hinge = z.infer<typeof Hinge>;
+
+export const LinkPreview = z.object({ link: Link, target: EntryLite, hinge: Hinge.nullable() });
+export type LinkPreview = z.infer<typeof LinkPreview>;
+
+export const Suggestion = z.object({
+  kind: z.enum(['topic', 'entry']),
+  id: z.string(),
+  topic: z.string(),
+  type: EntryType,
+  title: z.string(),
+  meta: z.string(),
+});
+export type Suggestion = z.infer<typeof Suggestion>;
+
+export const Meaning = z.object({
+  title: z.string(),
+  type: EntryType,
+  meta: z.string(),
+  topic: z.string().optional(),
+  count: z.number().optional(),
+});
+export type Meaning = z.infer<typeof Meaning>;
+
+export const Resolution = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('topic'), topic: z.string(), focus: z.string().optional(), also: z.array(Meaning).optional() }),
+  z.object({ kind: z.literal('meanings'), term: z.string(), meanings: z.array(Meaning) }),
+  z.object({ kind: z.literal('none'), term: z.string(), suggestions: z.array(z.string()) }),
+]);
+export type Resolution = z.infer<typeof Resolution>;
+
+export const Filter = z.object({
+  types: z.array(EntryType).optional(),
+  time: Span.optional(),
+  near: z.object({ lon: z.number(), lat: z.number(), km: z.number() }).optional(),
+});
+export type Filter = z.infer<typeof Filter>;
+
+export const HomeTopic = z.object({ topic: z.string() });
+export type HomeTopic = z.infer<typeof HomeTopic>;
