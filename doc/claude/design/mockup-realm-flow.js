@@ -130,7 +130,7 @@ class Component extends DCLogic {
       model: { view: 'model' }, meaning: { view: 'meaning' }, realm: { view: 'overview', log: [{ realm: 'mercury', via: '' }] },
       entry: { view: 'entry', eid: 'precession', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
       bridge: { view: 'entry', eid: 'precession', hover: 'einstein', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
-      crossed: cross, trail: { ...cross, trail: true },
+      crossed: cross, trail: { ...cross, head: true },
       meaningAgain: { view: 'meaning', visited: { ...seeded, einstein: ['einstein'] }, log: cross.log },
       multi: { view: 'entry', eid: 'precession', visited: seeded, log: [{ realm: 'mercury', via: '' }] },
       hidden: { view: 'entry', eid: 'precession', visited: seeded, log: [{ realm: 'mercury', via: '' }], sb: false, head: true }
@@ -252,15 +252,15 @@ class Component extends DCLogic {
     const chainAll = s.path.map((h, i) => ({ name: REALMS[h.realm].chip, title: 'Back to ' + REALMS[h.realm].name, dot: `background:${REALMS[h.realm].color}`, label: h.label, sentence: h.sentence || '', hasLabel: true, pick: open(h.eid, h.realm, { path: s.path.slice(0, i), hinge: h.hinge || null }) }));
     const chain = chainAll.length > 1 ? [{ name: '…', title: 'Earlier realms: open your trail', dot: 'display:none', label: '', sentence: '', hasLabel: false, pick: () => this.setState({ trail: true }) }].concat(chainAll.slice(-1)) : chainAll;
     // trail: realms in the order first reached, with how each was reached
-    const trailGroups = s.log.map(l => { const Rr = REALMS[l.realm], v = s.visited[l.realm], here = l.realm === s.realm && view !== 'meaning';
+    const trailGroups = s.log.map((l, gi) => { const Rr = REALMS[l.realm], v = s.visited[l.realm], here = l.realm === s.realm && view !== 'meaning';
       const pi = s.path.findIndex(h => h.realm === l.realm);
-      return { bridge: l.via, name: Rr.name, items: v.length ? v.map(id => Rr.E[id].short).join(' · ') : 'Nothing opened yet',
+      return { bridge: gi > 0 ? l.via : '', name: Rr.name, items: v.length ? v.map(id => Rr.E[id].short).join(' · ') : 'Nothing opened yet',
         footText: here ? 'You are here' : v.length ? 'Return here: ' + Rr.E[v[v.length - 1]].short : '', foot: here ? '' : 'color:var(--claytext)',
         box: `display:flex;gap:12px;padding:10px 12px;border-radius:12px;cursor:pointer;border:${here ? '1.5px solid var(--ink)' : '1px solid var(--line)'}`,
         dot: `width:10px;height:10px;border-radius:999px;margin-top:5px;flex-shrink:0;background:${Rr.color}`,
         pick: v.length ? open(v[v.length - 1], l.realm, pi >= 0 ? { path: s.path.slice(0, pi) } : l.realm === s.realm ? {} : { path: [], hinge: null }) : set({ view: 'overview', realm: l.realm, path: [], hinge: null }) }; });
     const nRead = s.log.reduce((a, l) => a + s.visited[l.realm].length, 0), nBr = s.log.filter(l => l.via && l.via !== 'picked from the meanings').length;
-    const hints = { start: 'Type a term, or pick one. ⌘K opens a new search', meaning: 'Pick a meaning. ⌘-click opens it in a new search', overview: 'Open any card, or read the overview in the banner', entry: s.path.length ? 'Explore here, then press Back or open your trail' : 'Solid links open here. Hover a dotted ↗ link to see where it crosses' };
+    const hints = { start: 'Type a term, or pick one. ⌘K opens a new search', meaning: 'Pick a meaning. ⌘-click opens it in a new search', overview: 'Open any card, or read the overview in the banner', entry: s.path.length ? 'Back returns across the bridge. The title ▾ shows your trail' : 'Solid links open here. Hover a dotted ↗ link to see where it crosses' };
     const hero = e ? shape(e.type, 56, e) : {};
     const MK = ['mercury', 'element', 'god', 'freddie', 'project'];
     const list = saved();
@@ -274,9 +274,9 @@ class Component extends DCLogic {
     const kicker = (k) => k.charAt(0) + k.slice(1).toLowerCase();
     return {
       rootVars: `grid-template-columns:${s.sb ? '232px ' : ''}minmax(0,1fr) ${panel ? '420px' : '0px'}`,
-      sbOpen: s.sb, sbHidden: !s.sb, toggleSb: () => this.setState({ sb: !s.sb, head: false, menuFor: null }), stageStyle: `top:${s.sb ? 0 : 56}px`,
-      starredRows, recentRows, hasStarred: starredRows.length > 0, newSearch, stop: (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); },
-      toggleHead: () => this.setState({ head: !s.head, menuFor: null }), headOpen: !s.sb && s.head, curTitle2: titleOf(cur), curStar: toggleStar(s.active), curStarLabel: cur.starred ? 'Unstar' : 'Star', curDelete: closeSearch(s.active),
+      sbOpen: s.sb, sbHidden: !s.sb, toggleSb: () => this.setState({ sb: !s.sb, head: false, menuFor: null }), stageStyle: 'top:56px',
+      starredRows, recentRows, hasStarred: starredRows.length > 0, otherRecents: (P.others || []).map(o => ({ label: o.label, pick: o.pick })), newSearch, stop: (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); },
+      toggleHead: () => this.setState({ head: !s.head, menuFor: null }), headOpen: s.head && view !== 'model', headOpenS: s.head ? 'true' : 'false', curTitle2: titleOf(cur), curStar: toggleStar(s.active), curStarLabel: cur.starred ? 'Unstar' : 'Star', curDelete: closeSearch(s.active),
       nsAllSearches: say('Searches lists every search you have run, with its own search box, like Chats in Claude. Not stubbed here.'),
       nsRename: say('Rename turns the title into a text field. Not stubbed here.'), nsAddProject: say('Add to project files this search, with its path and trail, into a project. Not stubbed here.'),
       navHome: P.onNav ? () => P.onNav('home') : say('Goes to the landing page.'), navLibrary: P.onNav ? () => P.onNav('library') : say('Opens the Library.'),
@@ -285,9 +285,14 @@ class Component extends DCLogic {
       tryList: ['Mercury', 'Albert Einstein', 'Freddie Mercury'].map(l => ({ label: l, pick: () => resolve(l) })),
       cardEnter: () => clearTimeout(this._hv), cardLeave: () => this.setState({ hover: null }),
       termShown: s.term || 'Mercury',
-      isModel: view === 'model', showBar: view !== 'model' && view !== 'start', barStyle: `left:24px;right:${panel ? 168 : 24}px`,
+      isModel: view === 'model', showHeader: view !== 'model',
+      hasTermCrumb: s.term === 'Mercury' && (view === 'overview' || view === 'entry'),
+      headTitle: view === 'start' ? 'New search' : view === 'meaning' ? (s.term || 'Mercury') : (s.term === 'Mercury' || s.path.length ? R.chip : R.name),
+      hasTrailMenu: s.log.length > 0 && view !== 'start', hasOtherMeanings: s.term === 'Mercury' && view !== 'start',
+      otherMeanings: MK.filter(k => !(view !== 'meaning' && k === s.realm)).map(k => ({ label: REALMS[k].chip, dot: `background:${REALMS[k].color}`, pick: pickMeaning(k) })),
+      menuSearches: newestFirst.map(rowOf), headMenuStyle: `left:${(s.sb ? 0 : 92) + (s.path.length ? 40 : 0) + 16}px`,
       barTyped: view === 'meaning', inRealm: view === 'overview' || view === 'entry', chain,
-      curName: s.path.length ? R.chip : R.short, curTitle: s.path.length ? R.name + ' · overview' : R.name + ' · choose another meaning', curDot: `background:${C}`, curPick: s.path.length ? set({ view: 'overview' }) : set({ view: 'meaning' }),
+      curName: s.path.length ? R.chip : R.short, curTitle: s.path.length ? R.name + ' · overview' : R.name + ' · choose another meaning', curDot: view === 'start' || view === 'meaning' ? 'background:#73726C' : `background:${C}`, curPick: s.path.length ? set({ view: 'overview' }) : set({ view: 'meaning' }),
       showBack: !!s.path.length, showFilter: s.path.length === 0, showTrailBtn: view !== 'meaning' && view !== 'model',
       trailCount: s.log.length + (s.log.length === 1 ? ' realm' : ' realms'), trailN: String(s.log.length),
       isMeaning: view === 'meaning',
@@ -304,7 +309,7 @@ class Component extends DCLogic {
       showAnchor: !!last, anchorName: LR ? LR.name : '', anchorLabel: last ? last.label + (s.hinge && E[s.hinge] && E[s.hinge].y != null ? ', ' + fy(E[s.hinge].y) : '') : '',
       anchorOrb: LR ? (LR.cover.art === 'space' ? 'width:40px;height:40px;border-radius:999px;flex-shrink:0;background:radial-gradient(circle at 36% 32%,#E4E1D9,#9A968D 70%,#5E5B55)' : `width:40px;height:40px;border-radius:999px;flex-shrink:0;background:${LR.color}33;box-shadow:0 0 0 4px ${LR.color}14`) : '',
       showTlc: panel, tl,
-      isTrail: s.trail, trailGroups, trailSummary: `${s.log.length} ${s.log.length === 1 ? 'realm' : 'realms'}, ${nBr} ${nBr === 1 ? 'bridge' : 'bridges'}, ${nRead} entries read`,
+      isTrail: s.trail, trailGroups: trailGroups.map(g => ({ ...g, hmStyle: g.footText === 'You are here' ? 'background:var(--slot)' : '', hmFoot: g.footText === 'You are here' ? 'You are here' : '' })), trailSummary: `${s.log.length} ${s.log.length === 1 ? 'realm' : 'realms'}, ${nBr} ${nBr === 1 ? 'bridge' : 'bridges'}, ${nRead} entries read`,
       showPanel: panel, e: e || {}, realmShort: R.short, typeCrumb: e ? (s.eid === R.main ? 'Overview' : TYPES.find(t => t[0] === e.type)[1]) : '',
       heroStyle: hero.style || '', heroText: hero.text || '', heroPin: !!hero.pin, heroBulb: !!hero.bulb,
       segs, hasHover: !!hv, hv: hv || {}, hasBridges: bridges.length > 0, bridgeList: bridges,

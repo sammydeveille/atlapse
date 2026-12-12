@@ -31,6 +31,17 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 28 (12 Dec): search navigation tidied
+
+The Claude-style search management clashed with the existing search bar. Agreed with the user:
+
+1. One header row replaces the floating bar and the hidden-sidebar top bar. It shows Back, then the path as the title with ▾, and the view switch.
+2. The trail lives in the title ▾ menu, with the other meanings of the term, the searches (when the sidebar is hidden) and the actions. The trail button goes.
+3. New searches only via New search, as in Claude. "Search ›" goes, and clicking the term in the path opens its Prism.
+4. The Claude-style sidebar is used everywhere in the mockup, with the demos and Mercury as Recents.
+
+Known gap: the older demo screens still use the floating search bar.
+
 ### Round 27 (12 Dec): searches managed as in Claude
 
 User feedback: copy the way Claude manages chats, in the sidebar, and in a top bar above the main content when the sidebar is hidden.

@@ -144,11 +144,18 @@ A busy researcher keeps several searches going at once, for example Mercury and 
   - **Recents:** the other searches, ordered by last use. Each is a plain single-line title, and the current one is highlighted.
   - Hovering a row shows **⋯**, which opens Star (Unstar), Rename, Add to project and Delete.
   - **Settings** at the bottom.
-- **Sidebar hidden** (it hides completely): a slim **top bar** above the main content holds the open-sidebar button, **+** (new search), and the **current search's title with ▾**. The menu under the title has:
-  - New search;
-  - the Starred and Recents lists, to switch;
-  - Star, Rename, Add to project and Delete for the current search.
-  The content moves down by the bar's height.
+- **One header row** across the top of the main content (round 28). It is the same whether the sidebar is open or hidden, and it replaces the floating search bar, the trail button and "Search ›".
+  - **Left:** the open-sidebar button and **+** (only when the sidebar is hidden), **‹ Back** (only after a crossing), then **the path as the title**: the term (when it went through the Prism) › each realm crossed, with the bridge name in italics between › the current realm with **▾**. For example "Mercury › Planet *explained its orbit →* Einstein ▾". Clicking the term opens the Prism, and clicking an earlier realm returns to it.
+  - **Right:** the view switch.
+  - The panel header is the same height, so the two line up.
+- **The title ▾ menu** has:
+  - **This search:** the trail, realms in the order reached, with the bridges between them. Click one to return.
+  - **Other meanings of the term**, as chips.
+  - **Your searches**, with New search, only when the sidebar is hidden.
+  - Star, Rename, Add to project and Delete.
+- **New searches come only from New search** (sidebar, + or ⌘K), as in Claude. "Search ›" is gone.
+- **The same Claude-style sidebar is used across the whole mockup** (landing, demos, Library, Projects, realm flow): New search, Searches, Library, Projects, Starred, Recents, Settings. Recents include the demo searches and Mercury, and stay the same list inside the realm flow.
+- Known gap: the twelve older demo screens still show the floating search bar. They move to the header when the realm model replaces them.
 - **Opening in a new search from the main view:**
   - ⌘/Ctrl-click on any link, card, pin, timeline point or meaning opens it as a new search **in the background**, with a toast, like a browser tab.
   - The bridge hover card has **Open in a new search**, which opens it and switches to it.
