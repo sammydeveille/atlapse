@@ -1,0 +1,182 @@
+// Pure reducer. Async intents (search, follow, map click…) resolve their data
+// in ./actions and then dispatch one of these events. Each rule in
+// frontend-architecture.md §5 has a test in reducer.test.ts.
+import type { EntryType, LinkId, Meaning, NodeId, SourceId } from '../data/contract';
+import {
+  type AppState, type PathStep, type Search, type SearchId, type Theme, type ViewFilter, type ViewState,
+  PANEL_MAX, PANEL_MIN, emptyView, filterIsEmpty, sameView,
+} from './types';
+
+export type Event =
+  | { type: 'searchStarted'; id: SearchId; query: string; title: string; view: ViewState; also?: Meaning[]; now: number }
+  | { type: 'open'; entry: NodeId; now: number }
+  | { type: 'follow'; link: LinkId; topic: NodeId; entry: NodeId; out: boolean; now: number }
+  | { type: 'pickMeaning'; topic: NodeId; title: string; now: number }
+  | { type: 'closeEntry'; now: number }
+  | { type: 'setTypes'; types: EntryType[]; now: number }
+  | { type: 'brush'; range: [number, number] | null; now: number }
+  | { type: 'clickMap'; near: { lon: number; lat: number; km: number; name?: string }; now: number }
+  | { type: 'showAll'; filter: ViewFilter; now: number }
+  | { type: 'clearFilter'; now: number }
+  | { type: 'goTo'; index: number; now: number }
+  | { type: 'restore'; view: ViewState; now: number }
+  | { type: 'zoomTimeline'; range: [number, number] | null }
+  | { type: 'newSearch' }
+  | { type: 'openRecent'; id: SearchId; now: number }
+  | { type: 'openLibrary' }
+  | { type: 'save'; entry: { id: NodeId; topic: NodeId; title: string; type: EntryType }; now: number }
+  | { type: 'unsave'; id: NodeId }
+  | { type: 'setSource'; id: SourceId; on: boolean }
+  | { type: 'openSettings' }
+  | { type: 'closeOverlay' }
+  | { type: 'setPanelWidth'; px: number }
+  | { type: 'toggleSidebar' }
+  | { type: 'setTheme'; theme: Theme }
+  | { type: 'hydrate'; state: Partial<AppState> };
+
+export function currentSearch(s: AppState): Search | null {
+  return s.searches.find((x) => x.id === s.currentId) ?? null;
+}
+
+export function currentView(s: AppState): ViewState | null {
+  const c = currentSearch(s);
+  return c ? c.path[c.path.length - 1].view : null;
+}
+
+/** Recents are ordered by last use. */
+function withSearch(s: AppState, next: Search): AppState {
+  return { ...s, searches: [next, ...s.searches.filter((x) => x.id !== next.id)] };
+}
+
+type Mode = 'push' | 'replaceFocus' | 'replaceFilter';
+
+/**
+ * Moves the current search to `view`.
+ * - An identical view already on the path: cut back to it (exact restore).
+ * - Crossing into a topic already on the path: the loop rule cuts back to it.
+ * - Opening another entry in the same topic replaces the entry step.
+ * - A filter change on a filter step replaces it; otherwise it adds a step.
+ */
+export function navigate(path: PathStep[], view: ViewState, mode: Mode = 'push', via?: LinkId): PathStep[] {
+  const same = path.findIndex((p) => sameView(p.view, view));
+  if (same >= 0) return path.slice(0, same + 1);
+
+  if (via && view.topic) {
+    const first = path.findIndex((p) => p.view.topic === view.topic);
+    if (first >= 0) {
+      let end = first;
+      while (end + 1 < path.length && path[end + 1].view.topic === view.topic && !path[end + 1].via) end++;
+      const cut = path.slice(0, end + 1);
+      return sameView(cut[cut.length - 1].view, view) ? cut : [...cut, { view }];
+    }
+    return [...path, { view, via }];
+  }
+
+  const last = path[path.length - 1];
+  if (last && last.view.topic === view.topic && !last.view.explore && !view.explore) {
+    if (mode === 'replaceFocus' && last.view.focus && filterIsEmpty(last.view.filter)) {
+      return [...path.slice(0, -1), { ...last, view }];
+    }
+    if (mode === 'replaceFilter' && !last.view.focus && !filterIsEmpty(last.view.filter)) {
+      return [...path.slice(0, -1), { ...last, view }];
+    }
+  }
+  return [...path, { view }];
+}
+
+function moveTo(s: AppState, now: number, f: (view: ViewState, path: PathStep[]) => PathStep[] | null): AppState {
+  const c = currentSearch(s);
+  if (!c) return s;
+  const view = c.path[c.path.length - 1].view;
+  const path = f(view, c.path);
+  if (!path || path === c.path) return s;
+  return withSearch({ ...s, page: 'search' }, { ...c, path, updatedAt: now });
+}
+
+export function reducer(s: AppState, e: Event): AppState {
+  switch (e.type) {
+    case 'searchStarted': {
+      const search: Search = { id: e.id, query: e.query, title: e.title, path: [{ view: e.view }], also: e.also, updatedAt: e.now };
+      return withSearch({ ...s, currentId: e.id, page: 'search' }, search);
+    }
+    case 'open':
+      return moveTo(s, e.now, (v, path) => navigate(path, { v: 2, topic: v.topic, focus: e.entry, filter: v.explore ? {} : v.filter }, 'replaceFocus'));
+    case 'follow':
+      return moveTo(s, e.now, (v, path) =>
+        e.out
+          ? navigate(path, { v: 2, topic: e.topic, focus: e.entry, filter: {} }, 'push', e.link)
+          : navigate(path, { v: 2, topic: v.topic, focus: e.entry, filter: v.explore ? {} : v.filter }, 'replaceFocus'));
+    case 'pickMeaning':
+      return moveTo(s, e.now, (_v, path) => navigate(path, { v: 2, topic: e.topic, filter: {} }));
+    case 'closeEntry':
+      return moveTo(s, e.now, (v, path) => {
+        if (v.focus) return navigate(path, { ...v, focus: undefined });
+        if (v.explore) {
+          const back = [...path].reverse().find((p) => !p.view.explore && p.view.topic === v.topic);
+          return back ? navigate(path, back.view) : null;
+        }
+        if (v.filter.types?.length) return navigate(path, { ...v, filter: { ...v.filter, types: undefined } }, 'replaceFilter');
+        if (v.filter.time) return navigate(path, { ...v, filter: { ...v.filter, time: undefined } }, 'replaceFilter');
+        return null;
+      });
+    case 'setTypes':
+      return moveTo(s, e.now, (v, path) => navigate(path, { ...v, focus: undefined, filter: { ...v.filter, types: e.types.length ? e.types : undefined } }, 'replaceFilter'));
+    case 'brush':
+      return moveTo(s, e.now, (v, path) => navigate(path, { ...v, focus: undefined, filter: { ...v.filter, time: e.range ?? undefined } }, 'replaceFilter'));
+    case 'clickMap':
+      return moveTo(s, e.now, (v, path) => {
+        const view: ViewState = { v: 2, topic: v.topic, filter: { near: e.near }, explore: true };
+        const last = path[path.length - 1];
+        // Moving the point replaces the previous map click instead of piling up steps.
+        if (last.view.explore && last.view.filter.near && !last.view.filter.time) return [...path.slice(0, -1), { view }];
+        return navigate(path, view);
+      });
+    case 'showAll':
+      return moveTo(s, e.now, (v, path) => navigate(path, { v: 2, topic: v.topic, filter: e.filter, explore: true }));
+    case 'clearFilter':
+      return moveTo(s, e.now, (v, path) => navigate(path, { v: 2, topic: v.topic, filter: {} }));
+    case 'goTo':
+      return moveTo(s, e.now, (_v, path) => (e.index >= 0 && e.index < path.length ? path.slice(0, e.index + 1) : null));
+    case 'restore':
+      return moveTo(s, e.now, (_v, path) => navigate(path, e.view));
+    case 'zoomTimeline': {
+      const c = currentSearch(s);
+      if (!c) return s;
+      const last = c.path[c.path.length - 1];
+      const view = { ...last.view, timelineRange: e.range ?? undefined };
+      return withSearch(s, { ...c, path: [...c.path.slice(0, -1), { ...last, view }] });
+    }
+    case 'newSearch':
+      return { ...s, currentId: null, page: 'search' };
+    case 'openRecent': {
+      const c = s.searches.find((x) => x.id === e.id);
+      return c ? withSearch({ ...s, currentId: e.id, page: 'search' }, { ...c, updatedAt: e.now }) : s;
+    }
+    case 'openLibrary':
+      return { ...s, page: 'library' };
+    case 'save':
+      return s.saved.some((x) => x.id === e.entry.id) ? s : { ...s, saved: [{ ...e.entry, addedAt: e.now }, ...s.saved] };
+    case 'unsave':
+      return { ...s, saved: s.saved.filter((x) => x.id !== e.id) };
+    case 'setSource': {
+      const on = new Set(s.enabledSources);
+      if (e.on) on.add(e.id);
+      else on.delete(e.id);
+      return { ...s, enabledSources: [...on] };
+    }
+    case 'openSettings':
+      return { ...s, overlay: 'settings' };
+    case 'closeOverlay':
+      return { ...s, overlay: null };
+    case 'setPanelWidth':
+      return { ...s, prefs: { ...s.prefs, panelWidth: Math.round(Math.min(PANEL_MAX, Math.max(PANEL_MIN, e.px))) } };
+    case 'toggleSidebar':
+      return { ...s, prefs: { ...s.prefs, sidebarOpen: !s.prefs.sidebarOpen } };
+    case 'setTheme':
+      return { ...s, prefs: { ...s.prefs, theme: e.theme } };
+    case 'hydrate':
+      return { ...s, ...e.state, prefs: { ...s.prefs, ...(e.state.prefs ?? {}) } };
+  }
+}
+
+export { emptyView };
