@@ -109,3 +109,22 @@ describe('ids and URLs', () => {
     expect(buildPath(routes.link.path, { id: 'p:Q1>Q2' }, { topic: 'Q1', sources: undefined })).toBe('/v1/links/p%3AQ1%3EQ2?topic=Q1');
   });
 });
+
+describe('memory', () => {
+  it('keeps only the claims the model reads, without references, and the English sitelink only', async () => {
+    const { slim } = await import('./derive');
+    const e = slim({ id: 'Q1', claims: { P31: [{ ...item('Q5'), references: [{ big: true }] }], P9999: [item('Q2')] }, sitelinks: { enwiki: { title: 'A' }, frwiki: { title: 'A' } } });
+    expect(Object.keys(e.claims!)).toEqual(['P31']);
+    expect(e.claims!.P31[0].references).toBeUndefined();
+    expect(Object.keys(e.sitelinks!)).toEqual(['enwiki']);
+  });
+});
+
+describe('suggestions', () => {
+  it('guesses a type from a description', async () => {
+    const { guessType } = await import('../service');
+    expect(guessType('Italian Renaissance polymath (1452−1519)')).toBe('person');
+    expect(guessType('1789 battle in France')).toBe('event');
+    expect(guessType('painting by Leonardo da Vinci')).toBe('work');
+  });
+});

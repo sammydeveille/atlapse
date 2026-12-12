@@ -23,6 +23,7 @@ export type Event =
   | { type: 'zoomTimeline'; range: [number, number] | null }
   | { type: 'newSearch' }
   | { type: 'openRecent'; id: SearchId; now: number }
+  | { type: 'closeSearch'; id: SearchId }
   | { type: 'openLibrary' }
   | { type: 'save'; entry: { id: NodeId; topic: NodeId; title: string; type: EntryType }; now: number }
   | { type: 'unsave'; id: NodeId }
@@ -151,6 +152,11 @@ export function reducer(s: AppState, e: Event): AppState {
     case 'openRecent': {
       const c = s.searches.find((x) => x.id === e.id);
       return c ? withSearch({ ...s, currentId: e.id, page: 'search' }, { ...c, updatedAt: e.now }) : s;
+    }
+    case 'closeSearch': {
+      // Closing the open search lands on a new, empty one (as in Claude's sidebar).
+      const searches = s.searches.filter((x) => x.id !== e.id);
+      return s.currentId === e.id ? { ...s, searches, currentId: null } : { ...s, searches };
     }
     case 'openLibrary':
       return { ...s, page: 'library' };

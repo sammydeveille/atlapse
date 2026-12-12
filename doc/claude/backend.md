@@ -39,6 +39,13 @@ Checks: `cd src/back && npm run atlapse:test && npm run atlapse:typecheck`. `npm
 
 Settings (repo-root `.env`, all optional): `RAW_STORE` (redis, file, memory), `REDIS_URL`, `WIKI_USER_AGENT` (add a contact URL before running anywhere public), `RAW_TTL_*` (seconds; pages and entities 7 days, discovery 3), `ATLAPSE_WARM` (seed QIDs), `TOPIC_LINK_CAP` (200), `ATLAPSE_API_PORT` (4100).
 
+## Caches
+
+- **Raw** (`atlapse:raw:*` in Redis): upstream responses as fetched, 1 to 7 days.
+- **Responses** (`atlapse:resp:<code hash>:<url>`, 1 day, `RESPONSE_TTL`): every computed API response. Going back to an earlier search answers from here in milliseconds, even after a restart. The key carries a hash of the server's and the contract's code, so any code change starts a fresh set without a flush.
+- **Model** (in memory): entries keep only the Wikidata claims the model reads (no references, English sitelink only); whole entities stay in the raw cache. Holding whole entities ran the API out of heap at about 1,000 entries; slimmed, about 800 entries take under 200 MB.
+- The front end keeps query results for 30 minutes after a search is left.
+
 ## How the model is derived
 
 - **Ids** are Wikidata QIDs. Link ids are `p:FROM>TO` (prose, Wikipedia) and `t:FROM>TO:PID` (typed, Wikidata).

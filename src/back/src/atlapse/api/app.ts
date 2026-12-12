@@ -5,6 +5,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import { API_PREFIX, queryToFilter, routes, type RouteDef, type RouteId } from '@atlapse/contract';
 import type { Service } from '../service';
+import type { RawStore } from '../raw/store';
 import { openApiDocument } from './openapi';
 import { stats } from '../raw/http';
 
@@ -28,7 +29,14 @@ export function handlers(s: Service): Record<RouteId, Handler> {
   };
 }
 
-export async function buildApp(s: Service, o: { corsOrigin: string[]; checkResponses?: boolean; info?: () => unknown; logger?: boolean }): Promise<FastifyInstance> {
+/**
+ * Computed responses, kept in Redis under the code's hash: going back to an
+ * earlier search answers from here, even after a restart, and any change to
+ * the code (so to the model) starts a fresh set.
+ */
+export type ResponseCache = { store: RawStore; version: string; ttl: number };
+
+export async function buildApp(s: Service, o: { corsOrigin: string[]; checkResponses?: boolean; info?: () => unknown; logger?: boolean; cache?: ResponseCache }): Promise<FastifyInstance> {
   const app = Fastify({ logger: o.logger ?? false });
   await app.register(cors, { origin: o.corsOrigin });
   const h = handlers(s);
@@ -40,7 +48,14 @@ export async function buildApp(s: Service, o: { corsOrigin: string[]; checkRespo
       if (!params.success || !query.success) {
         return reply.code(400).send({ error: 'Bad request', issues: [...(params.success ? [] : params.error.issues), ...(query.success ? [] : query.error.issues)] });
       }
+      const key = o.cache ? `${o.cache.version}:${req.url}` : '';
+      const hit = o.cache ? await o.cache.store.get<unknown>(key).catch(() => null) : null;
+      if (hit) {
+        reply.header('Cache-Control', 'public, max-age=60').header('X-AtLapse-Cache', 'hit');
+        return hit.body ?? null;
+      }
       const out = await h[id](params.data as Record<string, string>, query.data);
+      if (o.cache) void o.cache.store.set(key, { url: req.url, fetchedAt: new Date().toISOString(), body: out ?? null }, o.cache.ttl).catch(() => {});
       if (o.checkResponses) {
         const chk = d.response.safeParse(out);
         if (!chk.success) req.log.warn({ route: id, issues: chk.error.issues.slice(0, 5) }, 'response does not match the contract');

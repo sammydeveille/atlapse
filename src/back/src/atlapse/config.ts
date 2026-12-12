@@ -30,6 +30,8 @@ export const config = {
     discovery: Number(env.RAW_TTL_DISCOVERY ?? 3 * DAY),
     search: Number(env.RAW_TTL_SEARCH ?? 1 * DAY),
   },
+  /** How long a computed API response stays in the response cache. */
+  responseTtl: Number(env.RESPONSE_TTL ?? 1 * DAY),
   /** Topics built at start-up so the demos answer at once. */
   warm: (env.ATLAPSE_WARM ?? 'Q5582,Q5586,Q4691908,Q308,Q15869').split(',').filter(Boolean),
   /** Prose links read from a seed's article when building a topic. */

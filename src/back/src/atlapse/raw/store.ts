@@ -18,7 +18,6 @@ export interface RawStore {
   close(): Promise<void>;
 }
 
-const PREFIX = 'atlapse:raw:';
 const pack = (rec: RawRecord) => gzipSync(JSON.stringify(rec)).toString('base64');
 const unpack = <T>(s: string) => JSON.parse(gunzipSync(Buffer.from(s, 'base64')).toString('utf8')) as RawRecord<T>;
 
@@ -39,23 +38,23 @@ export class MemoryStore implements RawStore {
 
 export class RedisStore implements RawStore {
   readonly kind = 'redis';
-  private constructor(private c: ReturnType<typeof createClient>) {}
-  static async connect(url: string): Promise<RedisStore> {
+  private constructor(private c: ReturnType<typeof createClient>, private prefix: string) {}
+  static async connect(url: string, prefix = 'atlapse:raw:'): Promise<RedisStore> {
     const c = createClient({ url, socket: { reconnectStrategy: (n) => (n > 5 ? new Error('Redis unreachable') : 200 * n) } });
     c.on('error', () => {}); // surfaced by the failing command instead
     await c.connect();
-    return new RedisStore(c);
+    return new RedisStore(c, prefix);
   }
   async get<T>(key: string) {
-    const v = await this.c.get(PREFIX + key);
+    const v = await this.c.get(this.prefix + key);
     return v ? unpack<T>(v) : null;
   }
   async set(key: string, rec: RawRecord, ttlSec: number) {
-    await this.c.set(PREFIX + key, pack(rec), { EX: Math.max(1, Math.round(ttlSec)) });
+    await this.c.set(this.prefix + key, pack(rec), { EX: Math.max(1, Math.round(ttlSec)) });
   }
   async clear() {
     let n = 0;
-    for await (const keys of this.c.scanIterator({ MATCH: `${PREFIX}*`, COUNT: 500 })) {
+    for await (const keys of this.c.scanIterator({ MATCH: `${this.prefix}*`, COUNT: 500 })) {
       const list = Array.isArray(keys) ? keys : [keys];
       if (list.length) n += await this.c.del(list);
     }
@@ -92,8 +91,9 @@ export class FileStore implements RawStore {
   async close() {}
 }
 
-export async function openStore(kind: 'redis' | 'file' | 'memory', o: { redisUrl: string; fileDir: string }): Promise<RawStore> {
+/** `prefix` keeps separate stores apart in one Redis: `atlapse:raw:` (as fetched) and `atlapse:resp:` (API responses). */
+export async function openStore(kind: 'redis' | 'file' | 'memory', o: { redisUrl: string; fileDir: string; prefix?: string }): Promise<RawStore> {
   if (kind === 'memory') return new MemoryStore();
-  if (kind === 'file') return new FileStore(o.fileDir);
-  return RedisStore.connect(o.redisUrl);
+  if (kind === 'file') return new FileStore(o.prefix ? `${o.fileDir}-${o.prefix.replace(/\W+/g, '')}` : o.fileDir);
+  return RedisStore.connect(o.redisUrl, o.prefix);
 }

@@ -2,7 +2,7 @@
 // their links resolved to entries, and topics. Everything here can be thrown
 // away and rebuilt from the raw cache; nothing is persisted.
 import type { Raw, WdEntity, WdLabel } from '../raw/wiki';
-import { derive, factRefs, refsOf, type Lookup, type Node } from './derive';
+import { derive, factRefs, refsOf, slimPlace, type Lookup, type Node } from './derive';
 import { listLinks, readArticle } from './html';
 import { label as wdLabel, description as wdDescription } from './wd';
 
@@ -64,7 +64,7 @@ export class Corpus {
   private async ensureEntities(qids: string[]) {
     const need = [...new Set(qids)].filter((q) => !this.look.entity(q));
     if (!need.length) return;
-    for (const [q, r] of await this.raw.entities(need)) this.entities.set(q, r.body);
+    for (const [q, r] of await this.raw.entities(need)) this.entities.set(q, slimPlace(r.body));
   }
 
   /** Labels for a node's fact values. */

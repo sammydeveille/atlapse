@@ -3,7 +3,7 @@
 // a change here only needs a restart (the model is rebuilt from the raw
 // cache), never a fetch.
 import type { EntryType, Place, SourceId, Time } from '@atlapse/contract';
-import type { WdEntity, WdLabel } from '../raw/wiki';
+import type { WdClaim, WdEntity, WdLabel } from '../raw/wiki';
 import { best, coord, description, enwiki, firstTime, itemId, itemIds, label, quantity, sitelinkCount, str, type WdTime } from './wd';
 import { formatTime } from './rules';
 
@@ -148,7 +148,7 @@ export function derive(e: WdEntity, look: Lookup, fetchedAt: string): Node {
   const summary = description(e);
   return {
     id: e.id, title, enwiki: enwiki(e), summary: summary ? cap(summary) : undefined, type, kind,
-    time, place, placeFrom, importance: importanceOf(sl), sitelinks: sl, image, sources, entity: e, fetchedAt,
+    time, place, placeFrom, importance: importanceOf(sl), sitelinks: sl, image, sources, entity: slim(e), fetchedAt,
   };
 }
 
@@ -240,4 +240,29 @@ export function factsOf(n: Node, look: Lookup): RawFact[] {
   const h = quantity(n.entity, 'P2048'), w = quantity(n.entity, 'P2049');
   if (h && w) out.push({ label: 'Size', value: `${h.amount} × ${w.amount} ${UNITS[h.unit ?? ''] ?? ''}`.trim() });
   return out;
+}
+
+/** Claims the model reads after derivation (facts, connections). */
+const KEEP = new Set(['P31', 'P106', 'P18', 'P625', 'P2048', 'P2049', ...Object.keys(PREDICATES), ...Object.values(FACTS).flat().map(([, p]) => p)]);
+
+/**
+ * The entity as the model keeps it in memory: the claims it reads, without
+ * references, and only the English sitelink. Whole entities stay in the raw
+ * cache; holding them all in memory ran the API out of heap.
+ */
+export function slim(e: WdEntity): WdEntity {
+  const claims: Record<string, WdClaim[]> = {};
+  for (const [pid, cs] of Object.entries(e.claims ?? {})) {
+    if (!KEEP.has(pid)) continue;
+    claims[pid] = cs.filter((c) => c.rank !== 'deprecated').slice(0, 12).map((c) => ({
+      rank: c.rank, mainsnak: c.mainsnak, ...(c.qualifiers?.P1480 ? { qualifiers: { P1480: c.qualifiers.P1480 } } : {}),
+    }));
+  }
+  const en = e.sitelinks?.enwiki;
+  return { id: e.id, labels: e.labels, descriptions: e.descriptions, claims, ...(en ? { sitelinks: { enwiki: en } } : {}) };
+}
+
+/** A place an entry points to, as kept in memory: its name and coordinates. */
+export function slimPlace(e: WdEntity): WdEntity {
+  return { id: e.id, labels: e.labels, claims: e.claims?.P625 ? { P625: e.claims.P625.slice(0, 1).map((c) => ({ rank: c.rank, mainsnak: c.mainsnak })) } : {} };
 }
