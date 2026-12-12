@@ -1,0 +1,63 @@
+// The HTTP layer: one Fastify route per row of the contract's route table.
+// Query and params are parsed with the contract's zod schemas; responses are
+// checked against them in development.
+import Fastify, { type FastifyInstance } from 'fastify';
+import cors from '@fastify/cors';
+import { API_PREFIX, queryToFilter, routes, type RouteDef, type RouteId } from '@atlapse/contract';
+import type { Service } from '../service';
+import { openApiDocument } from './openapi';
+import { stats } from '../raw/http';
+
+type Handler = (p: Record<string, string>, q: any) => Promise<unknown>;
+
+export function handlers(s: Service): Record<RouteId, Handler> {
+  return {
+    sources: () => s.sources(),
+    suggest: (_, q) => s.suggest(q.q, q),
+    resolve: (_, q) => s.resolve(q.q, q),
+    topic: (p, q) => s.topic(p.seed, queryToFilter(q), q),
+    entry: (p, q) => s.entry(p.id, q.topic, q),
+    lite: (p, q) => s.lite(p.id, q),
+    connections: (p, q) => s.connections(p.id, q.topic, q),
+    near: (p, q) => s.near(p.id, q),
+    sameTime: (p, q) => s.sameTime(p.id, q),
+    homeTopic: async (p) => ({ topic: await s.homeTopic(p.id) }),
+    explore: (_, q) => s.explore(queryToFilter(q), q),
+    link: (p, q) => s.link(p.id, q.topic, q),
+    hinge: (p, q) => s.hinge(p.id, q),
+  };
+}
+
+export async function buildApp(s: Service, o: { corsOrigin: string[]; checkResponses?: boolean; info?: () => unknown; logger?: boolean }): Promise<FastifyInstance> {
+  const app = Fastify({ logger: o.logger ?? false });
+  await app.register(cors, { origin: o.corsOrigin });
+  const h = handlers(s);
+
+  for (const [id, d] of Object.entries(routes) as [RouteId, RouteDef][]) {
+    app.get(API_PREFIX + d.path, async (req, reply) => {
+      const params = d.params ? d.params.safeParse(req.params) : { success: true as const, data: {} };
+      const query = d.query ? d.query.safeParse(req.query) : { success: true as const, data: {} };
+      if (!params.success || !query.success) {
+        return reply.code(400).send({ error: 'Bad request', issues: [...(params.success ? [] : params.error.issues), ...(query.success ? [] : query.error.issues)] });
+      }
+      const out = await h[id](params.data as Record<string, string>, query.data);
+      if (o.checkResponses) {
+        const chk = d.response.safeParse(out);
+        if (!chk.success) req.log.warn({ route: id, issues: chk.error.issues.slice(0, 5) }, 'response does not match the contract');
+      }
+      // Wikipedia changes slowly and the raw cache holds for days: let browsers keep reads briefly.
+      reply.header('Cache-Control', 'public, max-age=60');
+      return out ?? null;
+    });
+  }
+
+  app.get('/openapi.json', async () => openApiDocument());
+  app.get('/health', async () => ({ ok: true, upstream: stats, ...(o.info ? (o.info() as object) : {}) }));
+
+  app.setErrorHandler((err: Error & { statusCode?: number }, req, reply) => {
+    const code = err.statusCode && err.statusCode < 500 ? err.statusCode : 502;
+    if (code >= 500) req.log.error(err);
+    reply.code(code).send({ error: err.message });
+  });
+  return app;
+}

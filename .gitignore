@@ -31,3 +31,6 @@ Thumbs.db
 
 # Docker
 docker-compose.override.yml
+
+# AtLapse raw cache when running without Redis
+src/back/.cache/
