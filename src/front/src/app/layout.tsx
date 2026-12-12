@@ -1,35 +1,20 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { Providers } from '@/components/Providers';
-import { MapShellWrapper } from '@/components/MapShellWrapper';
 
 export const metadata: Metadata = {
-  title: 'Atlapse',
-  description: 'A spatiotemporal knowledge canvas — explore space and time through an interactive globe',
+  title: 'AtLapse',
+  description: 'Read an encyclopaedia in which facts are brought together in space and time',
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const mapboxToken = process.env.MAPBOX_ACCESS_TOKEN ?? '';
-
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>
-        <Providers>
-          {mapboxToken ? (
-            <MapShellWrapper mapboxToken={mapboxToken}>
-              {children}
-            </MapShellWrapper>
-          ) : (
-            <div className="flex items-center justify-center h-screen text-red-500">
-              MAPBOX_ACCESS_TOKEN is not configured
-            </div>
-          )}
-        </Providers>
-      </body>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500;600&display=swap" />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }
