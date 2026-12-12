@@ -3,7 +3,8 @@
 // In entry texts, [label|id] is a step (same realm) and [label|>realm|bridge name] is a bridge.
 // A bridge's hover shows the sentence it sits in, taken from the text itself.
 const REALMS = {
-  mercury: { name: 'Mercury, the planet', short: 'Mercury · the planet', start: 'precession', placesTitle: 'Places on Mercury', range: [1600, 2025], E: {
+  mercury: { name: 'Mercury, the planet', short: 'Mercury · the planet', start: 'precession', placesTitle: 'Places on Mercury', range: [1600, 2025],
+    cover: { kicker: 'PLANET', title: 'Mercury', desc: 'The smallest planet, closest to the Sun', meta: '11 entries · 1631 to today · from Wikipedia', space: true }, E: {
     precession: { type: 'idea', kind: 'Idea', title: 'Perihelion precession of Mercury', short: 'Perihelion precession', sub: 'Explained in 1915', tile: 'Why the orbit creeps', y: 1915,
       text: "Mercury's orbit is not a fixed ellipse: the point where it passes closest to the Sun creeps forward a little every century. In 1859 [Urbain Le Verrier|leverrier] showed that the pull of the other planets leaves part of this shift unexplained, and proposed an unseen planet, [Vulcan|vulcan], to account for it. No such planet was ever found. In 1915 [Albert Einstein|>einstein|explained its orbit] showed that [general relativity|>relativity|first tested by] predicts the missing amount exactly, one of the first tests the new theory passed." },
     vulcan: { type: 'idea', kind: 'Idea', title: 'Vulcan', short: 'Vulcan', sub: 'Proposed in 1859, never found', tile: "A planet that wasn't there",
@@ -27,7 +28,8 @@ const REALMS = {
     hokusai: { type: 'place', kind: 'Place on Mercury', title: 'Hokusai crater', short: 'Hokusai crater', sub: 'Young rayed crater', tile: 'Named after the artist',
       text: "Hokusai is a young crater with some of the longest bright rays on Mercury, streaks of thrown-out rock that run for thousands of kilometres. Mercury's craters are named after artists, writers and composers, and this one is named after [Katsushika Hokusai|>hokusai|is named after]. [MESSENGER|messenger] mapped its rays in detail." }
   } },
-  einstein: { name: 'Albert Einstein', short: 'Albert Einstein', start: 'einstein', placesTitle: 'Places', range: [1875, 1958], E: {
+  einstein: { name: 'Albert Einstein', short: 'Albert Einstein', start: 'einstein', placesTitle: 'Places', range: [1875, 1958],
+    cover: { kicker: 'PERSON', title: 'Albert Einstein', desc: 'German-born physicist who changed how we understand space, time and gravity', meta: '5 entries · 1879 to 1955 · from Wikipedia', space: false }, E: {
     einstein: { type: 'person', kind: 'Person', title: 'Albert Einstein', short: 'Albert Einstein', initials: 'AE', sub: '1879–1955 · born in Ulm', tile: '1879–1955', y: 1879,
       text: "Albert Einstein was a German-born physicist whose theories of relativity changed how we understand space, time and gravity. He worked out his early ideas while employed at the patent office in [Bern|bern], where in 1905 he published four [landmark papers|papers]. He completed general relativity in [Berlin|berlin] in 1915, left Germany in 1933, and spent the rest of his life in [Princeton|princeton]. His work on light also helped found [quantum theory|>quantum|helped found]." },
     papers: { type: 'work', kind: 'Work', title: 'Annus mirabilis papers', short: 'Annus mirabilis papers', sub: '1905 · Annalen der Physik', tile: '1905 · four papers', y: 1905,
@@ -104,7 +106,7 @@ class Component extends DCLogic {
     const sections = TYPES.map(([t, label]) => {
       const list = ids.filter(id => E[id].type === t); if (!list.length) return null;
       const title = t === 'place' ? R.placesTitle : label, noun = t === 'person' ? 'people' : t === 'place' ? 'places' : t === 'work' ? 'works' : label.toLowerCase();
-      return { title, n: list.length, act: `Explore ${list.length} ${noun} →`, tiles: list.map(id => { const sh = shape(t, 150, E[id]); return { title: E[id].short, sub: E[id].tile, art: sh.style, text: sh.text || '', pin: !!sh.pin, bulb: !!sh.bulb, pick: open(id) }; }) };
+      return { title, n: list.length, act: `Explore ${noun} on the views →`, tiles: list.map(id => { const sh = shape(t, 52, E[id]); return { title: E[id].short, sub: E[id].tile, art: sh.style, text: sh.text || '', pin: !!sh.pin, bulb: !!sh.bulb, read: s.visited[s.realm].includes(id), pick: open(id) }; }) };
     }).filter(Boolean);
     // timeline control: dated entries of this realm; the open entry is drawn larger, the bridge point is ringed
     const [y0, y1] = R.range, X = (y) => 3 + (y - y0) / (y1 - y0) * 94;
@@ -131,7 +133,8 @@ class Component extends DCLogic {
       barEinstein: (view === 'overview' || view === 'entry') && s.realm === 'einstein' && !s.from,
       showBack: !!s.from, showFilter: !mercuryChain, showTrailBtn: view !== 'meaning' && view !== 'model', trailCount: s.order.length + (s.order.length === 1 ? ' realm' : ' realms'), trailN: String(s.order.length),
       showLens: panel, isMeaning: view === 'meaning', visited: view === 'meaning' && s.visited.mercury.length > 0, visitedText: `Visited · ${s.visited.mercury.length} read`,
-      isOverview: view === 'overview', overviewNote: `The realm “${R.name}”: ${ids.length} entries sorted by type. Pick a section to explore it on the views, or open one entry.`, sections,
+      isOverview: view === 'overview', sections, cover: R.cover, coverSpace: R.cover.space, coverPerson: !R.cover.space,
+      coverStyle: R.cover.space ? 'background:radial-gradient(circle at 80% 10%,#3A3936 0%,#1F1E1D 70%);color:#FAF9F5' : 'background:linear-gradient(120deg,#2E6FA814,#2E6FA82E);color:var(--ink)',
       isMercuryLens: panel && s.realm === 'mercury', isEinsteinLens: panel && s.realm === 'einstein',
       anchorShow: s.from ? '' : 'display:none', anchorLabel: s.from ? `${s.from.label}, ${s.from.year}` : '',
       showTlc: panel, tl,

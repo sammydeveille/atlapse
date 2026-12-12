@@ -100,6 +100,19 @@ Status: **proposed**, for feedback. Iteration one draws only on Wikipedia and Wi
 - **Trail:** history grouped by realm, not by step. Steps inside a realm fold together. Bridges start a new line. Clicking a group returns there. The root is the search term, which returns to the meaning level.
 - **Visited meaning:** at the meaning level, a meaning already explored is tagged "Visited · N read", so the user can branch to another meaning (Freddie Mercury). The old branch stays in the trail.
 
+### Screens (round 23)
+
+- **The search term is shown capitalised** in the bar and the trail ("Mercury").
+- **Which Mercury?:** the heading and one row of five picture cards, centred in the main area.
+  - Each card has a cover in its type's shape and colour: the planet on a dark sky, the Hg element tile, the ☿ symbol for the god, initials for Freddie Mercury, a 1958 date card for Project Mercury.
+  - Below the cover: the title in serif, one line of description, and a footer such as "Planet · 11 entries".
+  - A visited meaning has a "✓ Visited · N read" tag on its cover. No explanatory text on this screen.
+- **Topic overview:** a banner in the same style as the card that was clicked. It has a kicker (PLANET, PERSON), a large serif title, one line, "N entries · span · from Wikipedia", and the topic's own art on the right (Mercury's globe, Einstein's initials).
+  - Below: one section per type with a serif title, a count, and "Explore … on the views →" as a quiet clay text link.
+  - Entries are compact cards in a grid (shape, title, one line), with a "Read" tag on entries already opened. The whole topic fits on one screen.
+  - No explanatory sentence.
+- **Link legend:** moved out of the entry into a "?" in the panel header. Hovering or focusing it explains solid and dotted links.
+
 ### Rules
 
 - Inline text links are the main way out of an entry. The explore moves are secondary.

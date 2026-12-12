@@ -31,6 +31,14 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 23 (12 Dec): realm screens redesigned
+
+- The search term shows as "Mercury".
+- Dropped: the topic overview's explanatory sentence, the trail note on the meaning screen, the trail's "steps fold together" note.
+- The link legend left the entry and sits behind a "?" in the panel header.
+- Which Mercury? redesigned: one row of five picture cards with covers, title, one line and a footer. Visited shows as a tag on the cover.
+- Topic overview redesigned: a banner (Mercury on a dark sky, Einstein with his initials), then compact entry cards in a grid per type, with "Read" tags. Fits on one screen.
+
 ### Round 22 (12 Dec): every realm entry connected
 
 Asked for: the tiles and links that only showed "only Perihelion precession is stubbed" should open.
