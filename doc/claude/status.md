@@ -31,6 +31,11 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 21 (12 Dec): realm copy cuts, and a navigation analysis
+
+- Dropped from the realm flow: the "means N different things" subtitle, the source note under the meaning cards, and "N meanings" next to the term (bar, trail and dropdown).
+- Wrote `realm-navigation-analysis.md`: what works, where it is redundant (ten controls for three intents), and a consolidated proposal. The proposal has one path in the bar for across, one Up in the panel for within, one link style, meanings only when ambiguous, and a crossing animation pivoting on the shared point. It also sets rules for real data. Awaiting the user's review before building V2.
+
 ### Round 20 (12 Dec): realm prototype, end to end
 
 Asked for: an end-to-end prototype so feedback can be given concisely.

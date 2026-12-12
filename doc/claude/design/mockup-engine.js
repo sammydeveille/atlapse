@@ -356,7 +356,7 @@ __DEMOS__
     // Recent searches live in the search bar's dropdown, not the sidebar: they appear as soon as the field is in use, and narrow as you type
     const recentHits = !s.typing ? [] : SESS.filter(([k, label]) => sugWords.every(w => (' ' + label.toLowerCase()).includes(' ' + w) || label.toLowerCase().includes(w))).slice(0, sugWords.length ? 3 : 5);
     const realmHit = s.typing && sugWords.length === 1 && sugWords[0].length >= 2 && 'mercury'.startsWith(sugWords[0]);
-    const realmSug = realmHit ? [{ type: 'recent', kind: 'Meanings', items: [{ type: 'recent', color: T.muted, icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5', title: 'mercury', sub: '5 meanings: planet, element, god, Freddie Mercury, Project Mercury', pick: go({ ...CLR, typing: false, hasSearched: true, view: 'realm', q: 'mercury' }) }] }] : [];
+    const realmSug = realmHit ? [{ type: 'recent', kind: 'Meanings', items: [{ type: 'recent', color: T.muted, icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5', title: 'mercury', sub: 'Planet, element, god, Freddie Mercury, Project Mercury', pick: go({ ...CLR, typing: false, hasSearched: true, view: 'realm', q: 'mercury' }) }] }] : [];
     const suggestionsAll = realmSug.concat(recentHits.length ? [{ type: 'recent', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', kind: 'Recent searches',
       items: recentHits.map(([k, label, st, when]) => ({ type: 'recent', color: T.muted, icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', title: label, sub: when, pick: resume(k, st, termOf(label)) })) }] : []).concat(suggestions);
     const recentsSide = SESS.map(([k, label, st, when]) => ({ label, when, dots: thumb(k), on: k === s.demo && view === 'search', pick: resume(k, st, termOf(label)) }));

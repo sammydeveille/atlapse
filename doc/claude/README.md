@@ -8,6 +8,7 @@ This folder holds everything needed to pick up AtLapse without the conversations
 | `ux-architecture.md` | **The source of truth for the UI**: layout, navigation and state rules, search, views, timeline, panel, settings, visual language, what is parked |
 | `workstreams.md` | The plan: WS1 (front end on stubbed data) to WS6, and what is parked |
 | `demo-use-cases.md` | The 12 demos WS1 must run end to end, the data shapes they cover |
+| `realm-navigation-analysis.md` | Review of the realm prototype and the consolidated proposal (path, Up, one link style, crossing animation, rules for real data) |
 | `search-experience.md` | The search journey from an empty bar to a factbook, sources, which dimension leads |
 | `design/mockup-engine.js` | The mockup's view logic (query parsing, lead-dimension scoring, panel states, explore moves). Reference for `src/front/src/atlas/engine` |
 | `design/mockup-demos.js` | The mockup's stub data. Reference for `src/front/src/atlas/data/demos` |
