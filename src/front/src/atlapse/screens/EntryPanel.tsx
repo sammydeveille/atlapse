@@ -103,7 +103,7 @@ export function EntryPanel({ v }: { v: ViewState }) {
           <h3 className="at-h3" style={{ padding: '10px 0 4px' }}>Connections</h3>
           {groups.map((g) => {
             // Newest first, undated last; a long group shows its first rows and opens on demand.
-            const rows = [...g.rows].sort((p, q) => (q.target.time ? timeAnchor(q.target.time) : -Infinity) - (p.target.time ? timeAnchor(p.target.time) : -Infinity));
+            const rows = [...new Map(g.rows.map((r) => [r.target.id, r])).values()].sort((p, q) => (q.target.time ? timeAnchor(q.target.time) : -Infinity) - (p.target.time ? timeAnchor(p.target.time) : -Infinity));
             const open = openGroups.includes(g.label);
             const shown = open ? rows : rows.slice(0, SHOWN_ROWS);
             return (
