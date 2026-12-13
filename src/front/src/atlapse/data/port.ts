@@ -2,7 +2,7 @@
 // StubData implements it today over hand-written fixtures. HttpData will
 // implement it over the API in the back end phase, with no change to screens.
 import type {
-  ConnectionGroup, Entry, EntryLite, ExplorePage, Filter, Hinge, Link, LinkId, NodeId,
+  ConnectionGroup, Entry, EntryLite, ExplorePage, Filter, Hinge, Lineage, Link, LinkId, NodeId,
   Resolution, Source, SourceId, Strip, Suggestion, TopicPage,
 } from './contract';
 
@@ -16,6 +16,8 @@ export interface AtLapseData {
   suggest(q: string, o: Ctx): Promise<Suggestion[]>;
   resolve(q: string, o: Ctx): Promise<Resolution>;
   topic(seed: NodeId, f: Filter, o: Ctx): Promise<TopicPage>;
+  /** The topic's ideas in time and the sourced links between them (the expanded timeline). */
+  lineage(seed: NodeId, o: Ctx): Promise<Lineage>;
   entry(id: NodeId, topic: NodeId | undefined, o: Ctx): Promise<Entry>;
   lite(id: NodeId, o: Ctx): Promise<EntryLite | null>;
   connections(id: NodeId, topic: NodeId | undefined, o: Ctx): Promise<ConnectionGroup[]>;

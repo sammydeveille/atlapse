@@ -61,8 +61,22 @@ The shell is the same on every screen.
     - Your searches, with New search (only when the sidebar is hidden);
     - Star, Rename, Add to project, Delete.
   - Right: the view switch (Set and Entry), or the **Cards / Article** switch (Realm).
-- **Panel** (420 px, right) for Set and Entry. It has no breadcrumbs: **?** (how links work) and **×** (close, up one level) sit at its top right.
-- **Timeline control** (64 px, bottom of the main area) for Set and Entry.
+- **Panel** (420 px narrow or 640 px wide, right) for Set and Entry. It has no breadcrumbs. Its left edge carries a row of round icon buttons (13 Dec, canvas boards P01, P02): **‹ / ›** (narrow or wide) sits on the edge, and on hover or keyboard focus **⇄** (swap) and **×** (close, up one level) slide out to its right along the top. The panel's content starts below the row.
+- **Timeline control** (64 px, bottom of the main area) for Set and Entry. It expands into the **lineage** (see below).
+
+### Lineage: the expanded timeline (13 Dec, canvas boards Lineage, L01 to L05)
+
+- An icon-only **⌃** tab straddles the timeline's top edge when the topic has a lineage (at least 4 of its ideas with dates, linked by at least 3 sourced "led to" links). **⌄** on the lineage closes it. Opening it puts a wide panel back to narrow.
+- The lineage sits between the map and the timeline, on the timeline's own scale, so an idea's pill starts at its year on the axis. Pills pack into lanes. Ideas from other topics sit under a dotted line, with a dashed border and ↗, and open anywhere.
+- Links: solid for "led to" inside the topic, dashed for "drew on, across topics". Hovering a link shows "<earlier> <relation> <later>", its sentence if there is one, and its sources. No link is drawn without a source.
+- With an idea open, it is dark with a clay ring, its neighbours stay lit and the rest fade. With a person open, their path through the ideas they took part in is drawn in clay.
+- Data: `GET /topics/:seed/lineage` (`Lineage` in the contract). The back end reads Wikidata influenced by (P737), inspired by (P941), follows / followed by (P155, P156) and has cause / has effect (P828, P1542).
+
+### Reading first and the swap (13 Dec, canvas boards R01 to R04)
+
+- The data picks what takes the main area. An open entry **reads first** (its text in a centred column in the main area, the map in the panel) when it has no place on Earth, or when fewer than 30 % of its 5 or more links have one. A line above the text says why and points at the swap.
+- **⇄** on the panel's edge overrides the choice for the topic. It is dark while the reading is in the middle. Swapping back to what the data would pick drops the override.
+- The map instance is never remounted: it follows a slot in the panel while the reading has the main area.
 
 ## 4. Screens
 

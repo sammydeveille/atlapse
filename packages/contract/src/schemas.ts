@@ -207,5 +207,27 @@ export const Filter = z.object({
 });
 export type Filter = z.infer<typeof Filter>;
 
+/**
+ * The lineage of a topic: its ideas, placed in time, and the sourced links
+ * between them, drawn when the reader expands the timeline. `out` marks an
+ * idea from another topic that one of them draws on (clicking it crosses).
+ */
+export const LineageNode = EntryLite.extend({ out: z.boolean() });
+export type LineageNode = z.infer<typeof LineageNode>;
+/** `from` is the earlier idea. `grew`: one grew out of the other. `drew`: a link that reaches another topic. */
+export const LineageLink = z.object({
+  id: z.string(),
+  from: z.string(),
+  to: z.string(),
+  kind: z.enum(['grew', 'drew']),
+  /** Reads from the earlier idea to the later one: "<from> <label> <to>", e.g. "swing led to bebop". */
+  label: z.string(),
+  sentence: z.string().optional(),
+  sources: z.array(SourceId),
+});
+export type LineageLink = z.infer<typeof LineageLink>;
+export const Lineage = z.object({ nodes: z.array(LineageNode), links: z.array(LineageLink) });
+export type Lineage = z.infer<typeof Lineage>;
+
 export const HomeTopic = z.object({ topic: z.string() });
 export type HomeTopic = z.infer<typeof HomeTopic>;

@@ -2,7 +2,7 @@
 // model. Same rules as the front end's StubData (source filtering, true
 // totals, the two strips, hinges) so swapping the adapter changes no screen.
 import type {
-  ConnectionGroup, Entry, EntryLite, EntryType, ExplorePage, Fact, Filter, Hinge, Link, LinkPreview,
+  ConnectionGroup, Entry, EntryLite, EntryType, ExplorePage, Fact, Filter, Hinge, Lineage, LineageLink, LineageNode, Link, LinkPreview,
   Meaning, PlacedLite, Resolution, Source, SourceId, SourceRecord, Strip, Suggestion, TextSeg, TopicPage,
 } from '@atlapse/contract';
 import { NEAR_KM, SAME_TIME_YEARS, STRIP_SIZE } from './config';
@@ -80,6 +80,20 @@ export function parseLinkId(id: string): { kind: 'prose' | 'typed'; from: string
   return { kind: m[1] === 'p' ? 'prose' : 'typed', from: m[2], to: m[3], pid: m[4] };
 }
 
+/**
+ * Wikidata properties the lineage reads between two ideas, with the label it
+ * shows. `back`: the target came first (A was influenced by B).
+ */
+export const LINEAGE: Record<string, { dir: 'back' | 'fwd'; label: string }> = {
+  P737: { dir: 'back', label: 'influenced' },
+  P941: { dir: 'back', label: 'inspired' },
+  P155: { dir: 'back', label: 'was followed by' },
+  P156: { dir: 'fwd', label: 'was followed by' },
+  P828: { dir: 'back', label: 'led to' },
+  P1542: { dir: 'fwd', label: 'led to' },
+};
+const LINEAGE_OUT_CAP = 8;
+
 export class Service {
   constructor(private c: Corpus, private o: { warm: string[] }) {}
 
@@ -152,6 +166,42 @@ export class Service {
       unfilteredTotal: all.length,
       members,
     };
+  }
+
+  /**
+   * The lineage drawn in the expanded timeline: the topic's dated ideas and
+   * the Wikidata links between them, plus up to LINEAGE_OUT_CAP ideas from
+   * other topics they link to. Only ideas that take part in a link are kept.
+   */
+  async lineage(seed: string, o: Ctx): Promise<Lineage> {
+    const on = onOf(o);
+    if (!on.has(FACTS)) return { nodes: [], links: [] };
+    const t = await this.c.topic(seed);
+    const memberSet = new Set(t.members);
+    const isIdea = (n: Node | undefined): n is Node => !!n && n.type === 'idea' && !!n.time && n.id !== seed && visible(n, on);
+    const ideas = await this.c.ensure(t.members.filter((id) => this.c.nodes.get(id)?.type === 'idea'));
+    const edges = ideas.filter(isIdea).flatMap((n) => typedEdges(n.entity).filter((e) => LINEAGE[e.pid]));
+    const outIds = [...new Set(edges.map((e) => e.to).filter((id) => !memberSet.has(id)))];
+    if (outIds.length) await this.c.ensureLight(outIds).catch(() => []);
+    const outKept = new Set(outIds.map((id) => this.c.nodes.get(id)).filter(isIdea).sort((a, b) => b.importance - a.importance).slice(0, LINEAGE_OUT_CAP).map((n) => n.id));
+    const links = new Map<string, LineageLink>();
+    for (const e of edges) {
+      const target = this.c.nodes.get(e.to);
+      if (!isIdea(target) || (!memberSet.has(e.to) && !outKept.has(e.to))) continue;
+      const rule = LINEAGE[e.pid];
+      const [from, to] = rule.dir === 'back' ? [e.to, e.from] : [e.from, e.to];
+      const key = `${from}>${to}`;
+      if (links.has(key) || links.has(`${to}>${from}`)) continue;
+      links.set(key, {
+        id: typedId(e.from, e.to, e.pid), from, to,
+        kind: memberSet.has(from) && memberSet.has(to) ? 'grew' : 'drew',
+        label: rule.label, sources: [FACTS],
+      });
+    }
+    const ids = [...new Set([...links.values()].flatMap((l) => [l.from, l.to]))];
+    const nodes: LineageNode[] = ids.map((id) => ({ ...lite(this.c.nodes.get(id)!, on), out: !memberSet.has(id) }))
+      .filter((n) => n.time).sort((a, b) => a.time!.y - b.time!.y);
+    return { nodes, links: [...links.values()] };
   }
 
   // ── Entries ──────────────────────────────────────────────────────────

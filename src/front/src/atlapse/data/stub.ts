@@ -5,7 +5,7 @@ import {
   ENTRIES, FETCHED_AT, HINGES, SOURCES, TERMS, TOPICS, TYPED_LINKS, type RawEntry,
 } from '../../fixtures/demos';
 import type {
-  ConnectionGroup, Entry, EntryLite, EntryType, ExplorePage, Fact, Filter, Hinge, Link,
+  ConnectionGroup, Entry, EntryLite, EntryType, ExplorePage, Fact, Filter, Hinge, Lineage, LineageLink, LineageNode, Link,
   Resolution, Source, SourceId, Strip, Suggestion, TextSeg, TopicPage,
 } from './contract';
 import type { AtLapseData, Ctx, LinkPreview } from './port';
@@ -57,7 +57,7 @@ const INVERSE: Record<string, string> = {
   'Took part': 'Participants', 'Named after': 'Gave its name to', 'Painted during': 'Painted then',
   'Movement': 'Associated with', 'Sibling': 'Sibling', 'Compared with': 'Compared with',
   'Draws on': 'Drawn on by', 'Performed with': 'Performed with', 'Performed at': 'Performers',
-  'Subject of': 'About', 'Preceded': 'Preceded by', 'Led to': 'Followed from',
+  'Subject of': 'About', 'Preceded': 'Preceded by', 'Led to': 'Followed from', 'Grew out of': 'Led to',
 };
 
 const enabledSet = (o: Ctx) => new Set(o.sources);
@@ -142,6 +142,15 @@ function cleanFact(f: NonNullable<RawEntry['facts']>[number], on: Set<SourceId>)
   return { label: f.label, value, sources, ...(alts.length ? { alternatives: [{ value, sources }, ...alts] } : {}), ...(f.linkTo ? { linkTo: f.linkTo } : {}) };
 }
 
+/** Typed links the lineage reads. `back`: the target came first (A grew out of B). */
+// Each link reads from the earlier idea to the later one: "<from> <label> <to>".
+const LINEAGE_PREDICATES: Record<string, { dir: 'back' | 'fwd'; cross: boolean; label: string }> = {
+  'Grew out of': { dir: 'back', cross: false, label: 'led to' },
+  'Led to': { dir: 'fwd', cross: false, label: 'led to' },
+  'Draws on': { dir: 'back', cross: true, label: 'fed into' },
+  'Compared with': { dir: 'back', cross: true, label: 'is compared with' },
+};
+
 const delay = <T,>(v: T, ms = 40) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 
 function nearestPlaceName(lon: number, lat: number, km: number): string {
@@ -192,6 +201,32 @@ export class StubData implements AtLapseData {
       return delay({ kind: 'topic', topic: home, ...(home !== entry.id ? { focus: entry.id } : {}) });
     }
     return delay({ kind: 'none', term: q.trim(), suggestions: ['Vincent van Gogh', 'Age of Revolutions', 'Mercury'] });
+  }
+
+  async lineage(seed: string, o: Ctx): Promise<Lineage> {
+    const on = enabledSet(o);
+    const members = new Set(membersOf(seed));
+    const isIdea = (id: string) => { const e = RAW.get(id); return !!e && e.type === 'idea' && !!e.time && visible(e, on) && id !== seed; };
+    const links: LineageLink[] = [];
+    for (const l of TYPED_LINKS) {
+      const rule = LINEAGE_PREDICATES[l.predicate];
+      if (!rule || !isIdea(l.from) || !isIdea(l.to)) continue;
+      if (!members.has(l.from) && !members.has(l.to)) continue;
+      const src = keep(l.src, on);
+      if (!src.length) continue;
+      let [from, to] = rule.dir === 'back' ? [l.to, l.from] : [l.from, l.to];
+      // Links read earlier to later, so a symmetric one (compared with) follows time.
+      if (RAW.get(from)!.time!.y > RAW.get(to)!.time!.y) [from, to] = [to, from];
+      const out = !members.has(from) || !members.has(to);
+      links.push({
+        id: `t:${l.from}>${l.to}:${l.predicate}`, from, to, kind: rule.cross || out ? 'drew' : 'grew',
+        label: l.attributedTo ? `${rule.label}, according to ${l.attributedTo}` : rule.label,
+        ...(l.sentence ? { sentence: l.sentence } : {}), sources: src,
+      });
+    }
+    const ids = [...new Set(links.flatMap((l) => [l.from, l.to]))];
+    const nodes: LineageNode[] = ids.map((id) => ({ ...lite(RAW.get(id)!, on), out: !members.has(id) })).sort((a, b) => a.time!.y - b.time!.y);
+    return delay({ nodes, links });
   }
 
   async topic(seed: string, f: Filter, o: Ctx): Promise<TopicPage> {

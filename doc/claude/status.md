@@ -31,6 +31,12 @@ Last updated: 11 December 2026.
 
 ## Feedback log
 
+### Round 31 (13 Dec): lineage and the swap, built
+
+- **Lineage as the expanded timeline:** ⌃ and ⌄ icon tabs, the graph on the timeline's scale, ideas from other topics under a line, sourced link cards, the person thread in clay. Contract route `lineage`, back end from Wikidata, a Jazz demo in the stub.
+- **Panel edge controls:** narrow / wide toggle on the edge, swap and close slide out to its right on hover, in the order expand, swap, close. The drag edge and the corner × are gone.
+- **Reading first:** entries with no place, or few placed links, read in the main area with the map in the panel. The swap button overrides it.
+
 ### Round 30 (12 Dec): consolidation and export
 
 - **Breadcrumbs:** dropped from the panel. The header is the one breadcrumb, term › Realm › Set › Entry with bridges, every level clickable, long paths folded into "…".

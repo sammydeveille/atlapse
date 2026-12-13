@@ -125,4 +125,27 @@ describe('url codec', () => {
     expect(v.focus).toBe('starry');
     expect(v.filter.time).toEqual([1880, 1890]);
   });
+  it('the panel toggles between its narrow and wide widths', () => {
+    const wide = run([{ type: 'togglePanelWide' }]);
+    expect(wide.prefs.panelWidth).toBe(640);
+    expect(run([{ type: 'togglePanelWide' }], wide).prefs.panelWidth).toBe(420);
+    // A width left over from an older drag goes back to narrow first.
+    const odd = { ...initialState(), prefs: { ...initialState().prefs, panelWidth: 500 } };
+    expect(run([{ type: 'togglePanelWide' }], odd).prefs.panelWidth).toBe(420);
+  });
+
+  it('opening the lineage puts a wide panel back to narrow, closing it leaves the width', () => {
+    const s = run([{ type: 'togglePanelWide' }, { type: 'toggleLineage' }]);
+    expect(s.prefs.lineageOpen).toBe(true);
+    expect(s.prefs.panelWidth).toBe(420);
+    const closed = run([{ type: 'togglePanelWide' }, { type: 'toggleLineage' }], s);
+    expect(closed.prefs.lineageOpen).toBe(false);
+    expect(closed.prefs.panelWidth).toBe(640);
+  });
+
+  it('swapping overrides the automatic layout for the topic, and swapping back drops it', () => {
+    const s = run([start(), { type: 'swapLayout', topic: 'vincent', main: 'reading', auto: 'map' }]);
+    expect(s.layout).toEqual({ topic: 'vincent', main: 'reading' });
+    expect(run([{ type: 'swapLayout', topic: 'vincent', main: 'map', auto: 'map' }], s).layout).toBeNull();
+  });
 });

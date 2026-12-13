@@ -20,8 +20,14 @@ const ENTITIES: WdEntity[] = [
   e('Q3', 'World Fair', { P31: [i('Q92')], P585: [t('+1889-00-00T00:00:00Z')], P625: [c(48.86, 2.3)] }, 150),
   e('Q4', 'Old Arena', { P31: [i('Q93')], P571: [t('+0090-00-00T00:00:00Z')], P625: [c(43.68, 4.63)] }, 60),
   e('Q10', 'Small Town', { P31: [i('Q94')], P625: [c(43.79, 4.83)] }, 40),
+  // A small lineage: three styles that follow and influence each other, and a movement from outside the topic.
+  e('Q20', 'Music Family', { P31: [i('Q95')], P571: [t('+1895-00-00T00:00:00Z')] }, 90),
+  e('Q21', 'Style A', { P31: [i('Q95')], P571: [t('+1900-00-00T00:00:00Z')] }, 80),
+  e('Q22', 'Style B', { P31: [i('Q95')], P571: [t('+1920-00-00T00:00:00Z')], P155: [i('Q21')] }, 70),
+  e('Q23', 'Style C', { P31: [i('Q95')], P571: [t('+1940-00-00T00:00:00Z')], P737: [i('Q22'), i('Q30')] }, 60),
+  e('Q30', 'Movement X', { P31: [i('Q96')], P571: [t('+1910-00-00T00:00:00Z')] }, 50),
 ];
-const LABELS: Record<string, string> = { Q5: 'human', Q90: 'painter', Q91: 'painting', Q92: "world's fair", Q93: 'amphitheatre', Q94: 'town' };
+const LABELS: Record<string, string> = { Q5: 'human', Q90: 'painter', Q91: 'painting', Q92: "world's fair", Q93: 'amphitheatre', Q94: 'town', Q95: 'music genre', Q96: 'art movement' };
 
 async function seeded() {
   const store = new MemoryStore();
@@ -38,6 +44,10 @@ async function seeded() {
     text: '<div class="mw-parser-output"><p>A painter born in <a href="/wiki/Small_Town">Small Town</a>. He painted <a href="/wiki/Night_Sky">Night Sky</a>.</p></div>',
   });
   await put('wp:page:Night Sky', { title: 'Night Sky', pageid: 3, text: '<div class="mw-parser-output"><p>A painting by <a href="/wiki/Painter_One">Painter One</a>.</p></div>' });
+  await put('wp:page:Music Family', {
+    title: 'Music Family', pageid: 4,
+    text: '<div class="mw-parser-output"><p>It began with <a href="/wiki/Style_A">Style A</a>, then <a href="/wiki/Style_B">Style B</a> and <a href="/wiki/Style_C">Style C</a>.</p></div>',
+  });
   await put('wdqs:around2:43.79,4.83,50:300', [{ qid: 'Q4', sitelinks: 60 }, { qid: 'Q10', sitelinks: 40 }]);
   for (const t of ['1889', '1880s', '1870s', '1890s', '1871', '1860s']) {
     await put(`wp:page:${t}`, { title: t, pageid: 2, text: '<div class="mw-parser-output"><ul><li><a href="/wiki/World_Fair">World Fair</a></li></ul></div>' });
@@ -90,5 +100,13 @@ describe('Service on a seeded raw cache', () => {
     const en = await s.entry('Q2', 'Q1', { sources: ['wikipedia'] });
     expect(en.place).toBeUndefined();
     expect(en.facts).toEqual([]);
+  });
+  it('a lineage links the topic ideas earlier to later, and marks ideas from other topics', async () => {
+    const s = await seeded();
+    const l = await s.lineage('Q20', ALL);
+    expect(l.nodes.map((n) => [n.id, n.out])).toEqual([['Q21', false], ['Q30', true], ['Q22', false], ['Q23', false]]);
+    const read = l.links.map((x) => `${x.from} ${x.label} ${x.to} ${x.kind}`).sort();
+    expect(read).toEqual(['Q21 was followed by Q22 grew', 'Q22 influenced Q23 grew', 'Q30 influenced Q23 drew']);
+    expect((await s.lineage('Q20', { sources: ['wikipedia'] })).nodes).toEqual([]);
   });
 });

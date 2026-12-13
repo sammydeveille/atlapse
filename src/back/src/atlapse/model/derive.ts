@@ -175,6 +175,7 @@ export const PREDICATES: Record<string, [string, string]> = {
   P25: ['Mother', 'Child'],
   P26: ['Spouse', 'Spouse'],
   P737: ['Influenced by', 'Influenced'],
+  P941: ['Inspired by', 'Inspired'],
   P1066: ['Student of', 'Students'],
   P800: ['Notable work', 'Notable work of'],
   P195: ['Held by', 'Holds'],

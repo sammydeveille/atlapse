@@ -4,7 +4,7 @@
 // schemas coerce; lists are comma-separated.
 import { z } from 'zod';
 import {
-  ConnectionGroup, Entry, EntryLite, EntryType, ExplorePage, Filter, Hinge, HomeTopic, LinkPreview,
+  ConnectionGroup, Entry, EntryLite, EntryType, ExplorePage, Filter, Hinge, HomeTopic, Lineage, LinkPreview,
   Resolution, Source, Strip, Suggestion, TopicPage,
 } from './schemas';
 
@@ -55,6 +55,10 @@ export const routes = {
   topic: r({
     id: 'topic', method: 'GET', path: '/topics/:seed', summary: 'A topic: lead, true totals, ranked members',
     params: z.object({ seed: z.string() }), query: z.object({ ...filterQ, ...sourcesQ }), response: TopicPage,
+  }),
+  lineage: r({
+    id: 'lineage', method: 'GET', path: '/topics/:seed/lineage', summary: 'The topic\'s ideas in time and the sourced links between them',
+    params: z.object({ seed: z.string() }), query: z.object({ ...sourcesQ }), response: Lineage,
   }),
   entry: r({
     id: 'entry', method: 'GET', path: '/entries/:id', summary: 'A full entry with facts, text, media and source records',
