@@ -1,6 +1,7 @@
 'use client';
 // S3: image or shape, facts with their sources, text with links, the two
-// strips, Connections, Sources and Save.
+// Here at other times, Connections, then Elsewhere at the same time (less
+// important), Sources and Save.
 import { useState } from 'react';
 import { intents, useApp, useConnections, useEntry, usePrefetch, useSources, useStrips } from '../hooks';
 import { useHinge } from '../hooks/scenes';
@@ -106,21 +107,6 @@ export function EntryPanel({ v }: { v: ViewState }) {
         </section>
       )}
 
-      {e.time && !strips.sameTime && <StripPending title="Elsewhere, at the same time" failed={strips.sameState === 'error'} />}
-      {e.time && strips.sameTime && (
-        <section className="at-section" aria-label="Elsewhere, at the same time">
-          <div className="at-section-head">
-            <h3 className="at-h3">Elsewhere, at the same time</h3>
-            {strips.sameTime.total > 0 && <button className="at-link" style={{ fontSize: 13, color: 'var(--at-ink2)' }} onClick={() => void intents.showAll('sameTime', e.id)}>Show all{strips.sameTime.total > strips.sameTime.items.length ? ` ${strips.sameTime.total}` : ''}</button>}
-          </div>
-          <span className="at-sub">{strips.sameTime.window ? formatRange(strips.sameTime.window) : ''} · anywhere · most important first</span>
-          {strips.sameTime.items.length === 0 && <span className="at-muted" style={{ fontSize: 13 }}>Nothing else known from then yet.</span>}
-          {strips.sameTime.items.map((x) => (
-            <Row key={x.id} e={x} compact meta={[formatTime(x.time), x.place?.name].filter(Boolean).join(' · ')} onClick={() => void intents.openAnywhere(x.id)} onHover={() => prefetch.start(x.id)} onLeave={prefetch.cancel} />
-          ))}
-        </section>
-      )}
-
       {connState !== 'success' && <StripPending title="Connections" failed={connState === 'error'} />}
       {conn.length > 0 && (
         <section className="at-section" aria-label="Connections" style={{ gap: 4 }}>
@@ -144,6 +130,21 @@ export function EntryPanel({ v }: { v: ViewState }) {
               {allConn ? 'Fewer connections' : `All connections (${connCount})`}
             </button>
           )}
+        </section>
+      )}
+
+      {e.time && !strips.sameTime && <StripPending title="Elsewhere, at the same time" failed={strips.sameState === 'error'} />}
+      {e.time && strips.sameTime && (
+        <section className="at-section" aria-label="Elsewhere, at the same time">
+          <div className="at-section-head">
+            <h3 className="at-h3">Elsewhere, at the same time</h3>
+            {strips.sameTime.total > 0 && <button className="at-link" style={{ fontSize: 13, color: 'var(--at-ink2)' }} onClick={() => void intents.showAll('sameTime', e.id)}>Show all{strips.sameTime.total > strips.sameTime.items.length ? ` ${strips.sameTime.total}` : ''}</button>}
+          </div>
+          <span className="at-sub">{strips.sameTime.window ? formatRange(strips.sameTime.window) : ''} · anywhere · most important first</span>
+          {strips.sameTime.items.length === 0 && <span className="at-muted" style={{ fontSize: 13 }}>Nothing else known from then yet.</span>}
+          {strips.sameTime.items.map((x) => (
+            <Row key={x.id} e={x} compact meta={[formatTime(x.time), x.place?.name].filter(Boolean).join(' · ')} onClick={() => void intents.openAnywhere(x.id)} onHover={() => prefetch.start(x.id)} onLeave={prefetch.cancel} />
+          ))}
         </section>
       )}
 
