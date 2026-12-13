@@ -9,9 +9,9 @@ import { useScenes } from '../hooks/scenes';
 import { MapHost } from '../map/MapHost';
 import { TimelineHost } from '../timeline/TimelineHost';
 import { formatRange } from '../domain/time';
-import { TYPE_ONE } from '../domain/types';
-import { DragHandle, EntryImage, EntryShape, Icon, entryMeta } from '../ui/primitives';
+import { DragHandle, Icon } from '../ui/primitives';
 import { Start } from './Start';
+import { Cards } from './Cards';
 import { Lineage } from './Lineage';
 import { HoverTile } from './HoverTile';
 import { PanelBody, useScrollReset } from './Panel';
@@ -79,18 +79,7 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
         <MapHost token={mapboxToken} scene={map} onClick={onClick} onClickEmpty={onClickEmpty} onHover={onHover} />
         {cards && (
           <div className="at-cards" data-testid="cards">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--at-muted)' }}>
-              {Icon.grid}Few of these entries have a place on Earth, so they show as cards instead of the map. The timeline stays.
-            </div>
-            <div className="at-grid">
-              {cards.map((e) => (
-                <button key={e.id} className="at-tile" onClick={() => intents.open(e.id)}>
-                  {e.thumb ? <EntryImage src={e.thumb} type={e.type === 'person' ? 'work' : e.type} alt="" width={168} height={96} mode="fit" fallback={<EntryShape e={{ ...e, thumb: undefined }} />} /> : <EntryShape e={e} />}
-                  <span style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.3 }}>{e.title}</span>
-                  <span className="at-row-meta">{[TYPE_ONE[e.type], entryMeta(e)].join(' · ')}</span>
-                </button>
-              ))}
-            </div>
+            <Cards cards={cards} topic={v?.topic ?? ''} onOpen={(id) => intents.open(id)} />
           </div>
         )}
         {gathering && (

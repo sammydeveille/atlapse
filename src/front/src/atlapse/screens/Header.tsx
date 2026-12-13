@@ -58,7 +58,7 @@ export function Header() {
       </header>
       {also && (
         <div className="at-also">
-          Also:
+          <span className="at-also-label">Also</span>
           {also.map((m, i) => (
             <span key={m.title}>
               {m.topic ? (
@@ -66,7 +66,7 @@ export function Header() {
               ) : (
                 <span title="Not in the demo data yet" style={{ textDecoration: 'underline dotted', textUnderlineOffset: 3 }}>{m.title}</span>
               )}
-              {i < also.length - 1 ? ',' : ''}
+              {i < also.length - 1 && <span className="at-also-sep" aria-hidden="true">·</span>}
             </span>
           ))}
         </div>
