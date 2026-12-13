@@ -31,6 +31,8 @@ export function TopicPanel({ v }: { v: ViewState }) {
   const meta = filtered
     ? `${t.stats.total} of ${t.unfilteredTotal} entries${v.filter.time ? ` in ${formatRange(v.filter.time)}` : ''} · from ${sourcesList(all.stats.sources, sources)}`
     : `${t.unfilteredTotal} entries${span ? ` · ${formatRange(span)}` : ''} · from ${sourcesList(all.stats.sources, sources)}`;
+  // First visit to a topic: the server sends what it has so far and the rest follows.
+  const gathering = t.pending || all.pending;
   const counts = t.stats.byType;
   const seed = all.members.find((m) => m.id === t.seed);
   const allCount = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
@@ -47,6 +49,7 @@ export function TopicPanel({ v }: { v: ViewState }) {
           <h2 className="at-h2">{t.title}</h2>
           <div style={{ fontSize: 15, color: 'var(--at-ink2)' }}>{t.line}</div>
           <div className="at-muted" style={{ fontSize: 13 }}>{meta}</div>
+          {gathering && <div className="at-muted at-gathering" role="status" style={{ fontSize: 13 }}>Gathering more entries from Wikipedia and Wikidata…</div>}
         </div>
       </div>
       <ReadMore resetKey={t.seed}>

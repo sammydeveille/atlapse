@@ -64,13 +64,15 @@ export async function buildApp(s: Service, o: { corsOrigin: string[]; checkRespo
         inFlight.set(flightKey, job);
       }
       const out = await job;
-      if (o.cache) void o.cache.store.set(key, { url: req.url, fetchedAt: new Date().toISOString(), body: out ?? null }, o.cache.ttl).catch(() => {});
+      // A partial answer (a topic still being built) is never cached, here or in the browser.
+      const pending = !!(out && typeof out === 'object' && (out as { pending?: boolean }).pending);
+      if (o.cache && !pending) void o.cache.store.set(key, { url: req.url, fetchedAt: new Date().toISOString(), body: out ?? null }, o.cache.ttl).catch(() => {});
       if (o.checkResponses) {
         const chk = d.response.safeParse(out);
         if (!chk.success) req.log.warn({ route: id, issues: chk.error.issues.slice(0, 5) }, 'response does not match the contract');
       }
       // Wikipedia changes slowly and the raw cache holds for days: let browsers keep reads briefly.
-      reply.header('Cache-Control', 'public, max-age=60');
+      reply.header('Cache-Control', pending ? 'no-store' : 'public, max-age=60');
       return out ?? null;
     });
   }

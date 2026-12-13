@@ -141,6 +141,8 @@ export const TopicPage = z.object({
   unfilteredTotal: z.number(),
   /** Ranked, filtered. */
   members: z.array(EntryLite),
+  /** The topic is still being built: this is what is known so far. Ask again for the rest. */
+  pending: z.boolean().optional(),
 });
 export type TopicPage = z.infer<typeof TopicPage>;
 

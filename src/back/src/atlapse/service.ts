@@ -6,7 +6,7 @@ import type {
   Meaning, PlacedLite, Resolution, Source, SourceId, SourceRecord, Strip, Suggestion, TextSeg, TopicPage,
 } from '@atlapse/contract';
 import { NEAR_KM, SAME_TIME_YEARS, STRIP_SIZE } from './config';
-import type { Corpus } from './model/corpus';
+import type { Corpus, TopicModel } from './model/corpus';
 import { factsOf, namesAnIdea, PREDICATES, typedEdges, type Node } from './model/derive';
 import { bboxOf, commonsThumb, distanceKm, formatRange, formatTime, formatYear, overlaps } from './model/rules';
 
@@ -20,6 +20,9 @@ const TEXT = 'wikipedia', FACTS = 'wikidata', IMAGES = 'commons';
 
 export type Ctx = { sources?: SourceId[] };
 type On = Set<SourceId>;
+
+/** How long a topic page waits for a first build before answering with what is known so far. */
+const PARTIAL_AFTER_MS = 1500;
 
 const notFound = (msg: string) => Object.assign(new Error(msg), { statusCode: 404 });
 const onOf = (o: Ctx): On => new Set(o.sources?.length ? o.sources : ALL);
@@ -142,9 +145,28 @@ export class Service {
     });
   }
 
+  /**
+   * A topic page. A topic built for the first time can take a while (the
+   * sources rate-limit), so after PARTIAL_AFTER_MS the page answers with what
+   * is known so far, marked pending: the seed, its lead, its most mentioned
+   * members. The reader asks again until it is complete.
+   */
   async topic(seed: string, f: Filter, o: Ctx): Promise<TopicPage> {
     const on = onOf(o);
-    const t = await this.c.topic(seed);
+    const building = this.c.topic(seed);
+    let done = false;
+    void building.then(() => { done = true; }, () => { done = true; });
+    const deadline = Date.now() + PARTIAL_AFTER_MS;
+    while (!done) {
+      await Promise.race([building.catch(() => null), new Promise((r) => setTimeout(r, 150))]);
+      const part = !done && Date.now() >= deadline ? this.c.partial(seed) : null;
+      if (part) return { ...(await this.topicPage(part, f, on)), pending: true };
+    }
+    return this.topicPage(await building, f, on);
+  }
+
+  private async topicPage(t: TopicModel, f: Filter, on: On): Promise<TopicPage> {
+    const seed = t.seed;
     const seedNode = this.c.nodes.get(seed)!;
     const memberSet = new Set(t.members);
     // A topic whose seed is not on Earth (a planet, an idea) maps only what happened somewhere:

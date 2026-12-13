@@ -27,6 +27,13 @@ export class Corpus {
   private pages = new Map<string, Promise<PageModel | null>>();
   private topics = new Map<string, Promise<TopicModel>>();
   readonly built = new Map<string, TopicModel>();
+  /** Topics being built: what is known so far (the seed, then its most mentioned members). */
+  private progress = new Map<string, TopicModel>();
+
+  /** A topic still being built, as far as it has got; null when it is built or not started. */
+  partial(seed: string): TopicModel | null {
+    return this.built.has(seed) ? null : this.progress.get(seed) ?? null;
+  }
 
   /** `store` and `version`: where derived objects are kept between runs, and the derivation code's version. */
   constructor(readonly raw: Raw, private o: { topicLinkCap: number; store?: ModelStore; version?: string }) {}
@@ -282,13 +289,23 @@ export class Corpus {
     const weight = (l: ModelProse) => l.count + (l.inLead ? 2 : 0);
     const linked = order.map((l, i) => ({ l, i })).sort((a, b) => weight(b.l) - weight(a.l) || a.i - b.i).slice(0, this.o.topicLinkCap).map((x) => x.l.to);
     // Members are list rows and pins: the light read has their class, dates, place and typed links.
-    const nodes = (await this.ensureLight(linked)).filter((x) => !farOff(x, n));
-    const score: Record<string, number> = { [seed]: 1 };
-    for (const x of nodes) {
-      const l = byId.get(x.id);
-      score[x.id] = Math.round(relevance(x, n, l?.count ?? 1, l?.inLead ?? false) * 100) / 100;
-    }
-    const members = [seed, ...nodes.filter((x) => x.time || x.place).map((x) => x.id)];
+    // The most mentioned come first in their own small read, so a reader asking meanwhile sees them (partial()).
+    const model = (nodes: Node[]) => {
+      const kept = nodes.filter((x) => !farOff(x, n));
+      const score: Record<string, number> = { [seed]: 1 };
+      for (const x of kept) {
+        const l = byId.get(x.id);
+        score[x.id] = Math.round(relevance(x, n, l?.count ?? 1, l?.inLead ?? false) * 100) / 100;
+      }
+      return { seed, members: [...new Set([seed, ...kept.filter((x) => x.time || x.place).map((x) => x.id)])], score, builtAt: new Date().toISOString() };
+    };
+    this.progress.set(seed, model([]));
+    const head = linked.slice(0, FIRST_MEMBERS);
+    const [first, rest] = await Promise.all([
+      this.ensureLight(head).then((x) => { this.progress.set(seed, model(x)); return x; }),
+      this.ensureLight(linked.slice(FIRST_MEMBERS)),
+    ]).finally(() => this.progress.delete(seed));
+    const { members, score } = model([...first, ...rest]);
     const t = { seed, members: [...new Set(members)], score, builtAt: new Date().toISOString() };
     this.built.set(seed, t);
     return t;
@@ -325,6 +342,8 @@ export class Corpus {
 }
 
 const AROUND_CAP = 80;
+/** Members read first when a topic is built, to show while the rest loads. */
+const FIRST_MEMBERS = 30;
 const DURING_CAP = 160;
 
 /** Dated more than FAR_YEARS outside a dated seed's span: context, not part of the topic. */

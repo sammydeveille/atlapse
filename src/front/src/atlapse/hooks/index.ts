@@ -37,13 +37,16 @@ const toFilter = (v: ViewState): Filter => ({
 export function useTopic(v: ViewState | null) {
   const sources = useEnabledSources();
   const f = v && !v.explore ? toFilter(v) : {};
-  return useQuery({ ...q.topic(v?.topic ?? '', f, sources), enabled: !!v?.topic, placeholderData: (prev) => (prev?.seed === v?.topic ? prev : undefined) });
+  return useQuery({ ...q.topic(v?.topic ?? '', f, sources), enabled: !!v?.topic, placeholderData: (prev) => (prev?.seed === v?.topic ? prev : undefined), refetchInterval: whilePending });
 }
+
+/** A topic built for the first time comes in parts (`pending`): ask again until it is complete. */
+const whilePending = (query: { state: { data?: { pending?: boolean } } }) => (query.state.data?.pending ? 1500 : false);
 
 /** The same topic without any filter: what the map and timeline frame. */
 export function useTopicAll(seed: NodeId | undefined) {
   const sources = useEnabledSources();
-  return useQuery({ ...q.topic(seed ?? '', {}, sources), enabled: !!seed });
+  return useQuery({ ...q.topic(seed ?? '', {}, sources), enabled: !!seed, refetchInterval: whilePending });
 }
 
 export function useEntry(id: NodeId | undefined, topic: NodeId | undefined) {
