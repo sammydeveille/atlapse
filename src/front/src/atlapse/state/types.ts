@@ -4,6 +4,8 @@ import type { EntryType, Filter, LinkId, Meaning, NodeId, SourceId } from '../da
 export type SearchId = string;
 export type Theme = 'light' | 'dark' | 'system';
 export type Palette = 'folio' | 'rubric' | 'classic';
+/** How the type filter in the panel is drawn: a row of tags (pills) or tabs. */
+export type SectionStyle = 'tags' | 'tabs';
 
 export type ViewFilter = Omit<Filter, 'near'> & {
   near?: { lon: number; lat: number; km: number; name?: string };
@@ -48,10 +50,14 @@ export type AppState = {
   page: Page;
   enabledSources: SourceId[];
   saved: SavedEntry[];
-  prefs: { panelWidth: number; sidebarOpen: boolean; theme: Theme; palette: Palette; lineageOpen: boolean; lineageHeight: number };
+  prefs: { panelWidth: number; sidebarOpen: boolean; sidebarWidth: number; theme: Theme; palette: Palette; sections: SectionStyle; lineageOpen: boolean; lineageHeight: number };
   overlay: null | 'settings' | 'legend';
   layout: LayoutOverride | null;
 };
+
+/** The sidebar drags from its full width down to a narrow one, still readable. */
+export const SIDEBAR_MAX = 232;
+export const SIDEBAR_MIN = 168;
 
 export const PANEL_MIN = 360;
 /** Dragging can go a little past the wide width, for a long read. */
@@ -73,7 +79,7 @@ export const initialState = (): AppState => ({
   page: 'search',
   enabledSources: [...ALL_SOURCES],
   saved: [],
-  prefs: { panelWidth: PANEL_DEFAULT, sidebarOpen: true, theme: 'system', palette: 'folio', lineageOpen: false, lineageHeight: LINEAGE_DEFAULT_H },
+  prefs: { panelWidth: PANEL_DEFAULT, sidebarOpen: true, sidebarWidth: SIDEBAR_MAX, theme: 'system', palette: 'folio', sections: 'tags', lineageOpen: false, lineageHeight: LINEAGE_DEFAULT_H },
   overlay: null,
   layout: null,
 });

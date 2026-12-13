@@ -49,7 +49,7 @@
 .at-hairline { border-color: rgba(var(--at-line-rgb), 0.15); }
 
 /* Sidebar */
-.at-sidebar { width: 232px; flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; padding: 14px 12px; background: var(--at-side); border-right: 0.5px solid rgba(var(--at-line-rgb), 0.15); }
+.at-sidebar { position: relative; width: 232px; flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; padding: 14px 12px; background: var(--at-side); border-right: 0.5px solid rgba(var(--at-line-rgb), 0.15); }
 .at-root .at-brand { padding: 0; border: none; background: none; color: inherit; cursor: pointer; font-family: 'Newsreader', Georgia, serif; font-size: 22px; letter-spacing: -0.01em; }
 .at-root .at-brand:focus-visible { outline: 2px solid var(--at-ink); outline-offset: 3px; border-radius: 4px; }
 .at-side-item { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 10px; border: none; border-radius: 10px; background: transparent; font-size: 14px; cursor: pointer; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -257,11 +257,8 @@ body.at-dragging-y, body.at-dragging-y * { cursor: row-resize !important; user-s
 .at-seg-sm { grid-template-columns: repeat(2, auto); }
 .at-seg-sm button { height: 30px; padding: 0 12px; font-size: 12.5px; white-space: nowrap; }
 
-/* Book palettes (Folio, Rubric): the encyclopedia touches are typographic, not
-   decoration. Small capitals for running heads, one double rule under the
-   headword. Rubric adds a drop cap. */
-.at-headrule { display: none; }
-.at-root[data-palette='folio'] .at-headrule, .at-root[data-palette='rubric'] .at-headrule { display: block; margin-top: 6px; border-top: 4px double var(--at-ink); }
+/* Book palettes (Folio, Rubric): the encyclopedia touch is typographic, not
+   decoration: small capitals for running heads. Rubric adds a drop cap. */
 .at-root[data-palette='folio'] .at-h3, .at-root[data-palette='rubric'] .at-h3,
 .at-root[data-palette='folio'] .at-typeline, .at-root[data-palette='rubric'] .at-typeline { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .at-root[data-palette='rubric'] .at-panel .at-prose::first-letter { float: left; font-size: 3.1em; line-height: 0.82; padding: 6px 7px 0 0; color: var(--at-accent-text); }
@@ -302,3 +299,18 @@ body.at-dragging-y, body.at-dragging-y * { cursor: row-resize !important; user-s
 .at-credit-pop { position: absolute; right: 0; bottom: 26px; display: none; width: max-content; max-width: 300px; padding: 7px 10px; border-radius: 10px; background: var(--at-card); border: 0.5px solid rgba(var(--at-line-rgb), 0.3); box-shadow: var(--at-shadow); font-size: 11.5px; line-height: 1.4; color: var(--at-ink2); }
 .at-credit-pop a { color: inherit; }
 .at-credit:hover .at-credit-pop, .at-credit:focus-within .at-credit-pop, .at-credit.open .at-credit-pop { display: block; }
+
+/* Sidebar resize: its right edge drags between the full and a narrow width. */
+.at-sidebar-drag { position: absolute; right: -4px; top: 0; bottom: 0; width: 8px; z-index: 6; cursor: col-resize; }
+.at-sidebar-drag:hover, .at-sidebar-drag:focus-visible { background: rgba(var(--at-line-rgb), 0.12); outline: none; }
+
+/* The panel's type filter, as tags (wrapping pills) or tabs (one row). */
+.at-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.at-typetabs { overflow-x: auto; scrollbar-width: none; gap: 0; }
+.at-typetabs::-webkit-scrollbar { display: none; }
+.at-typetab { position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 4px; height: 38px; padding: 0 6px; border: none; background: none; font: inherit; font-size: 13px; color: var(--at-muted); cursor: pointer; white-space: nowrap; }
+.at-typetab:hover { color: var(--at-ink); }
+.at-typetab .n { font-size: 11px; color: var(--at-muted); }
+.at-typetab[aria-pressed='true'] { color: var(--at-ink); font-weight: 600; }
+.at-typetab[aria-pressed='true']::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 0; height: 2px; border-radius: 2px; background: var(--at-ink); }
+

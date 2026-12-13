@@ -1,16 +1,16 @@
 'use client';
 // "What happened here" (map click) and "Show all" on a strip: the
 // neighbourhood becomes the scope, with true totals by type.
-import { ENTRY_TYPES } from '../data/contract';
-import { intents, usePrefetch, useExplore } from '../hooks';
+import { intents, useApp, usePrefetch, useExplore } from '../hooks';
 import type { ViewState } from '../hooks';
 import { formatRange, formatTime } from '../domain/time';
-import { TYPE_LABEL } from '../domain/types';
 import { Row, Skeleton } from '../ui/primitives';
+import { TypeFilter } from '../ui/TypeFilter';
 
 export function ExplorePanel({ v }: { v: ViewState }) {
   const { data: x } = useExplore(v);
   const prefetch = usePrefetch();
+  const sections = useApp((s) => s.prefs.sections) ?? 'tags';
   if (!x) return <Skeleton lines={5} />;
   const near = v.filter.near;
   const chip = v.filter.types?.length === 1 ? v.filter.types[0] : null;
@@ -27,12 +27,7 @@ export function ExplorePanel({ v }: { v: ViewState }) {
         <h2 className="at-h2" style={{ fontSize: 32 }}>{title}</h2>
         <div style={{ fontSize: 13, color: 'var(--at-ink2)' }}>{meta}</div>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="group" aria-label="Filter by type">
-        <button className="at-chip" aria-pressed={!chip} onClick={() => intents.setTypes([])}>All<span className="n">{total}</span></button>
-        {ENTRY_TYPES.filter((t) => x.byType[t]).map((t) => (
-          <button key={t} className="at-chip" aria-pressed={chip === t} onClick={() => intents.setTypes(chip === t ? [] : [t])}>{TYPE_LABEL[t]}<span className="n">{x.byType[t]}</span></button>
-        ))}
-      </div>
+      <TypeFilter style={sections} chip={chip} total={total} counts={x.byType} onPick={(t) => intents.setTypes(t ? [t] : [])} />
       {x.items.length === 0 && <p className="at-muted">Nothing known within 50 km of this point yet.</p>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {x.items.map((e) => (

@@ -3,13 +3,14 @@
 // paragraph with live links, type chips, then the entries by type.
 import { useState } from 'react';
 import { ENTRY_TYPES, type EntryType } from '../data/contract';
-import { intents, usePrefetch, useSources, useTopic, useTopicAll } from '../hooks';
+import { intents, useApp, usePrefetch, useSources, useTopic, useTopicAll } from '../hooks';
 import type { ViewState } from '../hooks';
 import { sourcesList } from '../domain/sources';
 import { formatRange } from '../domain/time';
 import { TYPE_LABEL } from '../domain/types';
 import { Prose } from '../ui/Prose';
 import { ReadMore } from '../ui/ReadMore';
+import { TypeFilter } from '../ui/TypeFilter';
 import { EntryImage, Row, Skeleton } from '../ui/primitives';
 
 const PER_TYPE = 3;
@@ -20,6 +21,7 @@ export function TopicPanel({ v }: { v: ViewState }) {
   const sources = useSources();
   const prefetch = usePrefetch();
   const [expanded, setExpanded] = useState<EntryType | null>(null);
+  const sections = useApp((s) => s.prefs.sections) ?? 'tags';
   if (isError) return <p className="at-muted">This topic isn’t available from the sources you have switched on.</p>;
   if (!t || !all) return <Skeleton lines={5} />;
 
@@ -50,14 +52,7 @@ export function TopicPanel({ v }: { v: ViewState }) {
       <ReadMore resetKey={t.seed}>
         <Prose segs={t.lead} topic={t.seed} onFollow={(link, to, out) => void intents.follow(link, to, out)} />
       </ReadMore>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="group" aria-label="Filter by type">
-        <button className="at-chip" aria-pressed={!chip} onClick={() => intents.setTypes([])}>All<span className="n">{allCount}</span></button>
-        {ENTRY_TYPES.filter((ty) => counts[ty]).map((ty) => (
-          <button key={ty} className="at-chip" aria-pressed={chip === ty} onClick={() => intents.setTypes(chip === ty ? [] : [ty])}>
-            {TYPE_LABEL[ty]}<span className="n">{counts[ty]}</span>
-          </button>
-        ))}
-      </div>
+      <TypeFilter style={sections} chip={chip} total={allCount} counts={counts} onPick={(ty) => intents.setTypes(ty ? [ty] : [])} />
       {v.filter.time && <div className="at-note">Showing {formatRange(v.filter.time)}. Clear the range with × on the timeline, or with the panel ×.</div>}
       {t.members.length === 0 && <p className="at-muted">Nothing in this topic matches.</p>}
       {ENTRY_TYPES.filter((ty) => t.members.some((m) => m.type === ty)).map((ty) => {

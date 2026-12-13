@@ -1,1 +1,1 @@
-export type { Palette, Theme } from '../state/types';
+export type { Palette, SectionStyle, Theme } from '../state/types';

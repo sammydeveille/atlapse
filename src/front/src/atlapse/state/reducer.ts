@@ -3,7 +3,7 @@
 // frontend-architecture.md §5 has a test in reducer.test.ts.
 import type { EntryType, LinkId, Meaning, NodeId, SourceId } from '../data/contract';
 import {
-  type AppState, type PathStep, type Search, type SearchId, type Theme, type Palette, type ViewFilter, type ViewState,
+  type AppState, type PathStep, type Search, type SearchId, type Theme, type Palette, type SectionStyle, SIDEBAR_MAX, SIDEBAR_MIN, type ViewFilter, type ViewState,
   type MainContent, LINEAGE_MAX_H, LINEAGE_MIN_H, PANEL_MAX, PANEL_MIN, PANEL_NARROW, PANEL_WIDE, emptyView, filterIsEmpty, sameView,
 } from './types';
 
@@ -39,6 +39,8 @@ export type Event =
   | { type: 'swapLayout'; topic: NodeId; main: MainContent; auto: MainContent }
   | { type: 'setTheme'; theme: Theme }
   | { type: 'setPalette'; palette: Palette }
+  | { type: 'setSections'; sections: SectionStyle }
+  | { type: 'setSidebarWidth'; px: number }
   | { type: 'hydrate'; state: Partial<AppState> };
 
 export function currentSearch(s: AppState): Search | null {
@@ -202,6 +204,10 @@ export function reducer(s: AppState, e: Event): AppState {
       return { ...s, prefs: { ...s.prefs, theme: e.theme } };
     case 'setPalette':
       return { ...s, prefs: { ...s.prefs, palette: e.palette } };
+    case 'setSections':
+      return { ...s, prefs: { ...s.prefs, sections: e.sections } };
+    case 'setSidebarWidth':
+      return { ...s, prefs: { ...s.prefs, sidebarWidth: Math.round(Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, e.px))) } };
     case 'hydrate':
       return { ...s, ...e.state, prefs: { ...s.prefs, ...(e.state.prefs ?? {}) } };
   }

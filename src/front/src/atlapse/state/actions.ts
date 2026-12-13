@@ -6,7 +6,7 @@ import { data } from '../data/source';
 import { formatRange } from '../domain/time';
 import { currentSearch, currentView } from './reducer';
 import { store, dispatch } from './store';
-import type { Palette, SearchId, Theme, ViewState } from './types';
+import type { Palette, SearchId, SectionStyle, Theme, ViewState } from './types';
 
 const ctx = () => ({ sources: store.getState().enabledSources });
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -104,6 +104,8 @@ export const setLineageHeight = (px: number) => dispatch({ type: 'setLineageHeig
 export const swapLayout = (topic: NodeId, main: 'map' | 'reading', auto: 'map' | 'reading') => dispatch({ type: 'swapLayout', topic, main, auto });
 export const setTheme = (theme: Theme) => dispatch({ type: 'setTheme', theme });
 export const setPalette = (palette: Palette) => dispatch({ type: 'setPalette', palette });
+export const setSections = (sections: SectionStyle) => dispatch({ type: 'setSections', sections });
+export const setSidebarWidth = (px: number) => dispatch({ type: 'setSidebarWidth', px });
 
 export async function toggleSave(entry: NodeId) {
   const s = store.getState();

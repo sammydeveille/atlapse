@@ -1,7 +1,7 @@
 'use client';
 // Settings opens over the current screen and never clears it.
 import { intents, useApp, useSources } from '../hooks';
-import type { Palette, Theme } from '../hooks/settings';
+import type { Palette, SectionStyle, Theme } from '../hooks/settings';
 import { PALETTES } from '../tokens';
 import { useState } from 'react';
 import { Icon } from '../ui/primitives';
@@ -10,6 +10,11 @@ const THEMES: { id: Theme; label: string }[] = [
   { id: 'light', label: 'Light' },
   { id: 'dark', label: 'Dark' },
   { id: 'system', label: 'System' },
+];
+
+const SECTION_STYLES: { id: SectionStyle; label: string }[] = [
+  { id: 'tags', label: 'Tags' },
+  { id: 'tabs', label: 'Tabs' },
 ];
 
 const PALETTE_CHOICES: { id: Palette; label: string; description: string }[] = [
@@ -38,6 +43,7 @@ function Swatch({ id }: { id: Palette }) {
 export function Settings() {
   const theme = useApp((s) => s.prefs.theme);
   const palette = useApp((s) => s.prefs.palette) ?? 'folio';
+  const sections = useApp((s) => s.prefs.sections) ?? 'tags';
   const enabled = useApp((s) => s.enabledSources);
   const sources = useSources();
   const [advanced, setAdvanced] = useState(false);
@@ -97,6 +103,13 @@ export function Settings() {
                   ))}
                 </div>
                 <span className="at-row-meta" style={{ lineHeight: 1.4 }}>Each palette has a light and a dark version and follows Appearance above.</span>
+                <span style={{ fontSize: 13, fontWeight: 500, paddingTop: 10 }}>Type filter</span>
+                <div role="radiogroup" aria-label="Type filter" className="at-seg" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+                  {SECTION_STYLES.map((o) => (
+                    <button key={o.id} role="radio" aria-checked={sections === o.id} onClick={() => intents.setSections(o.id)}>{o.label}</button>
+                  ))}
+                </div>
+                <span className="at-row-meta" style={{ lineHeight: 1.4 }}>How All, People, Events and the other types show in the panel. Tags wrap onto a second line. Tabs stay on one row.</span>
               </div>
             )}
           </section>

@@ -169,3 +169,13 @@ describe('palette', () => {
   });
 });
 
+describe('sidebar width and type filter style', () => {
+  it('clamps the sidebar between its narrow and full width, and saves the filter style', () => {
+    expect(initialState().prefs.sidebarWidth).toBe(232);
+    expect(reducer(initialState(), { type: 'setSidebarWidth', px: 50 }).prefs.sidebarWidth).toBe(168);
+    expect(reducer(initialState(), { type: 'setSidebarWidth', px: 900 }).prefs.sidebarWidth).toBe(232);
+    expect(initialState().prefs.sections).toBe('tags');
+    expect(reducer(initialState(), { type: 'setSections', sections: 'tabs' }).prefs.sections).toBe('tabs');
+  });
+});
+

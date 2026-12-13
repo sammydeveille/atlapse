@@ -1,15 +1,19 @@
 'use client';
 // New search, Recents (by last use, plain titles), Library, Legend, Settings. Nothing else.
 import { intents, useApp } from '../hooks';
-import { Icon } from '../ui/primitives';
+import { useRef } from 'react';
+import { DragHandle, Icon } from '../ui/primitives';
 
 export function Sidebar() {
   const searches = useApp((s) => s.searches);
   const currentId = useApp((s) => s.currentId);
   const page = useApp((s) => s.page);
   const overlay = useApp((s) => s.overlay);
+  const width = useApp((s) => s.prefs.sidebarWidth) ?? 232;
+  const w0 = useRef(width);
   return (
-    <nav aria-label="Sidebar" className="at-sidebar">
+    <nav aria-label="Sidebar" className="at-sidebar" style={{ width }}>
+      <DragHandle className="at-sidebar-drag" axis="x" label="Resize sidebar" onStart={() => { w0.current = width; }} onMove={(dx) => intents.setSidebarWidth(w0.current + dx)} />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 40, padding: '0 6px 0 10px' }}>
         <button className="at-brand" onClick={() => { intents.closeOverlay(); intents.newSearch(); }} aria-label="AtLapse, back to the start" title="Back to the start">AtLapse</button>
         <button className="at-ghost at-icon-btn" onClick={intents.toggleSidebar} aria-label="Hide sidebar">{Icon.sidebar}</button>

@@ -83,7 +83,6 @@ export function EntryPanel({ v }: { v: ViewState }) {
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
           <span className="at-typeline" style={{ fontSize: 13, color: TYPE_COLOR[e.type], fontWeight: 500 }}>{TYPE_ONE[e.type]} · {e.kind}</span>
           <h2 className="at-h2" style={{ fontSize: 30 }}>{e.title}</h2>
-          <div className="at-headrule" aria-hidden="true" />
         </div>
       </div>
 
