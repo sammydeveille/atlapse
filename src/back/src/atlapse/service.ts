@@ -7,7 +7,7 @@ import type {
 } from '@atlapse/contract';
 import { NEAR_KM, SAME_TIME_YEARS, STRIP_SIZE } from './config';
 import type { Corpus } from './model/corpus';
-import { factsOf, PREDICATES, typedEdges, type Node } from './model/derive';
+import { factsOf, namesAnIdea, PREDICATES, typedEdges, type Node } from './model/derive';
 import { bboxOf, commonsThumb, distanceKm, formatRange, formatTime, formatYear, overlaps } from './model/rules';
 
 export const SOURCES: Source[] = [
@@ -93,6 +93,14 @@ export const LINEAGE: Record<string, { dir: 'back' | 'fwd'; label: string }> = {
   P1542: { dir: 'fwd', label: 'led to' },
 };
 const LINEAGE_OUT_CAP = 8;
+/** How many of the topic's ideas have their article read for infobox links. */
+const LINEAGE_PAGE_CAP = 30;
+const INFOBOX_LINEAGE: { re: RegExp; dir: 'back' | 'fwd'; label: string }[] = [
+  { re: /^stylistic origins?$/, dir: 'back', label: 'is a stylistic origin of' },
+  { re: /^derivative forms?$/, dir: 'fwd', label: 'is a stylistic origin of' },
+  { re: /^influences$|^influenced by$/, dir: 'back', label: 'influenced' },
+  { re: /^influenced$/, dir: 'fwd', label: 'influenced' },
+];
 
 export class Service {
   constructor(private c: Corpus, private o: { warm: string[] }) {}
@@ -175,34 +183,66 @@ export class Service {
    */
   async lineage(seed: string, o: Ctx): Promise<Lineage> {
     const on = onOf(o);
+    // Dates come from Wikidata: without it nothing can be placed in time.
     if (!on.has(FACTS)) return { nodes: [], links: [] };
     const t = await this.c.topic(seed);
     const memberSet = new Set(t.members);
-    const isIdea = (n: Node | undefined): n is Node => !!n && n.type === 'idea' && !!n.time && n.id !== seed && visible(n, on);
-    const ideas = await this.c.ensure(t.members.filter((id) => this.c.nodes.get(id)?.type === 'idea'));
-    const edges = ideas.filter(isIdea).flatMap((n) => typedEdges(n.entity).filter((e) => LINEAGE[e.pid]));
-    const outIds = [...new Set(edges.map((e) => e.to).filter((id) => !memberSet.has(id)))];
-    if (outIds.length) await this.c.ensureLight(outIds).catch(() => []);
-    const outKept = new Set(outIds.map((id) => this.c.nodes.get(id)).filter(isIdea).sort((a, b) => b.importance - a.importance).slice(0, LINEAGE_OUT_CAP).map((n) => n.id));
-    const links = new Map<string, LineageLink>();
-    for (const e of edges) {
-      const target = this.c.nodes.get(e.to);
-      if (!isIdea(target) || (!memberSet.has(e.to) && !outKept.has(e.to))) continue;
+    // A real idea: dated, and classed as a genre, movement, theory and so on (not a fallback, like a sports team).
+    const isIdea = (n: Node | undefined): n is Node => !!n && n.type === 'idea' && !!n.time && n.id !== seed && namesAnIdea(n.kind) && visible(n, on);
+    const ideas = (await this.c.ensure(t.members.filter((id) => this.c.nodes.get(id)?.type === 'idea'))).filter(isIdea);
+
+    type Raw = { from: string; to: string; label: string; pid: string; source: string };
+    const raw: Raw[] = [];
+    for (const e of ideas.flatMap((n) => typedEdges(n.entity).filter((x) => LINEAGE[x.pid]))) {
       const rule = LINEAGE[e.pid];
       const [from, to] = rule.dir === 'back' ? [e.to, e.from] : [e.from, e.to];
-      const key = `${from}>${to}`;
-      if (links.has(key) || links.has(`${to}>${from}`)) continue;
-      links.set(key, {
-        id: typedId(e.from, e.to, e.pid), from, to,
-        kind: memberSet.has(from) && memberSet.has(to) ? 'grew' : 'drew',
-        label: rule.label, sources: [FACTS],
+      raw.push({ from, to, label: rule.label, pid: e.pid, source: FACTS });
+    }
+    if (on.has(TEXT)) {
+      // Wikipedia's infobox: "Stylistic origins", "Derivative forms", "Influences". Wikidata rarely links genres.
+      const read = [...ideas].sort((a, b) => b.importance - a.importance).slice(0, LINEAGE_PAGE_CAP);
+      for (let i = 0; i < read.length; i += 6) {
+        const pages = await Promise.all(read.slice(i, i + 6).map((n) => this.c.page(n.id).catch(() => null)));
+        pages.forEach((page, k) => {
+          const id = read[i + k].id;
+          for (const row of page?.infobox ?? []) {
+            const rule = INFOBOX_LINEAGE.find((r) => r.re.test(row.label.toLowerCase()));
+            if (!rule) continue;
+            for (const other of row.to) {
+              const [from, to] = rule.dir === 'back' ? [other, id] : [id, other];
+              raw.push({ from, to, label: rule.label, pid: 'wp', source: TEXT });
+            }
+          }
+        });
+      }
+    }
+
+    const outIds = [...new Set(raw.flatMap((r) => [r.from, r.to]).filter((id) => !memberSet.has(id)))];
+    if (outIds.length) await this.c.ensureLight(outIds).catch(() => []);
+    const outKept = new Set(outIds.map((id) => this.c.nodes.get(id)).filter(isIdea).sort((a, b) => b.importance - a.importance).slice(0, LINEAGE_OUT_CAP).map((n) => n.id));
+    const keepNode = (id: string) => isIdea(this.c.nodes.get(id)) && (memberSet.has(id) ? true : outKept.has(id));
+
+    const links = new Map<string, LineageLink>();
+    for (const r of raw) {
+      if (r.from === r.to || !keepNode(r.from) || !keepNode(r.to)) continue;
+      if (!memberSet.has(r.from) && !memberSet.has(r.to)) continue;
+      const known = links.get(`${r.from}>${r.to}`) ?? links.get(`${r.to}>${r.from}`);
+      if (known) {
+        if (!known.sources.includes(r.source)) known.sources.push(r.source);
+        continue;
+      }
+      links.set(`${r.from}>${r.to}`, {
+        id: `l:${r.from}>${r.to}:${r.pid}`, from: r.from, to: r.to,
+        kind: memberSet.has(r.from) && memberSet.has(r.to) ? 'grew' : 'drew',
+        label: r.label, sources: [r.source],
       });
     }
     const ids = [...new Set([...links.values()].flatMap((l) => [l.from, l.to]))];
     const nodes: LineageNode[] = ids.map((id) => ({ ...lite(this.c.nodes.get(id)!, on), out: !memberSet.has(id) }))
-      .filter((n) => n.time).sort((a, b) => a.time!.y - b.time!.y);
+      .sort((a, b) => a.time!.y - b.time!.y);
     return { nodes, links: [...links.values()] };
   }
+
 
   // ── Entries ──────────────────────────────────────────────────────────
 

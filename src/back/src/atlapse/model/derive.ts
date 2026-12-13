@@ -63,6 +63,9 @@ const EVENT_RE = /\b(battle|war|revolution|revolt|uprising|rebellion|insurrectio
 const WORK_RE = /\b(painting|print|woodblock|song|single|album|film|book|novel|pamphlet|poem|essay|sculpture|statue|series|opera|symphony|composition|musical work|written work|literary work|work of art|artwork|manuscript|letter|anthem|play|monument|memorial|tower|bridge|palace|cathedral|church|fortress|castle|building|structure|arch|mausoleum|amphitheatre|amphitheater)\b/;
 const PLACE_RE = /\b(planet|city|town|village|commune|municipality|country|state|island|mountain|volcano|river|lake|sea|ocean|crater|basin|planitia|region|province|county|district|museum|studio|school|university|street|square|park|neighbourhood|neighborhood|quarter|capital|port|colony|archaeological site|ancient city|human settlement|territory|kingdom|empire|republic|asylum|hospital|cabaret|café|cafe|theatre|theater)\b/;
 
+/** Whether a class label names an idea (a genre, a movement, a theory), rather than falling back to one. */
+export const namesAnIdea = (kind: string) => IDEA_RE.test(kind.toLowerCase());
+
 function classify(e: WdEntity, classLabels: string[]): EntryType {
   if (itemIds(e, 'P31').includes(HUMAN)) return 'person';
   if (best(e, 'P170').length || best(e, 'P50').length || best(e, 'P86').length || best(e, 'P175').length) return 'work';

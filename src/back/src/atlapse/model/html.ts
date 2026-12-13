@@ -149,3 +149,23 @@ export function listLinks(html: string, o: { skipSections?: RegExp } = {}): stri
   }
   return out;
 }
+
+export type InfoboxRow = { label: string; titles: string[] };
+
+/** The infobox's labelled rows that hold article links, e.g. "Stylistic origins" → [Swing, Blues]. */
+export function infoboxLinks(html: string): InfoboxRow[] {
+  const root = parse(html);
+  const box = root.querySelector('.infobox');
+  if (!box) return [];
+  box.querySelectorAll('sup, style, .noprint').forEach((e) => e.remove());
+  const rows: InfoboxRow[] = [];
+  for (const tr of box.querySelectorAll('tr')) {
+    const th = tr.querySelector('th.infobox-label') ?? tr.querySelector('th');
+    const td = tr.querySelector('td.infobox-data') ?? tr.querySelector('td');
+    if (!th || !td) continue;
+    const label = th.text.replace(/\s+/g, ' ').trim();
+    const titles = [...new Set(td.querySelectorAll('a').filter((a) => !a.classList.contains('new')).map((a) => hrefTitle(a.getAttribute('href'))).filter((t): t is string => !!t))];
+    if (label && titles.length) rows.push({ label, titles });
+  }
+  return rows;
+}

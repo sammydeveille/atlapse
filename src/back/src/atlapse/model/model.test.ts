@@ -163,3 +163,12 @@ describe('light props', () => {
     expect(Object.keys(PREDICATES).filter((p) => !LIGHT_PROPS.includes(p))).toEqual([]);
   });
 });
+
+describe('infobox links', () => {
+  it('reads labelled rows of article links, without references or red links', async () => {
+    const { infoboxLinks } = await import('./html');
+    const html = '<table class="infobox"><tr><th class="infobox-label">Stylistic origins</th><td class="infobox-data"><a href="/wiki/Swing_music">Swing</a><sup><a href="#cite">[1]</a></sup> <a href="/wiki/Blues">Blues</a> <a class="new" href="/wiki/Nope">Nope</a></td></tr><tr><th class="infobox-label">Cultural origins</th><td class="infobox-data">1940s, United States</td></tr></table>';
+    expect(infoboxLinks(html)).toEqual([{ label: 'Stylistic origins', titles: ['Swing music', 'Blues'] }]);
+    expect(infoboxLinks('<p>No box</p>')).toEqual([]);
+  });
+});
