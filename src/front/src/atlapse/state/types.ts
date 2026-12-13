@@ -36,19 +36,28 @@ export type SavedEntry = { id: NodeId; topic: NodeId; title: string; type: Entry
 
 export type Page = 'search' | 'library';
 
+/** What the main area shows: the map (the default) or the reading. */
+export type MainContent = 'map' | 'reading';
+/** The reader's swap, kept for the topic it was made in and dropped on crossing to another. */
+export type LayoutOverride = { topic: NodeId; main: MainContent };
+
 export type AppState = {
   searches: Search[]; // Recents, by last use
   currentId: SearchId | null;
   page: Page;
   enabledSources: SourceId[];
   saved: SavedEntry[];
-  prefs: { panelWidth: number; sidebarOpen: boolean; theme: Theme };
+  prefs: { panelWidth: number; sidebarOpen: boolean; theme: Theme; lineageOpen: boolean };
   overlay: null | 'settings';
+  layout: LayoutOverride | null;
 };
 
 export const PANEL_MIN = 360;
 export const PANEL_MAX = 640;
 export const PANEL_DEFAULT = 420;
+/** The two widths the panel's edge button switches between. */
+export const PANEL_NARROW = 420;
+export const PANEL_WIDE = 640;
 
 export const ALL_SOURCES: SourceId[] = ['wikipedia', 'wikidata', 'commons', 'moma'];
 
@@ -58,8 +67,9 @@ export const initialState = (): AppState => ({
   page: 'search',
   enabledSources: [...ALL_SOURCES],
   saved: [],
-  prefs: { panelWidth: PANEL_DEFAULT, sidebarOpen: true, theme: 'system' },
+  prefs: { panelWidth: PANEL_DEFAULT, sidebarOpen: true, theme: 'system', lineageOpen: false },
   overlay: null,
+  layout: null,
 });
 
 export const emptyView = (): ViewState => ({ v: 2, filter: {} });

@@ -1,8 +1,10 @@
 'use client';
 // The main area: the map (always mounted, one instance for the session), the
-// Cards that replace it when there is nothing to map, and the timeline.
-import { useCallback, useState } from 'react';
-import { intents, useApp, useView } from '../hooks';
+// Cards that replace it when there is nothing to map, and the timeline, which
+// expands into the lineage. When an entry reads first, the reading takes the
+// main area and the same map instance follows a slot in the panel.
+import { useCallback, useLayoutEffect, useState, type CSSProperties } from 'react';
+import { intents, useApp, useLineage, useView, type MainChoice } from '../hooks';
 import { useScenes } from '../hooks/scenes';
 import { MapHost } from '../map/MapHost';
 import { TimelineHost } from '../timeline/TimelineHost';
@@ -10,13 +12,51 @@ import { formatRange } from '../domain/time';
 import { TYPE_ONE } from '../domain/types';
 import { EntryImage, EntryShape, Icon, entryMeta } from '../ui/primitives';
 import { Start } from './Start';
+import { Lineage } from './Lineage';
+import { PanelBody, useScrollReset } from './Panel';
 
-export function Stage({ mapboxToken }: { mapboxToken: string }) {
+/** Pins the map over the panel's slot while the reading has the main area. */
+function useFollow(slot: HTMLElement | null): CSSProperties | undefined {
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  useLayoutEffect(() => {
+    if (!slot) { setRect(null); return; }
+    const measure = () => setRect(slot.getBoundingClientRect());
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(slot);
+    window.addEventListener('resize', measure);
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
+  }, [slot]);
+  if (!slot || !rect) return undefined;
+  return { position: 'fixed', left: rect.left, top: rect.top, width: rect.width, height: rect.height, flex: 'none', zIndex: 5 };
+}
+
+function Reading({ v, choice }: { v: NonNullable<ReturnType<typeof useView>>; choice: MainChoice }) {
+  const scroller = useScrollReset(v);
+  return (
+    <div className="at-reading" ref={scroller} data-testid="reading-main">
+      <div className="at-reading-col">
+        {choice.auto === 'reading' && !choice.overridden && choice.reason && (
+          <div className="at-reading-why">Shown as reading because {choice.reason}. Wrong call? Point at the round button on the panel's edge to swap.</div>
+        )}
+        <PanelBody v={v} />
+      </div>
+    </div>
+  );
+}
+
+export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; choice: MainChoice; mapSlot: HTMLElement | null }) {
   const v = useView();
   const page = useApp((s) => s.page);
+  const lineageOpen = useApp((s) => s.prefs.lineageOpen);
   const { map, timeline, cards } = useScenes();
+  const { lineage, available } = useLineage(page === 'search' ? v?.topic : undefined);
   const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null);
   const isStart = page === 'search' && !v;
+  const reading = !!v && page === 'search' && choice.main === 'reading';
+  const follow = useFollow(reading ? mapSlot : null);
+  const showTimeline = !!(timeline && page === 'search' && v);
+  const showLineage = showTimeline && available && lineageOpen && !!lineage;
 
   const onClick = useCallback(({ id }: { id: string }) => void intents.openAnywhere(id), []);
   const onClickEmpty = useCallback(({ lonLat }: { lonLat: [number, number] }) => {
@@ -29,14 +69,15 @@ export function Stage({ mapboxToken }: { mapboxToken: string }) {
 
   return (
     <>
-      <div className="at-stage" style={page === 'library' ? { visibility: 'hidden' } : undefined}>
+      {reading && v && <Reading v={v} choice={choice} />}
+      <div className="at-stage" style={page === 'library' ? { visibility: 'hidden' } : reading && !follow ? { visibility: 'hidden', position: 'absolute', inset: 0 } : follow}>
         <MapHost token={mapboxToken} scene={map} onClick={onClick} onClickEmpty={onClickEmpty} onHover={onHover} />
         {tipMark && tip && (
           <div className="at-map-tip" style={{ left: tip.x, top: tip.y }}>
             <strong style={{ fontWeight: 600 }}>{tipMark.title}</strong>
           </div>
         )}
-        {caption && !isStart && <div className="at-caption">{caption}</div>}
+        {caption && !isStart && !reading && <div className="at-caption">{caption}</div>}
         {cards && (
           <div className="at-cards" data-testid="cards">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--at-muted)' }}>
@@ -55,8 +96,12 @@ export function Stage({ mapboxToken }: { mapboxToken: string }) {
         )}
         {isStart && <Start />}
       </div>
-      {timeline && page === 'search' && v && (
+      {showLineage && v && timeline && <Lineage v={v} lineage={lineage!} range={timeline.range} />}
+      {showTimeline && v && timeline && (
         <div className="at-timeline">
+          {available && !showLineage && (
+            <button className="at-tab at-tab-up" onClick={intents.toggleLineage} aria-label="Show lineage" title="Show lineage">{Icon.up}</button>
+          )}
           {v.timelineRange && (
             <button className="at-btn at-zoom-chip" style={{ height: 28 }} onClick={() => intents.zoomTimeline(null)}>
               Zoomed to {formatRange(v.timelineRange)} · reset

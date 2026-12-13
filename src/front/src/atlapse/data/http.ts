@@ -4,7 +4,7 @@
 // contract's schemas in development.
 import { buildPath, filterToQuery, routes, type RouteDef } from '@atlapse/contract';
 import type {
-  ConnectionGroup, Entry, EntryLite, ExplorePage, Filter, Hinge, Resolution, Source, Strip, Suggestion, TopicPage,
+  ConnectionGroup, Entry, EntryLite, ExplorePage, Filter, Hinge, Lineage, Resolution, Source, Strip, Suggestion, TopicPage,
 } from './contract';
 import type { AtLapseData, Ctx, LinkPreview } from './port';
 
@@ -42,6 +42,9 @@ export class HttpData implements AtLapseData {
   }
   topic(seed: string, f: Filter, o: Ctx): Promise<TopicPage> {
     return this.get(routes.topic, { seed }, { ...filterToQuery(f), ...this.src(o) }, o.signal);
+  }
+  lineage(seed: string, o: Ctx): Promise<Lineage> {
+    return this.get(routes.lineage, { seed }, this.src(o), o.signal);
   }
   entry(id: string, topic: string | undefined, o: Ctx): Promise<Entry> {
     return this.get(routes.entry, { id }, { topic, ...this.src(o) }, o.signal);

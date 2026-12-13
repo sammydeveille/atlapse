@@ -6,10 +6,11 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useStore } from 'zustand';
 import type { Filter, NodeId } from '../data/contract';
 import { q } from '../data/queries';
+import { readsFirst, showsCards, showsLineage } from '../domain/datafit';
 import { formatRange } from '../domain/time';
 import { currentSearch, currentView } from '../state/reducer';
 import { store } from '../state/store';
-import type { AppState, PathStep, ViewState } from '../state/types';
+import type { AppState, MainContent, PathStep, ViewState } from '../state/types';
 
 export * as intents from '../state/actions';
 export type { ViewState } from '../state/types';
@@ -134,4 +135,35 @@ export function usePath(): PathSegment[] {
     if (s.via) sep = 'cross';
     return { index: i, label, sep, current: i === steps.length - 1 };
   });
+}
+
+/** The topic's lineage (ideas in time and the links between them), and whether it is worth a tab. */
+export function useLineage(seed: NodeId | undefined) {
+  const sources = useEnabledSources();
+  const r = useQuery({ ...q.lineage(seed ?? '', sources), enabled: !!seed, retry: 1 });
+  return { lineage: r.data, available: showsLineage(r.data) };
+}
+
+/** `swappable`: the swap control shows only where reading first can apply. */
+export type MainChoice = { main: MainContent; auto: MainContent; overridden: boolean; reason: string; swappable: boolean };
+
+/**
+ * What the main area shows. The data picks first (an entry with no place, or
+ * few placed links, reads first); the reader's swap overrides it for the topic.
+ */
+export function useMainContent(v: ViewState | null): MainChoice {
+  const entry = useEntry(v?.focus, v?.topic).data;
+  const all = useTopicAll(v?.topic).data;
+  const { groups } = useConnections(v?.focus, v?.topic, !!entry);
+  const override = useApp((s) => s.layout);
+  const linked = groups.flatMap((g) => g.rows.map((r) => r.target));
+  const cards = all ? showsCards(all.stats.placedShare) : false;
+  // Only an open entry can read first. Cards topics keep their cards.
+  const eligible = !!v?.focus && !v.explore && !v.meanings && !cards;
+  const reading = eligible && readsFirst(entry, linked);
+  const auto: MainContent = reading ? 'reading' : 'map';
+  const own = eligible && override && override.topic === v?.topic ? override.main : null;
+  const placed = linked.filter((x) => x.place).length;
+  const reason = !reading ? '' : entry && !entry.place ? 'it has no place on Earth' : `only ${placed} of its ${linked.length} links have a place`;
+  return { main: own ?? auto, auto, overridden: !!own, reason, swappable: eligible };
 }

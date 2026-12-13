@@ -1,10 +1,11 @@
 'use client';
 // The one screen: sidebar, header with the path, map and timeline always on,
-// reading panel. Mounted once by the Next route; nothing here imports Next.
+// reading panel. The data picks whether the map or the reading takes the main
+// area (useMainContent), and the reader can swap them. Mounted once by the Next route; nothing here imports Next.
 import '../ui/atlapse.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { intents, useApp, useView } from '../hooks';
+import { intents, useApp, useMainContent, useView } from '../hooks';
 import { useResolvedTheme } from '../hooks/scenes';
 import { useBoot } from '../hooks/meanings';
 import { Sidebar } from './Sidebar';
@@ -21,6 +22,8 @@ function Shell({ mapboxToken }: { mapboxToken: string }) {
   const overlay = useApp((s) => s.overlay);
   const v = useView();
   const inSearch = page === 'search' && !!v;
+  const choice = useMainContent(v);
+  const [mapSlot, setMapSlot] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -39,10 +42,10 @@ function Shell({ mapboxToken }: { mapboxToken: string }) {
       {sidebarOpen && <Sidebar />}
       <div className="at-main">
         {inSearch && <Header />}
-        <Stage mapboxToken={mapboxToken} />
+        <Stage mapboxToken={mapboxToken} choice={choice} mapSlot={mapSlot} />
         {page === 'library' && <Library />}
       </div>
-      {inSearch && <Panel />}
+      {inSearch && <Panel choice={choice} onMapSlot={setMapSlot} />}
       {overlay === 'settings' && <Settings />}
     </div>
   );

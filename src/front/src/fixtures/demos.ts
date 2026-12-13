@@ -1,5 +1,5 @@
 // Stub data for the three demos (ui-spec.md §7): Van Gogh to Hokusai, Age of
-// Revolutions, Mercury. Hand-written from the canvas "Atlas of time v2" until
+// Revolutions, Mercury, plus Jazz for the lineage on the timeline. Hand-written from the canvas "Atlas of time v2" until
 // the ingestion spike exports real fixtures. [verify] Every fact here was
 // written from general knowledge and must be checked before a demo is shown
 // outside the team.
@@ -165,6 +165,41 @@ export const ENTRIES: RawEntry[] = [
   { id: 'mountain', type: 'place', kind: 'Recording studio', title: 'Mountain Studios', time: y(1979, 1993), place: p('Montreux', 46.43, 6.91), src: B, imp: 0.45 },
   { id: 'panchgani', type: 'place', kind: 'School', title: 'St. Peter’s School, Panchgani', time: y(1954, 1963), place: p('Panchgani, India', 17.92, 73.82), src: [W], imp: 0.35 },
 
+  // ── Jazz (a topic with a lineage: ideas that grew out of each other) ─
+  { id: 'jazz', type: 'idea', kind: 'Music genre', title: 'Jazz', time: y(1910, 1980), place: p('New Orleans', 29.95, -90.07), src: B, imp: 0.95,
+    summary: 'Music born in New Orleans that spread across the world',
+    text: 'Music that grew from the [blues|blues] and [ragtime|ragtime] in New Orleans in the 1910s, then moved north to Chicago, Kansas City and New York. Dance bands became [Swing|swing], small groups made [Bebop|bebop], and after 1950 it split into many currents, among them [Cool jazz|cool], [Hard bop|hardbop], [Modal jazz|modal], [Free jazz|free] and [Fusion|fusion].' },
+  { id: 'ragtime', type: 'idea', kind: 'Music genre', title: 'Ragtime', time: y(1895, 1918), place: p('Sedalia, Missouri', 38.7, -93.23), src: B, imp: 0.6 },
+  { id: 'blues', type: 'idea', kind: 'Music genre', title: 'Blues', time: y(1900, 1960), place: p('Mississippi Delta', 33.8, -90.6), src: B, imp: 0.8 },
+  { id: 'nola', type: 'idea', kind: 'Jazz style', title: 'New Orleans jazz', time: y(1910, 1928), place: p('New Orleans', 29.958, -90.065), src: B, imp: 0.7 },
+  { id: 'chicagojazz', type: 'idea', kind: 'Jazz style', title: 'Chicago jazz', time: y(1922, 1932), place: p('Chicago', 41.88, -87.63), src: B, imp: 0.5 },
+  { id: 'swing', type: 'idea', kind: 'Jazz style', title: 'Swing', time: y(1930, 1946), place: p('Kansas City', 39.1, -94.58), src: B, imp: 0.75 },
+  { id: 'bebop', type: 'idea', kind: 'Jazz style', title: 'Bebop', time: y(1941, 1955), place: p('Minton’s Playhouse, Harlem', 40.805, -73.952), src: B, imp: 0.8,
+    summary: 'Fast, harmonically dense small-group jazz',
+    text: 'Fast, harmonically dense small-group jazz made for listening rather than dancing. It grew out of [Swing|swing] at late-night sessions led by [Charlie Parker|parker], and led to [Cool jazz|cool] and [Hard bop|hardbop].' },
+  { id: 'cool', type: 'idea', kind: 'Jazz style', title: 'Cool jazz', time: y(1949, 1960), place: p('New York', 40.76, -73.98), src: B, imp: 0.6 },
+  { id: 'hardbop', type: 'idea', kind: 'Jazz style', title: 'Hard bop', time: y(1954, 1965), place: p('New York', 40.73, -73.99), src: B, imp: 0.6 },
+  { id: 'modal', type: 'idea', kind: 'Jazz style', title: 'Modal jazz', time: y(1959, 1970), place: p('New York', 40.75, -73.995), src: B, imp: 0.6 },
+  { id: 'free', type: 'idea', kind: 'Jazz style', title: 'Free jazz', time: y(1960, 1975), place: p('Five Spot Café, New York', 40.729, -73.989), src: B, imp: 0.55 },
+  { id: 'fusion', type: 'idea', kind: 'Jazz style', title: 'Fusion', time: y(1970, 1980), place: p('New York', 40.742, -73.993), src: B, imp: 0.6 },
+  { id: 'harlemren', type: 'idea', kind: 'Cultural movement', title: 'Harlem Renaissance', time: y(1918, 1937), place: p('Harlem', 40.81, -73.945), src: B, imp: 0.75 },
+  { id: 'abex', type: 'idea', kind: 'Art movement', title: 'Abstract Expressionism', time: y(1943, 1960), place: p('New York', 40.74, -74.0), src: B, imp: 0.75 },
+  { id: 'beatgen', type: 'idea', kind: 'Literary movement', title: 'Beat Generation', time: y(1950, 1965), place: p('San Francisco', 37.8, -122.41), src: B, imp: 0.65 },
+  { id: 'armstrong', type: 'person', kind: 'Trumpeter and singer', title: 'Louis Armstrong', time: y(1901, 1971), place: p('New Orleans', 29.95, -90.08), src: B, imp: 0.9 },
+  { id: 'parker', type: 'person', kind: 'Saxophonist', title: 'Charlie Parker', time: y(1920, 1955), place: p('Kansas City', 39.09, -94.57), src: B, imp: 0.8 },
+  { id: 'miles', type: 'person', kind: 'Trumpeter and bandleader', title: 'Miles Davis', time: y(1926, 1991), place: p('Alton, Illinois', 38.89, -90.18), src: B, imp: 0.9,
+    summary: 'Trumpeter who played in five jazz styles in turn',
+    text: 'Trumpeter who played in five jazz styles in turn. He joined [Charlie Parker|parker] on 52nd Street in 1945, led the [Birth of the Cool|birthcool] sessions in 1949, recorded [Kind of Blue|kindofblue] in 1959 and opened [Fusion|fusion] with [Bitches Brew|bitches].' },
+  { id: 'coltrane', type: 'person', kind: 'Saxophonist', title: 'John Coltrane', time: y(1926, 1967), place: p('Hamlet, North Carolina', 34.88, -79.7), src: B, imp: 0.8 },
+  { id: 'odjb', type: 'event', kind: 'Recording', title: 'First jazz record', time: y(1917), place: p('New York', 40.75, -73.99), src: [W], imp: 0.5 },
+  { id: 'carnegie', type: 'event', kind: 'Concert', title: 'Benny Goodman at Carnegie Hall', time: y(1938), place: p('Carnegie Hall, New York', 40.765, -73.98), src: B, imp: 0.5 },
+  { id: 'newport', type: 'event', kind: 'Festival', title: 'First Newport Jazz Festival', time: y(1954), place: p('Newport, Rhode Island', 41.49, -71.31), src: B, imp: 0.5 },
+  { id: 'westend', type: 'work', kind: 'Recording', title: 'West End Blues', time: y(1928), place: p('Chicago', 41.882, -87.628), src: B, imp: 0.55 },
+  { id: 'koko', type: 'work', kind: 'Recording', title: 'Ko-Ko', time: y(1945), place: p('New York', 40.751, -73.99), src: B, imp: 0.5 },
+  { id: 'birthcool', type: 'work', kind: 'Album', title: 'Birth of the Cool', time: y(1949, 1950), place: p('New York', 40.752, -73.985), src: B, imp: 0.6 },
+  { id: 'kindofblue', type: 'work', kind: 'Album', title: 'Kind of Blue', time: y(1959), place: p('30th Street Studio, New York', 40.744, -73.996), src: B, imp: 0.8 },
+  { id: 'bitches', type: 'work', kind: 'Album', title: 'Bitches Brew', time: y(1970), place: p('30th Street Studio, New York', 40.744, -73.996), src: B, imp: 0.6 },
+
   // ── Entries outside the topics, for the two strips and map clicks ───
   { id: 'glanum', type: 'place', kind: 'Ancient town', title: 'Glanum, a Greek then Roman town', time: y(-299, undefined, true), place: p('Saint-Rémy-de-Provence', 43.774, 4.832), src: B, imp: 0.6 },
   { id: 'antiques', type: 'work', kind: 'Monuments', title: 'Les Antiques: mausoleum and arch', time: y(-29, -19, true), place: p('Saint-Rémy-de-Provence', 43.777, 4.835), src: B, imp: 0.5 },
@@ -210,6 +245,8 @@ export const TOPICS: RawTopic[] = [
     members: ['mercury', 'transit1631', 'schiaparelli', 'relativity', 'radar1965', 'mariner10', 'messenger', 'caloris', 'hk_crater', 'bepi'] },
   { seed: 'freddie', line: 'British singer and songwriter · 1946–1991',
     members: ['freddie', 'brian', 'caballe', 'fm_born', 'fm_feltham', 'queen', 'liveaid', 'fm_death', 'statue', 'bohemian', 'barcelona', 'heaven', 'stonetown', 'mountain', 'panchgani'] },
+  { seed: 'jazz', line: 'Music genre · 1910s onward',
+    members: ['jazz', 'ragtime', 'blues', 'nola', 'chicagojazz', 'swing', 'bebop', 'cool', 'hardbop', 'modal', 'free', 'fusion', 'armstrong', 'parker', 'miles', 'coltrane', 'odjb', 'carnegie', 'newport', 'westend', 'koko', 'birthcool', 'kindofblue', 'bitches'] },
 ];
 
 /** Typed links (Connections). Prose links come from the `text` markup. */
@@ -243,6 +280,36 @@ export const TYPED_LINKS: { from: string; to: string; predicate: string; src: st
   { from: 'bohemian', to: 'freddie', predicate: 'Written by', src: [W, WD] },
   { from: 'barcelona', to: 'caballe', predicate: 'Performed with', src: [W] },
   { from: 'freddie', to: 'liveaid', predicate: 'Performed at', src: [W] },
+  // Jazz: the lineage reads "Grew out of" between ideas and "Draws on" or "Compared with" across topics.
+  { from: 'nola', to: 'ragtime', predicate: 'Grew out of', src: [W, WD] },
+  { from: 'nola', to: 'blues', predicate: 'Grew out of', src: [W, WD] },
+  { from: 'chicagojazz', to: 'nola', predicate: 'Grew out of', src: [W] },
+  { from: 'swing', to: 'chicagojazz', predicate: 'Grew out of', src: [W] },
+  { from: 'bebop', to: 'swing', predicate: 'Grew out of', src: [W, WD], sentence: 'Bebop grew out of swing in the early 1940s, when younger players at Minton’s Playhouse began to move away from its dance rhythms.' },
+  { from: 'cool', to: 'bebop', predicate: 'Grew out of', src: [W, WD] },
+  { from: 'hardbop', to: 'bebop', predicate: 'Grew out of', src: [W, WD] },
+  { from: 'modal', to: 'cool', predicate: 'Grew out of', src: [W] },
+  { from: 'modal', to: 'hardbop', predicate: 'Grew out of', src: [W] },
+  { from: 'free', to: 'hardbop', predicate: 'Grew out of', src: [W] },
+  { from: 'fusion', to: 'modal', predicate: 'Grew out of', src: [W, WD] },
+  { from: 'swing', to: 'harlemren', predicate: 'Draws on', src: [W], attributedTo: 'Wikipedia' },
+  { from: 'bebop', to: 'abex', predicate: 'Compared with', src: [W], attributedTo: 'critics cited by Wikipedia' },
+  { from: 'beatgen', to: 'bebop', predicate: 'Draws on', src: [W], attributedTo: 'Wikipedia' },
+  { from: 'armstrong', to: 'nola', predicate: 'Movement', src: [WD] },
+  { from: 'parker', to: 'bebop', predicate: 'Movement', src: [WD] },
+  { from: 'miles', to: 'bebop', predicate: 'Movement', src: [WD] },
+  { from: 'miles', to: 'cool', predicate: 'Movement', src: [WD] },
+  { from: 'miles', to: 'hardbop', predicate: 'Movement', src: [WD] },
+  { from: 'miles', to: 'modal', predicate: 'Movement', src: [WD] },
+  { from: 'miles', to: 'fusion', predicate: 'Movement', src: [WD] },
+  { from: 'coltrane', to: 'hardbop', predicate: 'Movement', src: [WD] },
+  { from: 'coltrane', to: 'modal', predicate: 'Movement', src: [WD] },
+  { from: 'coltrane', to: 'free', predicate: 'Movement', src: [WD] },
+  { from: 'koko', to: 'parker', predicate: 'Created by', src: [W, WD] },
+  { from: 'birthcool', to: 'miles', predicate: 'Created by', src: [W, WD] },
+  { from: 'kindofblue', to: 'miles', predicate: 'Created by', src: [W, WD] },
+  { from: 'bitches', to: 'miles', predicate: 'Created by', src: [W, WD] },
+  { from: 'westend', to: 'armstrong', predicate: 'Created by', src: [W, WD] },
 ];
 
 /** Hinges: where two topics meet when a link crosses between them. */

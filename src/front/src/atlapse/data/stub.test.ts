@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EntryLite } from './contract';
 import { StubData, __fixtures } from './stub';
-import { showsCards } from '../domain/datafit';
+import { showsCards, showsLineage } from '../domain/datafit';
 
 const all = { sources: ['wikipedia', 'wikidata', 'commons', 'moma'] };
 const d = new StubData();
@@ -69,5 +69,20 @@ describe('StubData', () => {
   it('turning a source off removes entries known only from it', async () => {
     const t = await d.topic('vincent', {}, { sources: ['wikidata'] });
     expect(t.members.some((m) => m.id === 'ev_goupil')).toBe(false);
+  });
+  it('Jazz has a lineage: ideas in time order, sourced links, other topics marked out', async () => {
+    const l = await d.lineage('jazz', all);
+    expect(showsLineage(l)).toBe(true);
+    const ys = l.nodes.map((n) => n.time!.y);
+    expect([...ys].sort((a, b) => a - b)).toEqual(ys);
+    for (const id of ['harlemren', 'abex', 'beatgen']) expect(l.nodes.find((n) => n.id === id)?.out).toBe(true);
+    const swingBebop = l.links.find((x) => x.from === 'swing' && x.to === 'bebop');
+    expect(swingBebop?.kind).toBe('grew');
+    expect(swingBebop?.label).toBe('led to');
+    for (const x of l.links) {
+      expect(x.sources.length).toBeGreaterThan(0);
+      expect(l.nodes.find((n) => n.id === x.from)!.time!.y).toBeLessThanOrEqual(l.nodes.find((n) => n.id === x.to)!.time!.y);
+      if (x.kind === 'grew') expect(l.nodes.filter((n) => n.id === x.from || n.id === x.to).every((n) => !n.out)).toBe(true);
+    }
   });
 });
