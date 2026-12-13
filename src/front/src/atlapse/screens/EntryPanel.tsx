@@ -201,41 +201,69 @@ function StripPending({ title, failed }: { title: string; failed: boolean }) {
 type Strips = ReturnType<typeof useStrips>;
 
 /**
- * Here, at other times and Elsewhere, at the same time, in one section with a
- * toggle: they answer the same question (what else?) along place or time.
+ * Here, at other times and Elsewhere, at the same time. They follow the same
+ * Tags/Tabs setting as Connections: stacked sections, or one tab each.
  */
 function AroundIt({ e, strips }: { e: { id: string; place?: { name: string }; time?: unknown }; strips: Strips }) {
+  const tabbed = (useApp((s) => s.prefs.sections) ?? 'tags') === 'tabs';
+  const kinds = [...(e.place ? ['near' as const] : []), ...(e.time ? ['same' as const] : [])];
+  const [tab, setTab] = useState<'near' | 'same'>(kinds[0] ?? 'near');
+  useEffect(() => setTab(kinds[0] ?? 'near'), [e.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!kinds.length) return null;
+  const stripOf = (k: 'near' | 'same') => (k === 'near' ? strips.near : strips.sameTime);
+  if (!tabbed || kinds.length < 2) return <>{kinds.map((k) => <AroundStrip key={k} kind={k} e={e} strips={strips} head />)}</>;
+  return (
+    <section className="at-section" aria-label="Around it" style={{ gap: 4 }}>
+      <h3 className="at-h3" style={{ padding: '10px 0 4px' }}>Around it</h3>
+      <div className="at-tabs at-typetabs" role="group" aria-label="Around it">
+        {kinds.map((k) => {
+          const st = stripOf(k);
+          return (
+            <button key={k} className="at-typetab" aria-pressed={tab === k} onClick={() => setTab(k)}>
+              {AROUND_LABEL[k]}{st && st.total > 0 && <span className="n">{st.total}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <AroundStrip kind={tab} e={e} strips={strips} />
+    </section>
+  );
+}
+
+const AROUND_LABEL = { near: 'Here, other times', same: 'Elsewhere, same time' } as const;
+const AROUND_TITLE = { near: 'Here, at other times', same: 'Elsewhere, at the same time' } as const;
+
+function AroundStrip({ kind, e, strips, head }: { kind: 'near' | 'same'; e: { id: string; place?: { name: string } }; strips: Strips; head?: boolean }) {
   const prefetch = usePrefetch();
-  const tabs = [...(e.place ? ['near' as const] : []), ...(e.time ? ['same' as const] : [])];
-  const [tab, setTab] = useState<'near' | 'same'>(tabs[0] ?? 'near');
-  useEffect(() => setTab(tabs[0] ?? 'near'), [e.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!tabs.length) return null;
-  const near = tab === 'near';
+  const near = kind === 'near';
   const strip = near ? strips.near : strips.sameTime;
   const failed = near ? strips.nearState === 'error' : strips.sameState === 'error';
-  const label = near ? 'Here, at other times' : 'Elsewhere, at the same time';
-  return (
-    <section className="at-section" aria-label={label}>
+  const showAll = strip && strip.total > 0 && <button className="at-link" style={{ fontSize: 13, color: 'var(--at-ink2)', whiteSpace: 'nowrap' }} onClick={() => void intents.showAll(near ? 'near' : 'sameTime', e.id)}>Show all{strip.total > strip.items.length ? ` ${strip.total}` : ''}</button>;
+  const sub = near && strips.near ? `Within ${strips.near.km} km of ${e.place!.name} · any date · by date` : !near && strips.sameTime?.window ? `${formatRange(strips.sameTime.window)} · anywhere · most important first` : '';
+  const body = !strip ? (failed ? <span className="at-muted" style={{ fontSize: 13 }}>Couldn’t load this just now. Wikipedia may be busy; try again in a moment.</span> : <Skeleton lines={3} />) : (
+    <>
+      {strip.items.length === 0 && <span className="at-muted" style={{ fontSize: 13 }}>{near ? 'Nothing else known here yet.' : 'Nothing else known from then yet.'}</span>}
+      {strip.items.map((x) => (
+        <Row key={x.id} e={x} compact
+          meta={near ? [formatTime(x.time), 'distanceKm' in x && x.distanceKm !== undefined ? `${x.distanceKm} km` : ''].filter(Boolean).join(' · ') : [formatTime(x.time), x.place?.name].filter(Boolean).join(' · ')}
+          onClick={() => void intents.openAnywhere(x.id)} onHover={() => prefetch.start(x.id)} onLeave={prefetch.cancel} />
+      ))}
+    </>
+  );
+  if (head) return (
+    <section className="at-section" aria-label={AROUND_TITLE[kind]}>
       <div className="at-section-head" style={{ alignItems: 'center' }}>
-        {tabs.length > 1 ? (
-          <div className="at-seg at-seg-sm" role="tablist" aria-label="Around it">
-            <button role="tab" aria-checked={near} aria-selected={near} onClick={() => setTab('near')}>Here, other times</button>
-            <button role="tab" aria-checked={!near} aria-selected={!near} onClick={() => setTab('same')}>Elsewhere, same time</button>
-          </div>
-        ) : <h3 className="at-h3">{label}</h3>}
-        {strip && strip.total > 0 && <button className="at-link" style={{ fontSize: 13, color: 'var(--at-ink2)', whiteSpace: 'nowrap' }} onClick={() => void intents.showAll(near ? 'near' : 'sameTime', e.id)}>Show all{strip.total > strip.items.length ? ` ${strip.total}` : ''}</button>}
+        <h3 className="at-h3">{AROUND_TITLE[kind]}</h3>
+        {showAll}
       </div>
-      {!strip ? (failed ? <span className="at-muted" style={{ fontSize: 13 }}>Couldn’t load this just now. Wikipedia may be busy; try again in a moment.</span> : <Skeleton lines={3} />) : (
-        <>
-          <span className="at-sub">{near && strips.near ? `Within ${strips.near.km} km of ${e.place!.name} · any date · by date` : strips.sameTime?.window ? `${formatRange(strips.sameTime.window)} · anywhere · most important first` : ''}</span>
-          {strip.items.length === 0 && <span className="at-muted" style={{ fontSize: 13 }}>{near ? 'Nothing else known here yet.' : 'Nothing else known from then yet.'}</span>}
-          {strip.items.map((x) => (
-            <Row key={x.id} e={x} compact
-              meta={near ? [formatTime(x.time), 'distanceKm' in x && x.distanceKm !== undefined ? `${x.distanceKm} km` : ''].filter(Boolean).join(' · ') : [formatTime(x.time), x.place?.name].filter(Boolean).join(' · ')}
-              onClick={() => void intents.openAnywhere(x.id)} onHover={() => prefetch.start(x.id)} onLeave={prefetch.cancel} />
-          ))}
-        </>
-      )}
+      {strip && <span className="at-sub">{sub}</span>}
+      {body}
     </section>
+  );
+  return (
+    <>
+      {strip && <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, padding: '6px 0 2px' }}><span className="at-sub">{sub}</span>{showAll}</div>}
+      {body}
+    </>
   );
 }
