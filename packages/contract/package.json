@@ -1,6 +1,7 @@
 {
   "name": "@atlapse/contract",
   "version": "0.1.0",
+  "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
   "description": "The AtLapse API contract: zod schemas shared by the front end and the back end, plus the route table the server, the HTTP client and the OpenAPI document are built from.",

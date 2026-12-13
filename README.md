@@ -32,3 +32,7 @@ npm run dev:front    # front end without Docker
 npm run dev:api      # API without Docker (run npm run redis:up first)
 npm run cache:flush  # clear the Wikipedia and Wikidata cache
 ```
+
+## License
+
+The code is licensed under [AGPL-3.0](LICENSE). Content shown in the app keeps its own licences: Wikipedia text is CC BY-SA, Wikidata is CC0, and Wikimedia Commons images carry the licence on their file page.
