@@ -1,16 +1,12 @@
 'use client';
 // When few entries have a place on Earth, they show here instead of the map:
-// the topic itself as a lead plate, then the rest as an index of plates
-// grouped by type. Each group shows its first rows and opens on demand, so a
-// topic with many entries stays a calm, scannable page.
+// the topic itself as a lead plate, then the rest as plates in one tab per
+// type, so a topic with many entries stays short.
 import { useEffect, useState } from 'react';
 import { ENTRY_TYPES, type EntryLite, type EntryType } from '../data/contract';
 import { TYPE_LABEL, TYPE_ONE } from '../domain/types';
 import { TYPE_COLOR } from '../tokens';
 import { EntryImage, TypeShape, entryMeta } from '../ui/primitives';
-
-/** Plates shown in a group before "Show all". */
-const SHOWN = 10;
 
 function Picture({ e, lead }: { e: EntryLite; lead?: boolean }) {
   const blank = <span className="at-plate-blank"><TypeShape type={e.type} title={e.title} year={e.time?.y} size={lead ? 64 : 44} /></span>;
@@ -23,11 +19,13 @@ function Picture({ e, lead }: { e: EntryLite; lead?: boolean }) {
 }
 
 export function Cards({ cards, topic, onOpen }: { cards: EntryLite[]; topic: string; onOpen: (id: string) => void }) {
-  const [open, setOpen] = useState<EntryType[]>([]);
-  useEffect(() => setOpen([]), [topic]);
+  const [tab, setTab] = useState<EntryType | null>(null);
+  useEffect(() => setTab(null), [topic]);
   const lead = cards.find((e) => e.id === topic);
   const rest = cards.filter((e) => e !== lead);
   const groups = ENTRY_TYPES.map((t) => ({ t, items: rest.filter((e) => e.type === t) })).filter((g) => g.items.length);
+  // One type at a time, as tabs, so a topic with many entries stays short: the first type until another is picked.
+  const current = groups.find((g) => g.t === tab) ?? groups[0];
 
   return (
     <>
@@ -42,31 +40,26 @@ export function Cards({ cards, topic, onOpen }: { cards: EntryLite[]; topic: str
           </span>
         </button>
       )}
-      {groups.map(({ t, items }) => {
-        const all = open.includes(t);
-        const shown = all ? items : items.slice(0, SHOWN);
-        return (
-          <section key={t} className="at-plates-group" aria-label={TYPE_LABEL[t]}>
-            <h3 className="at-plates-head">
-              <span className="dot" style={{ background: TYPE_COLOR[t] }} />{TYPE_LABEL[t]}<span className="n">{items.length}</span>
-            </h3>
-            <div className="at-plates">
-              {shown.map((e) => (
-                <button key={e.id} className="at-plate" onClick={() => onOpen(e.id)} title={e.title}>
-                  <Picture e={e} />
-                  <span className="at-plate-title">{e.title}</span>
-                  <span className="at-plate-meta">{entryMeta(e)}</span>
-                </button>
-              ))}
-            </div>
-            {items.length > SHOWN && (
-              <button className="at-readmore" style={{ alignSelf: 'flex-start' }} aria-expanded={all} onClick={() => setOpen((o) => (all ? o.filter((x) => x !== t) : [...o, t]))}>
-                {all ? 'Show fewer' : `Show all ${items.length} ${TYPE_LABEL[t].toLowerCase()}`}
+      {current && (
+        <section className="at-plates-group" aria-label={TYPE_LABEL[current.t]}>
+          <div className="at-tabs at-typetabs at-plates-tabs" role="tablist" aria-label="Entry types">
+            {groups.map(({ t, items }) => (
+              <button key={t} role="tab" className="at-typetab" aria-selected={t === current.t} aria-pressed={t === current.t} onClick={() => setTab(t)}>
+                <span className="dot" style={{ background: TYPE_COLOR[t] }} />{TYPE_LABEL[t]}<span className="n">{items.length}</span>
               </button>
-            )}
-          </section>
-        );
-      })}
+            ))}
+          </div>
+          <div className="at-plates" role="tabpanel">
+            {current.items.map((e) => (
+              <button key={e.id} className="at-plate" onClick={() => onOpen(e.id)} title={e.title}>
+                <Picture e={e} />
+                <span className="at-plate-title">{e.title}</span>
+                <span className="at-plate-meta">{entryMeta(e)}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }

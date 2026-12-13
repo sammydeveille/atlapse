@@ -227,16 +227,16 @@ body.at-dragging-y, body.at-dragging-y * { cursor: row-resize !important; user-s
 .at-pill { height: 40px; padding: 0 18px; border-radius: 999px; border: 0.5px solid rgba(var(--at-line-rgb), 0.3); background: rgba(var(--at-paper-rgb), 0.92); font-size: 14px; cursor: pointer; }
 
 /* Cards (nothing to map) and Library */
-.at-cards { position: absolute; inset: 0; overflow-y: auto; padding: 32px 40px 48px; background: var(--at-paper); display: flex; flex-direction: column; gap: 36px; z-index: 2; }
+.at-cards { position: absolute; inset: 0; overflow-y: auto; padding: 32px 40px 48px; background: var(--at-paper); display: flex; flex-direction: column; gap: 28px; z-index: 2; }
 /* Cards view: a lead plate for the topic, then plates grouped by type. No boxes: pictures, serif titles and air. */
-.at-root .at-plate-lead { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 28px; align-items: center; padding: 0 0 32px; border: none; border-bottom: 0.5px solid rgba(var(--at-line-rgb), 0.18); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.at-root .at-plate-lead { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 28px; align-items: center; padding: 0; border: none; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .at-plate-lead-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .at-plate-summary { font-family: 'Newsreader', Georgia, serif; font-size: 18px; line-height: 1.45; color: var(--at-ink2); max-width: 56ch; }
 .at-plate-lead:hover .at-h2 { color: var(--at-accent-text); }
 .at-plates-group { display: flex; flex-direction: column; gap: 14px; }
-.at-plates-head { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--at-ink2); }
-.at-plates-head .dot { width: 7px; height: 7px; border-radius: 99px; }
-.at-plates-head .n { font-weight: 500; letter-spacing: 0; color: var(--at-muted); }
+.at-plates-tabs { position: sticky; top: -32px; z-index: 1; margin-top: -8px; background: var(--at-paper); }
+.at-plates-tabs .at-typetab { gap: 6px; padding: 0 10px; font-size: 13.5px; }
+.at-plates-tabs .dot { width: 7px; height: 7px; border-radius: 99px; }
 .at-plates { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 24px 18px; }
 .at-root .at-plate { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0; border: none; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .at-plate-pic { display: block; width: 100%; aspect-ratio: 4 / 3; margin-bottom: 6px; border-radius: 10px; overflow: hidden; background: var(--at-slot); box-shadow: inset 0 0 0 0.5px rgba(var(--at-line-rgb), 0.15); transition: transform 0.16s ease, box-shadow 0.16s ease; }
