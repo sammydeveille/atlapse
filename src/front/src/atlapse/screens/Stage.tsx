@@ -48,7 +48,7 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
   const page = useApp((s) => s.page);
   const lineageOpen = useApp((s) => s.prefs.lineageOpen);
   const { map, timeline, cards } = useScenes();
-  const { lineage, available, status: lineageStatus } = useLineage(page === 'search' ? v?.topic : undefined);
+  const { lineage, available, status: lineageStatus, drawable } = useLineage(page === 'search' ? v?.topic : undefined);
   const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null);
   const [tlTip, setTlTip] = useState<{ id: string; x: number; y: number } | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -59,7 +59,10 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
   const reading = !!v && page === 'search' && choice.main === 'reading';
   const follow = useFollow(reading ? mapSlot : null);
   const showTimeline = !!(timeline && page === 'search' && v);
-  const showLineage = showTimeline && available && lineageOpen;
+  // The lineage is read as soon as the topic is (before any click), and opens only once it is ready.
+  const lineageReady = available && lineageStatus === 'success' && drawable;
+  const lineagePending = available && lineageStatus === 'pending';
+  const showLineage = showTimeline && lineageReady && lineageOpen;
 
   const onClick = useCallback(({ id }: { id: string }) => void intents.openAnywhere(id), []);
   const onClickEmpty = useCallback(({ lonLat }: { lonLat: [number, number] }) => {
@@ -101,14 +104,22 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
       {showLineage && v && timeline && <Lineage v={v} lineage={lineage} status={lineageStatus} range={timeline.range} />}
       {showTimeline && v && timeline && (
         <div className="at-timeline">
-          {available && !showLineage && (
+          {lineageReady && !showLineage && (
             // Dragging the collapsed timeline's top edge up opens the lineage at that height.
             <DragHandle className="at-lineage-drag" axis="y" label="Drag up to show lineage" onStart={() => {}} onMove={(_, dy) => {
-              if (dy < -40) { intents.toggleLineage(); intents.setLineageHeight(-dy); }
+              if (dy < -40) { if (!lineageOpen) intents.toggleLineage(); intents.setLineageHeight(-dy); }
             }} />
           )}
-          {available && !showLineage && (
-            <button className="at-tab at-tab-up" onClick={intents.toggleLineage} aria-label="Show lineage" title="Show lineage">{Icon.up}</button>
+          {(lineageReady || lineagePending) && !showLineage && (
+            // Waiting: a faint, disabled tab. Ready: it wakes with one soft clay pulse.
+            <button
+              key={lineageReady ? `ready-${v.topic}` : 'pending'}
+              className={`at-tab at-tab-up ${lineageReady ? 'ready' : 'pending'}`}
+              onClick={() => { if (lineageReady && !lineageOpen) intents.toggleLineage(); }}
+              disabled={!lineageReady}
+              aria-label={lineageReady ? 'Show lineage' : 'Reading the lineage'}
+              title={lineageReady ? 'Show lineage' : 'Reading the lineage…'}
+            >{Icon.up}</button>
           )}
           {v.timelineRange && (
             // Zoomed: the axis runs on past both ends, and its right end carries the way back out.
