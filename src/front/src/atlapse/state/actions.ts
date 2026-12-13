@@ -93,6 +93,7 @@ export const closeSearch = (id: SearchId) => dispatch({ type: 'closeSearch', id 
 export const openLibrary = () => dispatch({ type: 'openLibrary' });
 export const setSource = (id: string, on: boolean) => dispatch({ type: 'setSource', id, on });
 export const openSettings = () => dispatch({ type: 'openSettings' });
+export const openLegend = () => dispatch({ type: 'openLegend' });
 export const closeOverlay = () => dispatch({ type: 'closeOverlay' });
 export const setPanelWidth = (px: number) => dispatch({ type: 'setPanelWidth', px });
 export const toggleSidebar = () => dispatch({ type: 'toggleSidebar' });

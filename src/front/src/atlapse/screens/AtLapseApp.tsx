@@ -13,6 +13,7 @@ import { Header } from './Header';
 import { Stage } from './Stage';
 import { Panel } from './Panel';
 import { Settings } from './Settings';
+import { Legend } from './Legend';
 import { Library } from './Library';
 
 function Shell({ mapboxToken }: { mapboxToken: string }) {
@@ -47,6 +48,7 @@ function Shell({ mapboxToken }: { mapboxToken: string }) {
       </div>
       {inSearch && <Panel choice={choice} onMapSlot={setMapSlot} />}
       {overlay === 'settings' && <Settings />}
+      {overlay === 'legend' && <Legend />}
     </div>
   );
 }

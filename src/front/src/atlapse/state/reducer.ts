@@ -29,6 +29,7 @@ export type Event =
   | { type: 'unsave'; id: NodeId }
   | { type: 'setSource'; id: SourceId; on: boolean }
   | { type: 'openSettings' }
+  | { type: 'openLegend' }
   | { type: 'closeOverlay' }
   | { type: 'setPanelWidth'; px: number }
   | { type: 'toggleSidebar' }
@@ -176,6 +177,8 @@ export function reducer(s: AppState, e: Event): AppState {
     }
     case 'openSettings':
       return { ...s, overlay: 'settings' };
+    case 'openLegend':
+      return { ...s, overlay: 'legend' };
     case 'closeOverlay':
       return { ...s, overlay: null };
     case 'setPanelWidth':
