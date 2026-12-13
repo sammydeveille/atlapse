@@ -22,7 +22,8 @@ export type TimelineEvents = {
   brush: { range: [number, number] | null };
   click: { id: string };
   regionClick: { range: [number, number] };
-  hover: { id: string | null };
+  /** `x`, `y`: the mark's centre in the viewport, for a hover card. */
+  hover: { id: string | null; x?: number; y?: number };
 };
 
 const PAD = 24;
@@ -120,7 +121,8 @@ export class TimelineEngine {
 
   private onHover = (e: PointerEvent) => {
     const t = (e.target as Element).closest('[data-id]');
-    this.emit('hover', { id: t?.getAttribute('data-id') ?? null });
+    const r = t?.getBoundingClientRect();
+    this.emit('hover', r ? { id: t!.getAttribute('data-id'), x: r.left + r.width / 2, y: r.top } : { id: null });
   };
 
   private onClick = (e: MouseEvent) => {
