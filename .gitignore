@@ -34,3 +34,6 @@ docker-compose.override.yml
 
 # AtLapse raw cache when running without Redis
 src/back/.cache/
+
+# Local working notes (kept out of the public repo)
+doc/claude/

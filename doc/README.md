@@ -1,3 +1,3 @@
 # AtLapse docs
 
-Everything lives in [`doc/claude/`](claude/README.md). Start with `doc/claude/README.md`, then `status.md` and `ux-architecture.md`.
+Working notes live in `doc/claude/`. That folder is local only and gitignored, so it is not part of the public repository.

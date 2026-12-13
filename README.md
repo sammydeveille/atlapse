@@ -2,7 +2,9 @@
 
 [![CI](https://github.com/sammydeveille/atlapse/actions/workflows/ci.yml/badge.svg)](https://github.com/sammydeveille/atlapse/actions/workflows/ci.yml)
 
-![Screenshot](doc/screenshot.png)
+![Vincent van Gogh in the dark palette: map, lineage and entry panel](doc/screenshot-van-gogh.png)
+
+![Jazz in the light palette: globe, lineage and entry panel](doc/screenshot-jazz.png)
 
 ## Overview
 
