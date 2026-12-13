@@ -58,7 +58,9 @@ export function EntryPanel({ v }: { v: ViewState }) {
 
       {e.media?.url && (
         <figure className="at-figure" style={{ margin: '0 36px 0 0' }}>
-          <EntryImage src={e.media.url} type={isPerson ? 'person' : 'work'} alt={e.media.alt} width={0} height={0} fallback={null} style={{ width: '100%', height: 'auto', maxHeight: 280, aspectRatio: 'auto', objectFit: 'contain', borderRadius: 12, boxShadow: 'none' }} />
+          <span className="at-figure-pic">
+          {/* The picture keeps its own shape (no letterbox), so the ⓘ sits on the picture's corner, not on an empty slot. */}
+          <EntryImage src={e.media.url} type={isPerson ? 'person' : 'work'} alt={e.media.alt} width={0} height={0} fallback={null} style={{ display: 'block', width: 'auto', height: 'auto', maxWidth: '100%', maxHeight: 280, aspectRatio: 'auto', objectFit: 'contain', borderRadius: 12, boxShadow: 'none' }} />
           {/* The credit (author, licence, file page) sits behind a small ⓘ: quiet, but one hover, focus or tap away, as CC BY and BY-SA need. */}
           <figcaption className={creditOpen ? 'at-credit open' : 'at-credit'}>
             <button className="at-credit-i" aria-label="Image credit" aria-expanded={creditOpen} onClick={() => setCreditOpen(!creditOpen)}>i</button>
@@ -67,6 +69,7 @@ export function EntryPanel({ v }: { v: ViewState }) {
               {commons && <> · <a href={commons.url} target="_blank" rel="noreferrer">file page</a></>}
             </span>
           </figcaption>
+          </span>
         </figure>
       )}
 
