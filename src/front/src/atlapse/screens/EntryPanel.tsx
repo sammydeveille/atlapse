@@ -10,6 +10,7 @@ import { formatRange, formatTime } from '../domain/time';
 import { TYPE_ONE } from '../domain/types';
 import { TYPE_COLOR } from '../tokens';
 import { Prose } from '../ui/Prose';
+import { ReadMore } from '../ui/ReadMore';
 import { EntryImage, EntryShape, Icon, Row, Skeleton, SourceMark, SourcesDiffer, entryMeta } from '../ui/primitives';
 
 const SHOWN_GROUPS = 3;
@@ -84,7 +85,11 @@ export function EntryPanel({ v }: { v: ViewState }) {
         </dl>
       )}
 
-      <Prose segs={e.text} topic={v.topic} onFollow={(link, to, out) => void intents.follow(link, to, out)} />
+      <ReadMore resetKey={`${v.topic}|${v.focus}`}>
+
+        <Prose segs={e.text} topic={v.topic} onFollow={(link, to, out) => void intents.follow(link, to, out)} />
+
+      </ReadMore>
 
       {e.place && !strips.near && <StripPending title="Here, at other times" failed={strips.nearState === 'error'} />}
       {e.place && strips.near && (

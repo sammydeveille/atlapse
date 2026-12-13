@@ -61,7 +61,7 @@ The shell is the same on every screen.
     - Your searches, with New search (only when the sidebar is hidden);
     - Star, Rename, Add to project, Delete.
   - Right: the view switch (Set and Entry), or the **Cards / Article** switch (Realm).
-- **Panel** (420 px narrow or 640 px wide, right) for Set and Entry. It has no breadcrumbs. Its left edge carries a row of round icon buttons (13 Dec, canvas boards P01, P02): **‹ / ›** (narrow or wide) sits on the edge, and on hover or keyboard focus **⇄** (swap) and **×** (close, up one level) slide out to its right along the top. The panel's content starts below the row. Below the row, the edge also drags to resize, from 360 px up to 760 px.
+- **Panel** (420 px narrow or 640 px wide, right) for Set and Entry. It has no breadcrumbs. Its left edge carries a row of round icon buttons (13 Dec, canvas boards P01, P02): **‹ / ›** (narrow or wide) sits on the edge, and on hover or keyboard focus **⇄** (swap) and **×** (close, up one level) slide out to its right along the top. The panel's content starts below the row. Below the row, the edge also drags to resize, from 360 px up to 760 px. A long lead or entry text folds where it reaches about two thirds of the panel's height, fading out above **Read more ⌄** (then **Show less**), so the related entries stay in view on arrival.
 - **Timeline control** (64 px, bottom of the main area) for Set and Entry. It expands into the **lineage** (see below). When zoomed, the axis runs on past its left end as a fading dashed line, and a small round ‹› button at its right end zooms back out (its tooltip names the range). No text chip.
 
 ### Lineage: the expanded timeline (13 Dec, canvas boards Lineage, L01 to L05)

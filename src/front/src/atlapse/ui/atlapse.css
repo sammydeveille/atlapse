@@ -176,6 +176,12 @@ body.at-dragging-y, body.at-dragging-y * { cursor: row-resize !important; user-s
 .at-btn { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 999px; border: 0.5px solid rgba(var(--at-line-rgb), 0.3); background: var(--at-card); cursor: pointer; font-size: 13px; font-weight: 500; }
 .at-btn[aria-pressed='true'] { background: var(--at-ink); color: var(--at-paper); }
 
+/* Read more: long text folds at about two thirds of the panel. */
+.at-fold { position: relative; }
+.at-fold.on { overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 72px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 72px), transparent); }
+.at-readmore { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 0; border: none; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--at-ink2); cursor: pointer; }
+.at-readmore:hover { color: var(--at-ink); }
+
 /* Start */
 .at-start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; pointer-events: none; z-index: 2; }
 .at-start h1 { margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 44px; line-height: 1.2; letter-spacing: -0.01em; background: rgba(var(--at-paper-rgb), 0.85); padding: 6px 22px 8px; border-radius: 12px; }

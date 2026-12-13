@@ -9,6 +9,7 @@ import { sourcesList } from '../domain/sources';
 import { formatRange } from '../domain/time';
 import { TYPE_LABEL } from '../domain/types';
 import { Prose } from '../ui/Prose';
+import { ReadMore } from '../ui/ReadMore';
 import { EntryImage, Row, Skeleton } from '../ui/primitives';
 
 const PER_TYPE = 3;
@@ -46,7 +47,9 @@ export function TopicPanel({ v }: { v: ViewState }) {
           <div className="at-muted" style={{ fontSize: 13 }}>{meta}</div>
         </div>
       </div>
-      <Prose segs={t.lead} topic={t.seed} onFollow={(link, to, out) => void intents.follow(link, to, out)} />
+      <ReadMore resetKey={t.seed}>
+        <Prose segs={t.lead} topic={t.seed} onFollow={(link, to, out) => void intents.follow(link, to, out)} />
+      </ReadMore>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="group" aria-label="Filter by type">
         <button className="at-chip" aria-pressed={!chip} onClick={() => intents.setTypes([])}>All<span className="n">{allCount}</span></button>
         {ENTRY_TYPES.filter((ty) => counts[ty]).map((ty) => (
