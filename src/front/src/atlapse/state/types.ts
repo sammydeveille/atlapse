@@ -6,6 +6,8 @@ export type Theme = 'light' | 'dark' | 'system';
 export type Palette = 'folio' | 'rubric' | 'classic';
 /** How the type filter in the panel is drawn: a row of tags (pills) or tabs. */
 export type SectionStyle = 'tags' | 'tabs';
+/** What the expanded timeline shows: the topic's lineage, or the open person's works. */
+export type DeepTab = 'lineage' | 'works';
 
 export type ViewFilter = Omit<Filter, 'near'> & {
   near?: { lon: number; lat: number; km: number; name?: string };
@@ -61,7 +63,7 @@ export type AppState = {
   collections: Collection[]; // most recently changed first
   /** The collection shown when `page` is 'collection'. */
   collectionId: CollectionId | null;
-  prefs: { panelWidth: number; sidebarOpen: boolean; sidebarWidth: number; theme: Theme; palette: Palette; sections: SectionStyle; lineageOpen: boolean; lineageHeight: number };
+  prefs: { panelWidth: number; sidebarOpen: boolean; sidebarWidth: number; theme: Theme; palette: Palette; sections: SectionStyle; lineageOpen: boolean; lineageHeight: number; deepTab: DeepTab };
   overlay: null | 'settings' | 'legend';
   layout: LayoutOverride | null;
 };
@@ -92,7 +94,7 @@ export const initialState = (): AppState => ({
   saved: [],
   collections: [],
   collectionId: null,
-  prefs: { panelWidth: PANEL_DEFAULT, sidebarOpen: true, sidebarWidth: SIDEBAR_MAX, theme: 'system', palette: 'folio', sections: 'tags', lineageOpen: false, lineageHeight: LINEAGE_DEFAULT_H },
+  prefs: { panelWidth: PANEL_DEFAULT, sidebarOpen: true, sidebarWidth: SIDEBAR_MAX, theme: 'system', palette: 'folio', sections: 'tags', lineageOpen: false, lineageHeight: LINEAGE_DEFAULT_H, deepTab: 'lineage' },
   overlay: null,
   layout: null,
 });

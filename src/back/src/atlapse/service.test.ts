@@ -57,6 +57,8 @@ async function seeded(model?: ModelStore, version = 'v1') {
     title: 'Style C', pageid: 5,
     text: '<div class="mw-parser-output"><table class="infobox"><tr><th class="infobox-label">Stylistic origins</th><td class="infobox-data"><a href="/wiki/Style_A">Style A</a><sup>[1]</sup>, <a href="/wiki/Style_B">Style B</a></td></tr></table><p>A style.</p></div>',
   });
+  // Painter One's works, as the query service lists them: one painting, plus an undated sketch it filters out upstream.
+  await put('wdqs:works:Q1:1500', [{ qid: 'Q2', sitelinks: 120, pid: 'P170' }]);
   await put('wdqs:around2:43.79,4.83,50:300', [{ qid: 'Q4', sitelinks: 60 }, { qid: 'Q10', sitelinks: 40 }]);
   for (const t of ['1889', '1880s', '1870s', '1890s', '1871', '1860s']) {
     await put(`wp:page:${t}`, { title: t, pageid: 2, text: '<div class="mw-parser-output"><ul><li><a href="/wiki/World_Fair">World Fair</a></li></ul></div>' });
@@ -145,5 +147,14 @@ describe('Service on a seeded raw cache', () => {
       'Q30 influenced Q23 drew wikidata',
     ]);
     expect((await s.lineage('Q20', { sources: ['wikipedia'] })).nodes).toEqual([]);
+  });
+
+  it('a person\'s works come dated, with the role most of them share', async () => {
+    const s = await seeded();
+    const w = await s.works('Q1', ALL);
+    expect(w.role).toBe('made');
+    expect(w.total).toBe(1);
+    expect(w.items.map((x) => [x.id, x.time?.y])).toEqual([['Q2', 1889]]);
+    expect((await s.works('Q1', { sources: ['wikipedia'] })).items).toEqual([]);
   });
 });

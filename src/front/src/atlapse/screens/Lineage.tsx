@@ -11,10 +11,18 @@ import { intents, useApp, useConnections, useEntry, useSources, type ViewState }
 import { layoutLineage, lineageX, threadPath, NODE_H, type RoutedLink } from '../domain/lineage';
 import { formatYear, timeAnchor, timeEnd, ticks } from '../domain/time';
 import { DragHandle, Icon, SourceMark } from '../ui/primitives';
+import type { Works as WorksData } from '../data/contract';
+import { WorksGraph } from './Works';
+
+const VERB: Record<WorksData['role'], string> = { made: 'made', performed: 'recorded or performed', wrote: 'wrote', composed: 'composed', directed: 'directed' };
+
+/** The expanded timeline's tabs: the topic's lineage and the open person's works, whichever are there. */
+export type DeepTabs = { tab: 'lineage' | 'works'; lineage: boolean; works: WorksData | null; who: string | null };
 
 const EMPTY: LineageData = { nodes: [], links: [] };
 
-export function Lineage({ v, lineage: data, status, range }: { v: ViewState; lineage: LineageData | undefined; status: 'pending' | 'error' | 'success'; range: [number, number] }) {
+export function Lineage({ v, lineage: data, status, range, tabs }: { v: ViewState; lineage: LineageData | undefined; status: 'pending' | 'error' | 'success'; range: [number, number]; tabs: DeepTabs }) {
+  const showWorks = tabs.tab === 'works' && !!tabs.works;
   const lineage = data ?? EMPTY;
   const height = useApp((s) => s.prefs.lineageHeight);
   const h0 = useRef(height);
@@ -38,12 +46,12 @@ export function Lineage({ v, lineage: data, status, range }: { v: ViewState; lin
   // The timeline zooms to the topic's own ideas, so a few far-off dates (a 6th-century origin) don't crush the rest.
   const zoomed = useRef<string | null>(null);
   useEffect(() => {
-    if (!data || !v.topic || zoomed.current === v.topic) return;
+    if (showWorks || !data || !v.topic || zoomed.current === v.topic) return;
     zoomed.current = v.topic;
     if (v.timelineRange) return;
     const span = lineageSpan(data.nodes.filter((n) => !n.out && n.time).map((n) => timeAnchor(n.time!)), range);
     if (span) intents.zoomTimeline(span);
-  }, [data, v.topic, v.timelineRange, range]);
+  }, [data, v.topic, v.timelineRange, range, showWorks]);
 
   const byId = useMemo(() => new Map(lineage.nodes.map((n) => [n.id, n])), [lineage]);
   const layout = useMemo(() => {
@@ -83,16 +91,29 @@ export function Lineage({ v, lineage: data, status, range }: { v: ViewState; lin
   const hoveredData = hovered ? lineage.links.find((l) => l.id === hovered.id) : undefined;
 
   return (
-    <section className="at-lineage" aria-label="Lineage" data-testid="lineage" style={{ height }}>
-      <DragHandle className="at-lineage-drag" axis="y" label="Resize lineage" onStart={() => { h0.current = height; }} onMove={(_, dy) => intents.setLineageHeight(h0.current - dy)} />
+    <section className="at-lineage" aria-label={showWorks ? 'Works' : 'Lineage'} data-testid="lineage" style={{ height }}>
+      <DragHandle className="at-lineage-drag" axis="y" label={showWorks ? 'Resize works' : 'Resize lineage'} onStart={() => { h0.current = height; }} onMove={(_, dy) => intents.setLineageHeight(h0.current - dy)} />
       <div className="at-lineage-head">
-        <strong style={{ fontWeight: 600 }}>Lineage</strong>
-        {status === 'success' && lineage.links.length > 0 && (
+        {tabs.lineage && tabs.works ? (
+          <div className="at-deeptabs" role="group" aria-label="Expanded timeline">
+            <button className="at-deeptab" aria-pressed={!showWorks} onClick={() => intents.setDeepTab('lineage')}>Lineage</button>
+            <button className="at-deeptab" aria-pressed={showWorks} onClick={() => intents.setDeepTab('works')}>Works<span className="n">{tabs.works.total}</span></button>
+          </div>
+        ) : <strong style={{ fontWeight: 600 }}>{showWorks ? 'Works' : 'Lineage'}</strong>}
+        {showWorks && tabs.works && tabs.who && (
+          <span className="at-works-sub">
+            What {tabs.who} {VERB[tabs.works.role]}, by year
+            {tabs.works.total > tabs.works.items.length ? ` · the best known ${tabs.works.items.length} of ${tabs.works.total}` : ''}
+          </span>
+        )}
+        {!showWorks && status === 'success' && lineage.links.length > 0 && (
           <button className="at-legend" onClick={intents.openLegend} title={`${inTopic} ideas in this topic${fromOther ? `, ${fromOther} from other topics` : ''}`}>Legend</button>
         )}
       </div>
-      <button className="at-tab at-tab-down" onClick={intents.toggleLineage} aria-label="Hide lineage" title="Hide lineage">{Icon.down}</button>
-      <div className="at-lineage-graph" ref={box}>
+      <button className="at-tab at-tab-down" onClick={intents.toggleLineage} aria-label="Collapse the timeline" title="Collapse">{Icon.down}</button>
+      <div className="at-lineage-graph" ref={box} style={showWorks ? { overflowY: 'hidden' } : undefined}>
+        {showWorks && tabs.works && <WorksGraph v={v} works={tabs.works} range={range} size={size} />}
+        {!showWorks && <>
         {status === 'pending' && <div className="at-lineage-note">Reading how these ideas link, from Wikipedia and Wikidata…</div>}
         {status === 'error' && <div className="at-lineage-note">The lineage couldn't be read just now.</div>}
         {status === 'success' && !lineage.links.length && <div className="at-lineage-note">No sourced links between this topic's ideas yet, so there is no lineage to draw.</div>}
@@ -142,6 +163,7 @@ export function Lineage({ v, lineage: data, status, range }: { v: ViewState; lin
             )}
           </div>
         )}
+        </>}
       </div>
     </section>
   );

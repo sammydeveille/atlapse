@@ -3,7 +3,7 @@
 // totals, the two strips, hinges) so swapping the adapter changes no screen.
 import type {
   ConnectionGroup, Entry, EntryLite, EntryType, ExplorePage, Fact, Filter, Hinge, Lineage, LineageLink, LineageNode, Link, LinkPreview,
-  Meaning, PlacedLite, Resolution, Source, SourceId, SourceRecord, Strip, Suggestion, TextSeg, TopicPage,
+  Meaning, PlacedLite, Resolution, Source, SourceId, SourceRecord, Strip, Suggestion, TextSeg, TopicPage, Works,
 } from '@atlapse/contract';
 import { NEAR_KM, SAME_TIME_YEARS, STRIP_SIZE } from './config';
 import type { Corpus, TopicModel } from './model/corpus';
@@ -96,6 +96,9 @@ export const LINEAGE: Record<string, { dir: 'back' | 'fwd'; label: string }> = {
   P1542: { dir: 'fwd', label: 'led to' },
 };
 const LINEAGE_OUT_CAP = 8;
+/** Works drawn in the Works view: the best known, so a painter with 900 dated paintings costs a few light reads. */
+const WORKS_CAP = 240;
+const WORK_ROLE: Record<string, Works['role']> = { P170: 'made', P175: 'performed', P50: 'wrote', P86: 'composed', P57: 'directed' };
 /** How many of the topic's ideas have their article read for infobox links. */
 const LINEAGE_PAGE_CAP = 24;
 const INFOBOX_LINEAGE: { re: RegExp; dir: 'back' | 'fwd'; label: string }[] = [
@@ -286,6 +289,29 @@ export class Service {
     return { nodes, links: [...links.values()] };
   }
 
+
+  /**
+   * A person's works over time (the Works view beside the lineage): what
+   * Wikidata says they made, performed, wrote, composed or directed, with a
+   * date, the best known WORKS_CAP of them. Empty without Wikidata.
+   */
+  async works(id: string, o: Ctx): Promise<Works> {
+    const on = onOf(o);
+    if (!on.has(FACTS) || !/^Q\d+$/.test(id)) return { role: 'made', total: 0, items: [] };
+    const hits = (await this.c.raw.works(id)).body;
+    const seen = new Map<string, string>();
+    for (const h of hits) if (!seen.has(h.qid)) seen.set(h.qid, h.pid);
+    const count = new Map<string, number>();
+    for (const pid of seen.values()) count.set(pid, (count.get(pid) ?? 0) + 1);
+    const top = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+    const ids = [...seen.keys()].slice(0, WORKS_CAP);
+    const nodes = await this.c.ensureLight(ids).catch(() => [] as Node[]);
+    const items = nodes
+      .filter((n) => n.time && visible(n, on) && !/^Q\d+$/.test(n.title) && n.id !== id)
+      .map((n) => lite(n, on))
+      .sort((a, b) => a.time!.y - b.time!.y);
+    return { role: (top && WORK_ROLE[top]) || 'made', total: Math.max(seen.size, items.length), items };
+  }
 
   // ── Entries ──────────────────────────────────────────────────────────
 

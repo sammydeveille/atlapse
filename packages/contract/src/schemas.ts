@@ -231,5 +231,18 @@ export type LineageLink = z.infer<typeof LineageLink>;
 export const Lineage = z.object({ nodes: z.array(LineageNode), links: z.array(LineageLink) });
 export type Lineage = z.infer<typeof Lineage>;
 
+/**
+ * A person's works over time: paintings they made, albums they recorded,
+ * books they wrote. `role` names the relation that most of them share, for
+ * the heading. `total` counts every dated work Wikidata knows; `items` holds
+ * the best known of them (up to a cap), each with its date.
+ */
+export const Works = z.object({
+  role: z.enum(['made', 'performed', 'wrote', 'composed', 'directed']),
+  total: z.number(),
+  items: z.array(EntryLite),
+});
+export type Works = z.infer<typeof Works>;
+
 export const HomeTopic = z.object({ topic: z.string() });
 export type HomeTopic = z.infer<typeof HomeTopic>;

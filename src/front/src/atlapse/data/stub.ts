@@ -6,7 +6,7 @@ import {
 } from '../../fixtures/demos';
 import type {
   ConnectionGroup, Entry, EntryLite, EntryType, ExplorePage, Fact, Filter, Hinge, Lineage, LineageLink, LineageNode, Link,
-  Resolution, Source, SourceId, Strip, Suggestion, TextSeg, TopicPage,
+  Resolution, Source, SourceId, Strip, Suggestion, TextSeg, TopicPage, Works,
 } from './contract';
 import type { AtLapseData, Ctx, LinkPreview } from './port';
 import { distanceKm, bboxOf } from '../domain/geo';
@@ -20,6 +20,7 @@ const RAW = new Map(ENTRIES.map((e) => [e.id, e]));
 const TOPIC = new Map(TOPICS.map((t) => [t.seed, t]));
 const TEXT_SOURCE = 'wikipedia';
 const IMAGE_SOURCE = 'commons';
+const FACT_SOURCE = 'wikidata';
 
 const LINK_RE = /\[([^\]|]+)\|([^\]]+)\]/g;
 
@@ -227,6 +228,16 @@ export class StubData implements AtLapseData {
     const ids = [...new Set(links.flatMap((l) => [l.from, l.to]))];
     const nodes: LineageNode[] = ids.map((id) => ({ ...lite(RAW.get(id)!, on), out: !members.has(id) })).sort((a, b) => a.time!.y - b.time!.y);
     return delay({ nodes, links });
+  }
+
+  async works(id: string, o: Ctx): Promise<Works> {
+    const on = enabledSet(o);
+    const role = { 'Created by': 'made', 'Written by': 'wrote', 'Performed by': 'performed' } as const;
+    if (!on.has(FACT_SOURCE)) return delay({ role: 'made', total: 0, items: [] });
+    const ties = TYPED_LINKS.filter((l) => l.to === id && l.predicate in role && keep(l.src, on).length);
+    const items = [...new Set(ties.map((l) => l.from))].map((w) => RAW.get(w)).filter((e): e is RawEntry => !!e && !!e.time && visible(e, on))
+      .map((e) => lite(e, on)).sort((a, b) => a.time!.y - b.time!.y);
+    return delay({ role: role[ties[0]?.predicate as keyof typeof role] ?? 'made', total: items.length, items });
   }
 
   async topic(seed: string, f: Filter, o: Ctx): Promise<TopicPage> {

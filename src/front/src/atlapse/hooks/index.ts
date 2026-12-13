@@ -2,7 +2,7 @@
 // Hooks: the only way screens and ui/ reach state and data. They read the
 // store, call the query factories and return plain data plus intents.
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useStore } from 'zustand';
 import type { Filter, NodeId } from '../data/contract';
 import { q } from '../data/queries';
@@ -165,6 +165,27 @@ export function useLineage(seed: NodeId | undefined) {
   const r = useQuery({ ...q.lineage(seed ?? '', sources), enabled: !!seed && offered, retry: 1, staleTime: 30 * 60_000 });
   return { lineage: r.data, available: offered, status: r.status, drawable: showsLineage(r.data) || (r.data?.links.length ?? 0) > 0 };
 }
+
+/**
+ * The Works view beside the lineage: the open person's dated works (or the
+ * topic's, when it is a person and nothing is open). Asked as soon as a
+ * person is open, so the tab can show only when there is something to draw.
+ */
+export function useWorks(v: ViewState | null) {
+  const sources = useEnabledSources();
+  const id = v ? v.focus ?? v.topic ?? null : null;
+  const who = useEntryLite(id, v?.topic);
+  const person = who?.type === 'person';
+  const r = useQuery({ ...q.works(id ?? '', sources), enabled: !!id && person, retry: 1 });
+  const items = r.data?.items ?? [];
+  // Each work is already a light entry: hovering one needs no second read.
+  const client = useQueryClient();
+  const data = r.data;
+  useEffect(() => { for (const w of data?.items ?? []) client.setQueryData(q.lite(w.id, sources).queryKey, w); }, [data, client, sources]);
+  return { works: r.data, who: person ? who : null, status: r.status, pending: person && r.status === 'pending', available: person && r.status === 'success' && items.length >= WORKS_MIN };
+}
+/** Fewer works than this read better as Connections than as a view of their own. */
+const WORKS_MIN = 3;
 
 /** `swappable`: the swap control shows only where reading first can apply. */
 export type MainChoice = { main: MainContent; auto: MainContent; overridden: boolean; reason: string; swappable: boolean };
