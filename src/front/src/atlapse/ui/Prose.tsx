@@ -1,5 +1,6 @@
 'use client';
-// Text with links in one style. A link that leaves the topic carries a small ↗.
+// Text with links in one style, whether or not they leave the topic (no ↗:
+// too many of them, 13 Dec). Hovering says so, with the target and its sentence.
 // Hovering shows the target and the sentence the link sits in.
 import { useRef, useState } from 'react';
 import { isLinkSeg, type NodeId, type TextSeg } from '../data/contract';
@@ -32,10 +33,9 @@ export function Prose({ segs, topic, onFollow }: Props) {
         {segs.map((s, i) =>
           isLinkSeg(s) ? (
             <span key={i}>
-              <button className="at-link" onClick={() => onFollow(s.link, s.to, s.out)} onMouseEnter={() => enter(s.link, s.to)} onMouseLeave={leave} onFocus={() => enter(s.link, s.to)} onBlur={leave}>
+              <button className="at-link" onClick={() => onFollow(s.link, s.to, s.out)} onMouseEnter={() => enter(s.link, s.to)} onMouseLeave={leave} onFocus={() => enter(s.link, s.to)} onBlur={leave} aria-description={s.out ? 'Opens a new topic' : undefined}>
                 {s.text}
               </button>
-              {s.out && <span className="at-out" aria-label="opens a new topic"> ↗</span>}
             </span>
           ) : (
             <span key={i}>{s.text}</span>
@@ -56,7 +56,7 @@ export function Prose({ segs, topic, onFollow }: Props) {
           )}
           {segs.some((s) => isLinkSeg(s) && s.link === hover && s.out) && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, borderTop: '0.5px solid rgba(var(--at-line-rgb),0.15)', fontSize: 12 }}>
-              <span style={{ color: 'var(--at-accent-text)', fontWeight: 600 }}>↗ Opens a new topic</span>
+              <span style={{ color: 'var(--at-accent-text)', fontWeight: 600 }}>Opens a new topic</span>
               {preview.hinge && <span className="at-muted">Meets this one at {preview.hinge.label.replace(' · ', ', ')}</span>}
             </div>
           )}

@@ -116,7 +116,7 @@ export function EntryPanel({ v }: { v: ViewState }) {
                   meta={formatTime(r.target.time)}
                   onClick={() => void intents.follow(r.link, r.target.id, r.out)}
                   onHover={() => prefetch.start(r.target.id)} onLeave={prefetch.cancel}
-                  right={<>{r.out && <span className="at-out">↗</span>}<SourceMark ids={r.sources} sources={sources} /></>}
+                  right={<SourceMark ids={r.sources} sources={sources} />}
                 />
               ))}
               {rows.length > SHOWN_ROWS && (

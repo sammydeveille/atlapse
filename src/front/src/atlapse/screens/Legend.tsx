@@ -66,7 +66,7 @@ function TabBody({ tab }: { tab: Tab }) {
     case 'Panel':
       return (
         <>
-          <Key mark={<span className="at-out" style={{ fontSize: 13 }}>↗</span>}>The link leaves this topic and opens another</Key>
+          <Key mark={<span className="at-link" style={{ fontSize: 13 }}>link</span>}>Every link looks the same. Hover one to see where it goes. “Opens a new topic” means it leaves this one</Key>
           <Key mark={<span className="at-srcmark" style={{ margin: 0 }}>W · WD</span>}>Where a fact comes from: Wikipedia, Wikidata, Commons, MoMA. Hover for details</Key>
           <Key mark={<span className="at-differ" style={{ margin: 0 }}>2 differ</span>}>Sources disagree. Click to see each value</Key>
           <Key mark={<span className="at-hinge-ring" style={{ marginTop: 0 }} />}>The place and moment where two topics meet</Key>
