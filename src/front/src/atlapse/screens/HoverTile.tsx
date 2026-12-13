@@ -29,12 +29,13 @@ export function HoverTile({ id, x, y, topic, gap = 16 }: { id: string; x: number
   const h = (img ? IMG_H : 64) + 110;
   const below = y - gap - h < 8;
   const left = Math.min(window.innerWidth - W - 8, Math.max(8, x - W / 2));
-  const top = below ? y + gap + 12 : y - gap - h;
+  // Above the point, anchored by its bottom edge so it never covers the point, whatever its height.
+  const pos = below ? { top: y + gap + 12 } : { bottom: window.innerHeight - (y - gap) };
   const color = TYPE_COLOR[e.type];
   const meta = [formatTime(e.time), e.place?.name].filter(Boolean).join(' · ');
 
   return (
-    <div className="at-hovertile" style={{ left, top, width: W }} role="tooltip" data-testid="hover-tile">
+    <div className="at-hovertile" style={{ left, ...pos, width: W }} role="tooltip" data-testid="hover-tile">
       {img ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={e.thumb} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} style={{ width: W, height: IMG_H, objectFit: 'cover', objectPosition: e.type === 'person' ? '50% 22%' : '50% 50%', display: 'block' }} />
