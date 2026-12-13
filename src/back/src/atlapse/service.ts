@@ -98,6 +98,8 @@ export const LINEAGE: Record<string, { dir: 'back' | 'fwd'; label: string }> = {
 const LINEAGE_OUT_CAP = 8;
 /** Works drawn in the Works view: the best known, so a painter with 900 dated paintings costs a few light reads. */
 const WORKS_CAP = 240;
+/** Works dated before the person was this old are dated by something else (a standard by when it was written). */
+const WORK_AGE = 10;
 const WORK_ROLE: Record<string, Works['role']> = { P170: 'made', P175: 'performed', P50: 'wrote', P86: 'composed', P57: 'directed' };
 /** How many of the topic's ideas have their article read for infobox links. */
 const LINEAGE_PAGE_CAP = 24;
@@ -305,9 +307,11 @@ export class Service {
     for (const pid of seen.values()) count.set(pid, (count.get(pid) ?? 0) + 1);
     const top = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
     const ids = [...seen.keys()].slice(0, WORKS_CAP);
-    const nodes = await this.c.ensureLight(ids).catch(() => [] as Node[]);
+    const [nodes, [who]] = await Promise.all([this.c.ensureLight(ids).catch(() => [] as Node[]), this.c.ensureLight([id]).catch(() => [] as Node[])]);
+    // A standard someone recorded is dated by when it was written: one from before they could work is not theirs in time.
+    const born = who?.type === 'person' ? who.time?.y : undefined;
     const items = nodes
-      .filter((n) => n.time && visible(n, on) && !/^Q\d+$/.test(n.title) && n.id !== id)
+      .filter((n) => n.time && visible(n, on) && !/^Q\d+$/.test(n.title) && n.id !== id && (born === undefined || n.time.y >= born + WORK_AGE))
       .map((n) => lite(n, on))
       .sort((a, b) => a.time!.y - b.time!.y);
     return { role: (top && WORK_ROLE[top]) || 'made', total: Math.max(seen.size, items.length), items };

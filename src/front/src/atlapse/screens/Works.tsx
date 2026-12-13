@@ -9,7 +9,7 @@ import type { EntryLite, Works as WorksData } from '../data/contract';
 import { intents, type ViewState } from '../hooks';
 import { formatYear, ticks } from '../domain/time';
 import { lineageX } from '../domain/lineage';
-import { layoutWorks, worksSpan } from '../domain/works';
+import { allWorksSpan, layoutWorks, worksSpan } from '../domain/works';
 import { TYPE_COLOR } from '../tokens';
 import { HoverTile } from './HoverTile';
 
@@ -38,6 +38,8 @@ export function WorksGraph({ v, works, range, size }: { v: ViewState; works: Wor
     setTip({ id, x: r.left + r.width / 2, y: r.top });
   };
   const leave = () => setTip(null);
+  // Back out to all of this person's works, not to every year of the topic.
+  const back = () => intents.zoomTimeline(allWorksSpan(dated));
 
   return (
     <div style={{ position: 'relative', height: size.h }} data-testid="works">
@@ -65,7 +67,8 @@ export function WorksGraph({ v, works, range, size }: { v: ViewState; works: Wor
             {w.thumb
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={w.thumb} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(ev) => { ev.currentTarget.style.display = 'none'; }} />
-              : <span className="at-work-t">{w.title}</span>}
+              // Small tiles without a picture show a monogram (the hover card has the title): truncated titles read as noise.
+              : big ? <span className="at-work-t">{w.title}</span> : <span className="at-work-m" aria-hidden="true">{monogram(w.title)}</span>}
           </button>
         );
       })}
@@ -75,9 +78,15 @@ export function WorksGraph({ v, works, range, size }: { v: ViewState; works: Wor
           +{m.n}
         </button>
       ))}
-      {layout.before > 0 && <button className="at-works-edge left" onClick={() => intents.zoomTimeline(null)} title="Show all years">‹ {layout.before} earlier</button>}
-      {layout.after > 0 && <button className="at-works-edge right" onClick={() => intents.zoomTimeline(null)} title="Show all years">{layout.after} later ›</button>}
+      {layout.before > 0 && <button className="at-works-edge left" onClick={back} title="Show all their works">‹ {layout.before} earlier</button>}
+      {layout.after > 0 && <button className="at-works-edge right" onClick={back} title="Show all their works">{layout.after} later ›</button>}
       {tip && <HoverTile id={tip.id} x={tip.x} y={tip.y} topic={v.topic} gap={6} />}
     </div>
   );
+}
+
+/** The first letter of a title, skipping a leading article. */
+function monogram(title: string): string {
+  const t = title.replace(/^(the|a|an|le|la|les|der|die|das|il|el)\s+/i, '').replace(/^[^\p{L}\p{N}]+/u, '');
+  return (t[0] ?? title[0] ?? '·').toUpperCase();
 }

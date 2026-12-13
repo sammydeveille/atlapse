@@ -104,3 +104,12 @@ export function worksSpan(items: WorkIn[], range: [number, number]): [number, nu
   const span: [number, number] = [Math.floor(lo - pad), Math.ceil(hi + pad)];
   return span[1] - span[0] < (range[1] - range[0]) * 0.9 ? span : null;
 }
+
+/** Every work in view, padded: where the edge hints zoom back out to. */
+export function allWorksSpan(items: WorkIn[]): [number, number] | null {
+  if (!items.length) return null;
+  const at = [...spreadTimes(items).values()];
+  const lo = Math.min(...at), hi = Math.max(...at);
+  const pad = Math.max(1, (hi - lo) * 0.06);
+  return [Math.floor(lo - pad), Math.ceil(hi + pad)];
+}

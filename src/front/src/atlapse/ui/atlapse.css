@@ -385,6 +385,8 @@ body.at-dragging-y, body.at-dragging-y * { cursor: row-resize !important; user-s
 .at-work img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .at-work.type { display: flex; align-items: flex-end; padding: 5px; background: color-mix(in srgb, var(--work-c) 12%, var(--at-card)); border-color: color-mix(in srgb, var(--work-c) 35%, transparent); text-align: left; }
 .at-work-t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-family: 'Newsreader', Georgia, serif; font-size: 9.5px; line-height: 1.15; color: var(--at-ink2); hyphens: auto; overflow-wrap: break-word; }
+.at-work.type:not(.big) { align-items: center; justify-content: center; padding: 0; }
+.at-work-m { font-family: 'Newsreader', Georgia, serif; font-size: 20px; font-style: italic; line-height: 1; color: color-mix(in srgb, var(--work-c) 70%, var(--at-ink)); opacity: 0.8; }
 .at-work.big .at-work-t { -webkit-line-clamp: 4; font-size: 12px; }
 .at-work.big.type { padding: 7px; }
 .at-work:hover, .at-work:focus-visible { z-index: 3; transform: scale(1.08); box-shadow: var(--at-shadow); }
