@@ -7,15 +7,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { lineageSpan } from '../domain/datafit';
 import type { Lineage as LineageData } from '../data/contract';
-import { intents, useConnections, useEntry, useSources, type ViewState } from '../hooks';
+import { intents, useApp, useConnections, useEntry, useSources, type ViewState } from '../hooks';
 import { layoutLineage, lineageX, threadPath, NODE_H, type RoutedLink } from '../domain/lineage';
 import { formatYear, timeAnchor, timeEnd, ticks } from '../domain/time';
-import { Icon, SourceMark } from '../ui/primitives';
+import { DragHandle, Icon, SourceMark } from '../ui/primitives';
 
 const EMPTY: LineageData = { nodes: [], links: [] };
 
 export function Lineage({ v, lineage: data, status, range }: { v: ViewState; lineage: LineageData | undefined; status: 'pending' | 'error' | 'success'; range: [number, number] }) {
   const lineage = data ?? EMPTY;
+  const height = useApp((s) => s.prefs.lineageHeight);
+  const h0 = useRef(height);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [hover, setHover] = useState<string | null>(null);
@@ -81,7 +83,8 @@ export function Lineage({ v, lineage: data, status, range }: { v: ViewState; lin
   const hoveredData = hovered ? lineage.links.find((l) => l.id === hovered.id) : undefined;
 
   return (
-    <section className="at-lineage" aria-label="Lineage" data-testid="lineage">
+    <section className="at-lineage" aria-label="Lineage" data-testid="lineage" style={{ height }}>
+      <DragHandle className="at-lineage-drag" axis="y" label="Resize lineage" onStart={() => { h0.current = height; }} onMove={(_, dy) => intents.setLineageHeight(h0.current - dy)} />
       <div className="at-lineage-head">
         <span><strong style={{ fontWeight: 600 }}>Lineage</strong>{status === 'success' && lineage.links.length > 0 && <> · {inTopic} ideas{fromOther ? ` · ${fromOther} from other topics` : ''}</>}</span>
         {lineage.links.length > 0 && <span className="at-lineage-legend">

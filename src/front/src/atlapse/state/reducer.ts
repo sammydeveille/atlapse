@@ -4,7 +4,7 @@
 import type { EntryType, LinkId, Meaning, NodeId, SourceId } from '../data/contract';
 import {
   type AppState, type PathStep, type Search, type SearchId, type Theme, type ViewFilter, type ViewState,
-  type MainContent, PANEL_MAX, PANEL_MIN, PANEL_NARROW, PANEL_WIDE, emptyView, filterIsEmpty, sameView,
+  type MainContent, LINEAGE_MAX_H, LINEAGE_MIN_H, PANEL_MAX, PANEL_MIN, PANEL_NARROW, PANEL_WIDE, emptyView, filterIsEmpty, sameView,
 } from './types';
 
 export type Event =
@@ -34,6 +34,7 @@ export type Event =
   | { type: 'toggleSidebar' }
   | { type: 'togglePanelWide' }
   | { type: 'toggleLineage' }
+  | { type: 'setLineageHeight'; px: number }
   | { type: 'swapLayout'; topic: NodeId; main: MainContent; auto: MainContent }
   | { type: 'setTheme'; theme: Theme }
   | { type: 'hydrate'; state: Partial<AppState> };
@@ -188,6 +189,8 @@ export function reducer(s: AppState, e: Event): AppState {
       return s.prefs.lineageOpen
         ? { ...s, prefs: { ...s.prefs, lineageOpen: false } }
         : { ...s, prefs: { ...s.prefs, lineageOpen: true, panelWidth: Math.min(s.prefs.panelWidth, PANEL_NARROW) } };
+    case 'setLineageHeight':
+      return { ...s, prefs: { ...s.prefs, lineageHeight: Math.round(Math.min(LINEAGE_MAX_H, Math.max(LINEAGE_MIN_H, e.px))) } };
     case 'swapLayout':
       // Swapping back to what the data would pick drops the override.
       return { ...s, layout: e.main === e.auto ? null : { topic: e.topic, main: e.main } };

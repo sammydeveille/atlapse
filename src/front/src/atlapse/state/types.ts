@@ -47,17 +47,22 @@ export type AppState = {
   page: Page;
   enabledSources: SourceId[];
   saved: SavedEntry[];
-  prefs: { panelWidth: number; sidebarOpen: boolean; theme: Theme; lineageOpen: boolean };
+  prefs: { panelWidth: number; sidebarOpen: boolean; theme: Theme; lineageOpen: boolean; lineageHeight: number };
   overlay: null | 'settings';
   layout: LayoutOverride | null;
 };
 
 export const PANEL_MIN = 360;
-export const PANEL_MAX = 640;
+/** Dragging can go a little past the wide width, for a long read. */
+export const PANEL_MAX = 760;
 export const PANEL_DEFAULT = 420;
 /** The two widths the panel's edge button switches between. */
 export const PANEL_NARROW = 420;
 export const PANEL_WIDE = 640;
+/** The lineage's height: dragged by its top edge, never below the minimum. */
+export const LINEAGE_MIN_H = 220;
+export const LINEAGE_MAX_H = 760;
+export const LINEAGE_DEFAULT_H = 340;
 
 export const ALL_SOURCES: SourceId[] = ['wikipedia', 'wikidata', 'commons', 'moma'];
 
@@ -67,7 +72,7 @@ export const initialState = (): AppState => ({
   page: 'search',
   enabledSources: [...ALL_SOURCES],
   saved: [],
-  prefs: { panelWidth: PANEL_DEFAULT, sidebarOpen: true, theme: 'system', lineageOpen: false },
+  prefs: { panelWidth: PANEL_DEFAULT, sidebarOpen: true, theme: 'system', lineageOpen: false, lineageHeight: LINEAGE_DEFAULT_H },
   overlay: null,
   layout: null,
 });

@@ -10,7 +10,7 @@ import { MapHost } from '../map/MapHost';
 import { TimelineHost } from '../timeline/TimelineHost';
 import { formatRange } from '../domain/time';
 import { TYPE_ONE } from '../domain/types';
-import { EntryImage, EntryShape, Icon, entryMeta } from '../ui/primitives';
+import { DragHandle, EntryImage, EntryShape, Icon, entryMeta } from '../ui/primitives';
 import { Start } from './Start';
 import { Lineage } from './Lineage';
 import { PanelBody, useScrollReset } from './Panel';
@@ -99,6 +99,12 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
       {showLineage && v && timeline && <Lineage v={v} lineage={lineage} status={lineageStatus} range={timeline.range} />}
       {showTimeline && v && timeline && (
         <div className="at-timeline">
+          {available && !showLineage && (
+            // Dragging the collapsed timeline's top edge up opens the lineage at that height.
+            <DragHandle className="at-lineage-drag" axis="y" label="Drag up to show lineage" onStart={() => {}} onMove={(_, dy) => {
+              if (dy < -40) { intents.toggleLineage(); intents.setLineageHeight(-dy); }
+            }} />
+          )}
           {available && !showLineage && (
             <button className="at-tab at-tab-up" onClick={intents.toggleLineage} aria-label="Show lineage" title="Show lineage">{Icon.up}</button>
           )}

@@ -98,6 +98,7 @@ export const setPanelWidth = (px: number) => dispatch({ type: 'setPanelWidth', p
 export const toggleSidebar = () => dispatch({ type: 'toggleSidebar' });
 export const togglePanelWide = () => dispatch({ type: 'togglePanelWide' });
 export const toggleLineage = () => dispatch({ type: 'toggleLineage' });
+export const setLineageHeight = (px: number) => dispatch({ type: 'setLineageHeight', px });
 /** The swap button: shows `main` in the main area for this topic. `auto` is what the data picks. */
 export const swapLayout = (topic: NodeId, main: 'map' | 'reading', auto: 'map' | 'reading') => dispatch({ type: 'swapLayout', topic, main, auto });
 export const setTheme = (theme: Theme) => dispatch({ type: 'setTheme', theme });
