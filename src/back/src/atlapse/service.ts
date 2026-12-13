@@ -226,6 +226,20 @@ export class Service {
     const outKept = new Set(outIds.map((id) => this.c.nodes.get(id)).filter(isIdea).sort((a, b) => b.importance - a.importance).slice(0, LINEAGE_OUT_CAP).map((n) => n.id));
     const keepNode = (id: string) => isIdea(this.c.nodes.get(id)) && (memberSet.has(id) ? true : outKept.has(id));
 
+    // One pill per idea: two items with the same title (Expressionism, expressionism) become one,
+    // the topic's own first, then the better known.
+    const canon = new Map<string, string>();
+    const byTitle = new Map<string, Node>();
+    for (const id of new Set(raw.flatMap((r) => [r.from, r.to]).filter(keepNode))) {
+      const n = this.c.nodes.get(id)!;
+      const k = n.title.toLowerCase();
+      const had = byTitle.get(k);
+      const better = !had || (memberSet.has(id) && !memberSet.has(had.id)) || (memberSet.has(id) === memberSet.has(had.id) && n.importance > had.importance);
+      if (better) byTitle.set(k, n);
+    }
+    for (const id of new Set(raw.flatMap((r) => [r.from, r.to]).filter(keepNode))) canon.set(id, byTitle.get(this.c.nodes.get(id)!.title.toLowerCase())!.id);
+    for (const r of raw) { r.from = canon.get(r.from) ?? r.from; r.to = canon.get(r.to) ?? r.to; }
+
     const links = new Map<string, LineageLink>();
     for (const r of raw) {
       if (r.from === r.to || !keepNode(r.from) || !keepNode(r.to)) continue;
