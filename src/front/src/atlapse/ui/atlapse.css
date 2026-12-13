@@ -74,7 +74,10 @@
 .at-timeline { position: relative; height: 72px; flex-shrink: 0; border-top: 0.5px solid rgba(var(--at-line-rgb), 0.15); background: var(--at-paper); }
 .at-caption { position: absolute; left: 16px; bottom: 14px; z-index: 2; padding: 6px 12px; border-radius: 999px; background: rgba(var(--at-paper-rgb), 0.92); font-size: 12px; color: var(--at-ink2); pointer-events: none; }
 .at-map-tip { position: absolute; z-index: 4; pointer-events: none; padding: 6px 10px; border-radius: 10px; background: var(--at-card); box-shadow: var(--at-shadow); font-size: 12px; white-space: nowrap; transform: translate(-50%, calc(-100% - 14px)); }
-.at-zoom-chip { position: absolute; right: 56px; top: -34px; z-index: 2; }
+.at-tl-more { position: absolute; top: 50px; height: 1px; width: 24px; pointer-events: none; background: repeating-linear-gradient(90deg, var(--at-line) 0 3px, transparent 3px 6px); }
+.at-tl-more.left { left: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000); mask-image: linear-gradient(90deg, transparent, #000); }
+.at-tl-reset { position: absolute; right: 2px; top: 40px; z-index: 2; width: 22px; height: 22px; padding: 0; border-radius: 999px; border: 0.5px solid rgba(var(--at-line-rgb), 0.3); background: var(--at-card); color: var(--at-ink2); display: flex; align-items: center; justify-content: center; cursor: zoom-out; box-shadow: 0 1px 3px rgba(var(--at-ink-rgb), 0.1); }
+.at-tl-reset:hover { color: var(--at-ink); border-color: var(--at-ink2); }
 
 /* Icon-only tabs: ⌃ straddles the timeline's top edge, ⌄ sits on the lineage. */
 .at-tab { position: absolute; right: 16px; z-index: 3; width: 34px; height: 22px; padding: 0; border-radius: 999px; border: 0.5px solid rgba(var(--at-line-rgb), 0.3); background: var(--at-card); color: var(--at-ink2); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 4px rgba(var(--at-ink-rgb), 0.1); }
