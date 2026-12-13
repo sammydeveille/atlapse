@@ -266,7 +266,7 @@ export class Corpus {
     const kept = this.o.store ? await this.o.store.get<TopicModel>('topic', seed, this.version).catch(() => null) : null;
     if (kept) {
       // Its entries come back from the store as well: one query each, no upstream.
-      await Promise.all([this.ensure([seed]), this.ensureLight(kept.members)]);
+      await this.ensureLight([seed, ...kept.members]);
       this.built.set(seed, kept);
       return kept;
     }
@@ -276,7 +276,8 @@ export class Corpus {
   }
 
   private async makeTopic(seed: string): Promise<TopicModel> {
-    const [n] = await this.ensure([seed]);
+    // The seed too is a light read: the whole entity (facts) is fetched only when the entry itself is opened.
+    const [n] = await this.ensureLight([seed]);
     if (!n) throw Object.assign(new Error(`Unknown entry ${seed}`), { statusCode: 404 });
     const page = await this.page(seed);
     const byId = new Map<string, ModelProse>();
