@@ -86,12 +86,19 @@ export function Lineage({ v, lineage: data, status, range }: { v: ViewState; lin
     <section className="at-lineage" aria-label="Lineage" data-testid="lineage" style={{ height }}>
       <DragHandle className="at-lineage-drag" axis="y" label="Resize lineage" onStart={() => { h0.current = height; }} onMove={(_, dy) => intents.setLineageHeight(h0.current - dy)} />
       <div className="at-lineage-head">
-        <span><strong style={{ fontWeight: 600 }}>Lineage</strong>{status === 'success' && lineage.links.length > 0 && <> · {inTopic} ideas{fromOther ? ` · ${fromOther} from other topics` : ''}</>}</span>
-        {lineage.links.length > 0 && <span className="at-lineage-legend">
-          <span><i className="at-key" />Origin or influence</span>
-          {fromOther > 0 && <span><i className="at-key dashed" />Across topics</span>}
-          {threading && entry && <span><i className="at-key clay" />Path of {entry.title}</span>}
-        </span>}
+        <strong style={{ fontWeight: 600 }}>Lineage</strong>
+        {status === 'success' && lineage.links.length > 0 && (
+          // Counts and keys stay out of the way until asked for.
+          <span className="at-legend" tabIndex={0} aria-describedby="at-legend-pop">
+            Legend
+            <span className="at-legend-pop" id="at-legend-pop" role="tooltip">
+              <span className="at-muted">{inTopic} ideas in this topic{fromOther ? `, ${fromOther} from other topics` : ''}</span>
+              <span><i className="at-key" />Origin or influence</span>
+              {fromOther > 0 && <span><i className="at-key dashed" />Across topics, opens there ↗</span>}
+              {threading && entry && <span><i className="at-key clay" />Path of {entry.title}</span>}
+            </span>
+          </span>
+        )}
       </div>
       <button className="at-tab at-tab-down" onClick={intents.toggleLineage} aria-label="Hide lineage" title="Hide lineage">{Icon.down}</button>
       <div className="at-lineage-graph" ref={box}>
