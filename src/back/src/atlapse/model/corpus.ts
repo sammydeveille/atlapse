@@ -78,13 +78,26 @@ export class Corpus {
   private async load(recs: Map<string, RawRecord<WdEntity>>) {
     const labelIds = new Set<string>();
     const placeIds = new Set<string>();
+    const coords = new Map<string, { lon: number; lat: number }>();
     for (const r of recs.values()) {
       for (const [q, l] of Object.entries(r.body.refLabels ?? {})) if (!this.labels.has(q)) this.labels.set(q, { id: q, label: l });
       const refs = refsOf(r.body);
       refs.labels.forEach((x) => labelIds.add(x));
-      refs.places.forEach((x) => placeIds.add(x));
+      for (const x of refs.places) {
+        // The light read already brought the place's coordinates: only its name is missing.
+        const c = r.body.refCoords?.[x];
+        if (c && !this.look.entity(x)) { coords.set(x, c); labelIds.add(x); } else placeIds.add(x);
+      }
     }
-    await Promise.all([this.ensureLabels([...labelIds]), this.ensureEntities([...placeIds])]);
+    // The article images need only the titles: fetched alongside the labels and places, not after.
+    const titles = [...recs.values()].map((r) => r.body.sitelinks?.enwiki?.title).filter((t): t is string => !!t);
+    const images = titles.length ? this.raw.pageImages(titles).catch(() => new Map<string, { file?: string }>()) : Promise.resolve(new Map<string, { file?: string }>());
+    await Promise.all([this.ensureLabels([...labelIds]), this.ensureEntities([...placeIds]), images]);
+    for (const [q, c] of coords) {
+      const name = this.look.label(q)?.label;
+      this.entities.set(q, { id: q, ...(name ? { labels: { en: { value: name } } } : {}),
+        claims: { P625: [{ rank: 'normal', mainsnak: { snaktype: 'value', property: 'P625', datavalue: { type: 'globecoordinate', value: { longitude: c.lon, latitude: c.lat, globe: 'http://www.wikidata.org/entity/Q2' } } } }] } });
+    }
     const fresh: Node[] = [];
     for (const [q, r] of recs) {
       const had = this.nodes.get(q);
@@ -93,7 +106,7 @@ export class Corpus {
       this.nodes.set(q, n);
       fresh.push(n);
     }
-    await this.pickImages(fresh);
+    this.pickImages(fresh, await images);
     this.keep(fresh);
   }
 
@@ -102,10 +115,8 @@ export class Corpus {
    * Wikidata's. Wikidata's is often a huge scan that Commons will not
    * thumbnail; the article's is the one editors chose to show.
    */
-  private async pickImages(nodes: Node[]) {
+  private pickImages(nodes: Node[], imgs: Map<string, { file?: string }>) {
     const withArticle = nodes.filter((n) => n.enwiki);
-    if (!withArticle.length) return;
-    const imgs = await this.raw.pageImages(withArticle.map((n) => n.enwiki!)).catch(() => new Map<string, { file?: string }>());
     for (const n of withArticle) {
       const t = n.enwiki!.charAt(0).toUpperCase() + n.enwiki!.slice(1);
       const f = imgs.get(t)?.file;
@@ -143,10 +154,24 @@ export class Corpus {
     await this.ensureLabels(factRefs(n));
   }
 
-  async idsForTitles(titles: string[]): Promise<Map<string, string>> {
-    const info = await this.raw.titles(titles);
+  /**
+   * Titles → entry ids. With `fromPage`, the titles are links on that page: one
+   * request for all of its links first (Raw.linkTargets), and only what that
+   * missed is looked up 50 titles at a time.
+   */
+  async idsForTitles(titles: string[], fromPage?: string): Promise<Map<string, string>> {
     const out = new Map<string, string>();
-    for (const [t, i] of info) if (i.qid && !i.disambiguation && !i.missing) out.set(t, i.qid);
+    const take = (t: string, i: { qid?: string; disambiguation: boolean; missing: boolean } | undefined) => {
+      if (i?.qid && !i.disambiguation && !i.missing) out.set(t, i.qid);
+      return !!i;
+    };
+    let rest = titles;
+    if (fromPage) {
+      const known = new Map((await this.raw.linkTargets(fromPage).catch(() => null))?.body.map((i) => [i.asked, i]) ?? []);
+      const norm = (t: string) => { const n = t.replace(/_/g, ' ').trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
+      rest = titles.filter((t) => !take(norm(t), known.get(norm(t))));
+    }
+    if (rest.length) for (const [t, i] of await this.raw.titles(rest)) take(t, i);
     return out;
   }
 
@@ -193,7 +218,7 @@ export class Corpus {
     const rec = await this.raw.page(n.enwiki);
     const art = readArticle(rec.body.text);
     const box = infoboxLinks(rec.body.text);
-    const ids = await this.idsForTitles([...new Set([...art.links.map((l) => l.title), ...art.lead.filter((s) => s.title).map((s) => s.title!), ...box.flatMap((r) => r.titles)])]);
+    const ids = await this.idsForTitles([...new Set([...art.links.map((l) => l.title), ...art.lead.filter((s) => s.title).map((s) => s.title!), ...box.flatMap((r) => r.titles)])], n.enwiki);
     const norm = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
     const idOf = (t: string) => ids.get(norm(t));
     return {
@@ -285,15 +310,16 @@ export class Corpus {
   /** Entries from the year and decade articles that cover a window ("1880s", "1889"). */
   async during(window: [number, number], perPage = 120): Promise<Node[]> {
     const titles = discoveryPages(window);
-    const lists = await Promise.all(titles.map(async (t) => {
+    const found = await Promise.all(titles.map(async (t) => {
       try {
         const rec = await this.raw.page(t);
-        return listLinks(rec.body.text, { skipSections: NOT_HAPPENINGS }).slice(0, perPage);
+        const list = listLinks(rec.body.text, { skipSections: NOT_HAPPENINGS }).slice(0, perPage);
+        return [...(await this.idsForTitles(list, t)).values()];
       } catch {
         return [];
       }
     }));
-    const ids = await this.idsForTitles([...new Set(lists.flat())]);
+    const ids = new Set(found.flat());
     return this.ensureSome([...ids.values()].slice(0, DURING_CAP));
   }
 }

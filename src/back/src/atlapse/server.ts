@@ -60,7 +60,7 @@ async function main() {
     .catch(() => openStore('memory', { redisUrl: '', fileDir: '' }));
   const version = codeVersion();
   const modelVersion = codeVersion([path.join(here, 'model'), path.join(here, 'raw')]);
-  const raw = new Raw(store, { userAgent: config.userAgent, ttl: config.ttl });
+  const raw = new Raw(store, { userAgent: config.userAgent, token: config.accessToken, ttl: config.ttl });
   const corpus = new Corpus(raw, { topicLinkCap: config.topicLinkCap, store: db ? new PgModelStore(db) : undefined, version: modelVersion });
   const service = new Service(corpus, { warm: config.warm });
 
@@ -70,7 +70,7 @@ async function main() {
     checkResponses: process.env.NODE_ENV !== 'production',
     logger: true,
     cache: { store: responses, version, ttl: config.responseTtl },
-    info: () => ({ store: store.kind, responses: responses.kind, model: MODEL_VERSION, modelVersion, code: version, warm, entries: corpus.nodes.size, topics: [...corpus.built.keys()] }),
+    info: () => ({ identified: !!config.accessToken, store: store.kind, responses: responses.kind, model: MODEL_VERSION, modelVersion, code: version, warm, entries: corpus.nodes.size, topics: [...corpus.built.keys()] }),
   });
   await app.listen({ port: config.port, host: config.host });
 

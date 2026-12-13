@@ -31,6 +31,12 @@ export const config = {
    * runs anywhere public.
    */
   userAgent: env.WIKI_USER_AGENT ?? 'AtLapse/0.1 (prototype history atlas; local development) Node.js',
+  /**
+   * Optional OAuth 2 access token (an owner-only consumer registered on
+   * meta.wikimedia.org): Wikimedia gives identified clients far higher rate
+   * limits than anonymous ones. Kept in .env, never in the repo.
+   */
+  accessToken: env.WIKI_ACCESS_TOKEN || undefined,
   /** How long raw responses stay cached before they are fetched again. */
   ttl: {
     page: Number(env.RAW_TTL_PAGE ?? 7 * DAY),

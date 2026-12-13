@@ -23,6 +23,8 @@ export type WdEntity = {
   light?: true;
   /** Light entities only: English labels of the items their claims name (classes, places), so no second request is needed. */
   refLabels?: Record<string, string>;
+  /** Light entities only: coordinates of the places their claims name, so the places need no second read. */
+  refCoords?: Record<string, { lon: number; lat: number }>;
 };
 export type WdLabel = { id: string; label?: string; description?: string };
 export type TitleInfo = { asked: string; title: string; qid?: string; disambiguation: boolean; missing: boolean };
@@ -40,7 +42,7 @@ const normTitle = (t: string) => {
 
 export class Raw {
   private inflight = new Map<string, Promise<RawRecord<any>>>();
-  constructor(private store: RawStore, private o: { userAgent: string; ttl: { page: number; entity: number; discovery: number; search: number } }) {}
+  constructor(private store: RawStore, private o: { userAgent: string; token?: string; ttl: { page: number; entity: number; discovery: number; search: number } }) {}
 
   get storeKind() { return this.store.kind; }
 
@@ -101,7 +103,7 @@ export class Raw {
     return out;
   }
 
-  private get = <T>(url: string, accept?: string, timeoutMs?: number) => getJson<T>(url, { userAgent: this.o.userAgent, accept, timeoutMs });
+  private get = <T>(url: string, accept?: string, timeoutMs?: number) => getJson<T>(url, { userAgent: this.o.userAgent, token: this.o.token, accept, timeoutMs });
 
   // ── Wikipedia ──────────────────────────────────────────────────────
 
@@ -144,6 +146,34 @@ export class Raw {
       return { url, items };
     });
     return new Map([...recs].map(([k, v]) => [k, v.body]));
+  }
+
+  /**
+   * Every article a page links to, with its Wikidata id, in one to a few
+   * requests (500 links each), redirects followed. Resolving the same links
+   * 50 titles at a time took a dozen requests per article, and Wikipedia
+   * throttles that burst. Keyed by the title as linked and as resolved.
+   */
+  async linkTargets(title: string): Promise<RawRecord<TitleInfo[]>> {
+    const t = normTitle(title);
+    const first = qs(WP, { action: 'query', generator: 'links', titles: t, gplnamespace: '0', gpllimit: 'max', prop: 'pageprops', ppprop: 'wikibase_item|disambiguation', redirects: '1', maxlag: '5' });
+    return this.cached(`wp:links:${t}`, this.o.ttl.page, first, async () => {
+      type R = { continue?: Record<string, string>; query?: { redirects?: { from: string; to: string }[]; pages?: { title: string; missing?: boolean; pageprops?: { wikibase_item?: string; disambiguation?: string } }[] } };
+      const out = new Map<string, TitleInfo>();
+      const from = new Map<string, string>();
+      let cont: Record<string, string> | undefined;
+      for (let i = 0; i < 12; i++) {
+        const r = await this.get<R>(cont ? `${first}&${new URLSearchParams(cont)}` : first);
+        for (const x of r.query?.redirects ?? []) from.set(x.from, x.to);
+        for (const p of r.query?.pages ?? []) {
+          out.set(p.title, { asked: p.title, title: p.title, qid: p.pageprops?.wikibase_item, disambiguation: p.pageprops?.disambiguation !== undefined, missing: !!p.missing });
+        }
+        if (!r.continue) break;
+        cont = r.continue;
+      }
+      for (const [a, to] of from) { const i = out.get(to); if (i) out.set(a, { ...i, asked: a }); }
+      return [...out.values()];
+    });
   }
 
   /** The image each article leads with (what Wikipedia itself shows), by title; `file` is absent when there is none. */
@@ -216,10 +246,12 @@ export class Raw {
    */
   async light(qids: string[]): Promise<Map<string, RawRecord<WdEntity>>> {
     return this.batched<WdEntity>(qids, (q) => `wdqs:light2:${q}`, this.o.ttl.entity, 120, async (ids) => {
-      // Truthy values (wdt:) are the best-ranked ones. Dates go through the statement for their precision; a generic
-      // statement join over every property took the query service 45 s, this takes 2–4 s for 120 items.
+      // Truthy values (wdt:) are the best-ranked ones; dates go through the statement for their precision;
+      // the places an entry names come with their coordinates. One query: the query service limits query
+      // time per minute, so parallel parts only got refused. Names of classes and places are not joined
+      // here (a label join made it 10x slower): Corpus reads them as labels, a cheap request.
       const times = LIGHT_PROPS.filter((p) => TIME_PROPS.has(p));
-      const query = `SELECT ?item ?pid ?v ?vl ?pr ?sl ?lab ?desc ?title WHERE {
+      const query = `SELECT ?item ?pid ?v ?pr ?sl ?lab ?desc ?title ?pl ?c WHERE {
         VALUES ?item { ${ids.map((q) => `wd:${q}`).join(' ')} }
         { ?item wikibase:sitelinks ?sl .
           OPTIONAL { ?item rdfs:label ?lab FILTER(LANG(?lab) = "en") }
@@ -228,13 +260,13 @@ export class Raw {
         UNION
         { VALUES ?pid { ${LIGHT_PROPS.filter((p) => !TIME_PROPS.has(p)).map((p) => `wdt:${p}`).join(' ')} } ?item ?pid ?v . }
         UNION
-        { VALUES ?pid { wdt:P31 wdt:P106 wdt:P131 wdt:P276 } ?item ?pid ?v . ?v rdfs:label ?vl FILTER(LANG(?vl) = "en") }
+        { VALUES ?pp { ${PLACE_PROPS.map((p) => `wdt:${p}`).join(' ')} } ?item ?pp ?pl . ?pl wdt:P625 ?c . }
         UNION
-        { VALUES (?pid ?pp ?psv) { ${times.map((p) => `(wdt:${p} p:${p} psv:${p})`).join(' ')} }
-          ?item ?pp ?st . ?st a wikibase:BestRank ; ?psv ?vn . ?vn wikibase:timeValue ?v ; wikibase:timePrecision ?pr . }
+        { VALUES (?pid ?ps ?psv) { ${times.map((p) => `(wdt:${p} p:${p} psv:${p})`).join(' ')} }
+          ?item ?ps ?st . ?st a wikibase:BestRank ; ?psv ?vn . ?vn wikibase:timeValue ?v ; wikibase:timePrecision ?pr . }
       }`;
       const r = await getJson<{ results: { bindings: Record<string, { value: string; type: string; datatype?: string }>[] } }>(WDQS, {
-        userAgent: this.o.userAgent, accept: 'application/sparql-results+json', timeoutMs: 50_000, body: new URLSearchParams({ query }),
+        userAgent: this.o.userAgent, accept: 'application/sparql-results+json', timeoutMs: 30_000, tries: 3, body: new URLSearchParams({ query }),
       });
       return { url: WDQS, items: lightEntities(r.results.bindings) };
     });
@@ -301,6 +333,9 @@ export const LIGHT_PROPS = ['P31', 'P106', 'P625', 'P18', 'P19', 'P551', 'P20', 
   'P737', 'P941', 'P1066', 'P800', 'P793', 'P828', 'P1542', 'P155', 'P156', 'P921', 'P180',
   'P108', 'P69', 'P39', 'P607', 'P1441'];
 
+/** The claims that name an entry's place (model/derive.ts PLACE_ORDER). */
+const PLACE_PROPS = ['P1071', 'P19', 'P276', 'P131', 'P195', 'P551', 'P20'];
+
 const TIME_PROPS = new Set(['P569', 'P570', 'P585', 'P580', 'P571', 'P1619', 'P582', 'P576', 'P577', 'P1191']);
 
 const ENTITY = 'http://www.wikidata.org/entity/';
@@ -321,6 +356,11 @@ export function lightEntities(rows: Record<string, { value: string; type: string
       if (b.lab) e.labels = { en: { value: b.lab.value } };
       if (b.desc) e.descriptions = { en: { value: b.desc.value } };
       if (b.title) e.sitelinks = { enwiki: { title: b.title.value } };
+      continue;
+    }
+    if (b.pl && b.c) {
+      const c = lightValue('P625', b.c) as { longitude: number; latitude: number; globe: string } | undefined;
+      if (c && c.globe.endsWith('/Q2')) (e.refCoords ??= {})[b.pl.value.slice(ENTITY.length)] = { lon: c.longitude, lat: c.latitude };
       continue;
     }
     if (!b.pid || !b.v) continue;

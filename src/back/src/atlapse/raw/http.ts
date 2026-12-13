@@ -45,11 +45,10 @@ class HostLimiter {
 
 /**
  * Per host. The query service allows five parallel queries and a minute of
- * query time a minute per client; two at once lets the strips and the
- * connections of one entry load side by side.
+ * query time a minute per client; two at once, since more only gets refused.
  */
 const LIMITS: Record<string, Limit> = {
-  'query.wikidata.org': { concurrency: 2, minIntervalMs: 500 },
+  'query.wikidata.org': { concurrency: 2, minIntervalMs: 250 },
   'en.wikipedia.org': { concurrency: 2, minIntervalMs: 200 },
   // Full entities are heavy: Wikidata answers parallel batches with 429s.
   'www.wikidata.org': { concurrency: 2, minIntervalMs: 250 },
@@ -77,7 +76,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function getJson<T = unknown>(
   url: string,
-  o: { userAgent: string; accept?: string; timeoutMs?: number; tries?: number; body?: URLSearchParams },
+  o: { userAgent: string; accept?: string; timeoutMs?: number; tries?: number; body?: URLSearchParams; token?: string },
 ): Promise<T> {
   const host = new URL(url).host;
   const tries = o.tries ?? 4;
@@ -87,7 +86,9 @@ export async function getJson<T = unknown>(
       return fetch(url, {
         method: o.body ? 'POST' : 'GET',
         body: o.body,
-        headers: { 'User-Agent': o.userAgent, Accept: o.accept ?? 'application/json', 'Accept-Encoding': 'gzip' },
+        headers: { 'User-Agent': o.userAgent, Accept: o.accept ?? 'application/json', 'Accept-Encoding': 'gzip',
+          // An OAuth 2 access token raises Wikimedia's per-client limits; the query service has its own and is left out.
+          ...(o.token && host !== 'query.wikidata.org' ? { Authorization: `Bearer ${o.token}` } : {}) },
         signal: AbortSignal.timeout(o.timeoutMs ?? 30_000),
       }).catch((e: Error) => e);
     });
@@ -97,7 +98,14 @@ export async function getJson<T = unknown>(
     if (res instanceof Error) {
       if (attempt >= tries) throw new HttpError(0, url, `${host}: ${res.message}`);
     } else if (res.ok) {
-      const text = await res.text();
+      // The body can still time out or drop (the query service streams its results as it computes them).
+      const text = await res.text().catch((e: Error) => e);
+      if (text instanceof Error) {
+        if (attempt >= tries) throw new HttpError(0, url, `${host}: ${text.message}`);
+        stats.retries++;
+        await sleep(500 * 2 ** (attempt - 1));
+        continue;
+      }
       stats.bytes += text.length;
       if (process.env.ATLAPSE_DEBUG_HTTP) console.log(`[http] ${host} ${(text.length / 1e6).toFixed(2)} MB ${url.slice(0, 140)}`);
       const json = JSON.parse(text) as T & { error?: { code?: string; info?: string } };
