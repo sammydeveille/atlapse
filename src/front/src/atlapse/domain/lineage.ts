@@ -34,7 +34,7 @@ export function lineageX(range: [number, number], width: number): (t: number) =>
 
 /** Width of a node's pill: the type ring, the label and, for another topic, the ↗. */
 export function nodeWidth(title: string, out: boolean): number {
-  return Math.round(title.length * (out ? 7 : 7.4) + 42 + (out ? 14 : 0));
+  return Math.round(title.length * 7.4 + 42 + (out ? 22 : 0));
 }
 
 /** Lane 0 in the middle of the band, then one above, one below, and so on. */
