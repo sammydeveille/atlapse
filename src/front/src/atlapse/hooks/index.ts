@@ -6,7 +6,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useStore } from 'zustand';
 import type { Filter, NodeId } from '../data/contract';
 import { q } from '../data/queries';
-import { readsFirst, showsCards, showsLineage } from '../domain/datafit';
+import { offersLineage, readsFirst, showsCards, showsLineage } from '../domain/datafit';
 import { formatRange } from '../domain/time';
 import { currentSearch, currentView } from '../state/reducer';
 import { store } from '../state/store';
@@ -140,8 +140,11 @@ export function usePath(): PathSegment[] {
 /** The topic's lineage (ideas in time and the links between them), and whether it is worth a tab. */
 export function useLineage(seed: NodeId | undefined) {
   const sources = useEnabledSources();
-  const r = useQuery({ ...q.lineage(seed ?? '', sources), enabled: !!seed, retry: 1 });
-  return { lineage: r.data, available: showsLineage(r.data) };
+  const all = useTopicAll(seed).data;
+  const offered = offersLineage(all?.members);
+  // Asked only once the topic has enough dated ideas: on live data it reads many articles.
+  const r = useQuery({ ...q.lineage(seed ?? '', sources), enabled: !!seed && offered, retry: 1, staleTime: 30 * 60_000 });
+  return { lineage: r.data, available: offered, status: r.status, drawable: showsLineage(r.data) || (r.data?.links.length ?? 0) > 0 };
 }
 
 /** `swappable`: the swap control shows only where reading first can apply. */

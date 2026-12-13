@@ -9,8 +9,22 @@ export function showsTimeline(datedShare: number): boolean {
   return datedShare >= FIT_THRESHOLD;
 }
 
-/** The lineage tab shows when a topic has at least this many ideas linked to each other. */
+/** The lineage tab shows when a topic has at least this many dated ideas. */
 export const LINEAGE_MIN_IDEAS = 4;
+
+/** Whether to offer the lineage at all: known from the topic, before the lineage itself loads. */
+export function offersLineage(members: { type: string; time?: unknown }[] | undefined): boolean {
+  return !!members && members.filter((m) => m.type === 'idea' && m.time).length >= LINEAGE_MIN_IDEAS;
+}
+
+/** The span to zoom the timeline to when the lineage opens: the topic's own ideas, padded. */
+export function lineageSpan(years: number[], range: [number, number]): [number, number] | null {
+  if (years.length < 2) return null;
+  const lo = Math.min(...years), hi = Math.max(...years);
+  const pad = Math.max(5, (hi - lo) * 0.08);
+  const span: [number, number] = [Math.floor(lo - pad), Math.ceil(hi + pad)];
+  return span[1] - span[0] < (range[1] - range[0]) * 0.7 ? span : null;
+}
 
 export function showsLineage(l: { nodes: { out: boolean }[]; links: { kind: string }[] } | undefined): boolean {
   if (!l) return false;

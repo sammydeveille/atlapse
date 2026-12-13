@@ -50,13 +50,13 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
   const page = useApp((s) => s.page);
   const lineageOpen = useApp((s) => s.prefs.lineageOpen);
   const { map, timeline, cards } = useScenes();
-  const { lineage, available } = useLineage(page === 'search' ? v?.topic : undefined);
+  const { lineage, available, status: lineageStatus } = useLineage(page === 'search' ? v?.topic : undefined);
   const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null);
   const isStart = page === 'search' && !v;
   const reading = !!v && page === 'search' && choice.main === 'reading';
   const follow = useFollow(reading ? mapSlot : null);
   const showTimeline = !!(timeline && page === 'search' && v);
-  const showLineage = showTimeline && available && lineageOpen && !!lineage;
+  const showLineage = showTimeline && available && lineageOpen;
 
   const onClick = useCallback(({ id }: { id: string }) => void intents.openAnywhere(id), []);
   const onClickEmpty = useCallback(({ lonLat }: { lonLat: [number, number] }) => {
@@ -96,7 +96,7 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
         )}
         {isStart && <Start />}
       </div>
-      {showLineage && v && timeline && <Lineage v={v} lineage={lineage!} range={timeline.range} />}
+      {showLineage && v && timeline && <Lineage v={v} lineage={lineage} status={lineageStatus} range={timeline.range} />}
       {showTimeline && v && timeline && (
         <div className="at-timeline">
           {available && !showLineage && (

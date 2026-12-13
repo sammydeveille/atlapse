@@ -5,13 +5,17 @@
 // topics sit under a hairline and open anywhere. With a person open, their
 // path through the ideas is drawn in clay.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { lineageSpan } from '../domain/datafit';
 import type { Lineage as LineageData } from '../data/contract';
 import { intents, useConnections, useEntry, useSources, type ViewState } from '../hooks';
 import { layoutLineage, lineageX, threadPath, NODE_H, type RoutedLink } from '../domain/lineage';
 import { formatYear, timeAnchor, timeEnd, ticks } from '../domain/time';
 import { Icon, SourceMark } from '../ui/primitives';
 
-export function Lineage({ v, lineage, range }: { v: ViewState; lineage: LineageData; range: [number, number] }) {
+const EMPTY: LineageData = { nodes: [], links: [] };
+
+export function Lineage({ v, lineage: data, status, range }: { v: ViewState; lineage: LineageData | undefined; status: 'pending' | 'error' | 'success'; range: [number, number] }) {
+  const lineage = data ?? EMPTY;
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [hover, setHover] = useState<string | null>(null);
@@ -28,6 +32,16 @@ export function Lineage({ v, lineage, range }: { v: ViewState; lineage: LineageD
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // The timeline zooms to the topic's own ideas, so a few far-off dates (a 6th-century origin) don't crush the rest.
+  const zoomed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!data || !v.topic || zoomed.current === v.topic) return;
+    zoomed.current = v.topic;
+    if (v.timelineRange) return;
+    const span = lineageSpan(data.nodes.filter((n) => !n.out && n.time).map((n) => timeAnchor(n.time!)), range);
+    if (span) intents.zoomTimeline(span);
+  }, [data, v.topic, v.timelineRange, range]);
 
   const byId = useMemo(() => new Map(lineage.nodes.map((n) => [n.id, n])), [lineage]);
   const layout = useMemo(() => {
@@ -71,19 +85,22 @@ export function Lineage({ v, lineage, range }: { v: ViewState; lineage: LineageD
       <div className="at-lineage-head">
         <span><strong style={{ fontWeight: 600 }}>Lineage</strong> · {inTopic} ideas{fromOther ? ` · ${fromOther} from other topics` : ''}</span>
         <span className="at-lineage-legend">
-          <span><i className="at-key" />Led to</span>
-          {fromOther > 0 && <span><i className="at-key dashed" />Drew on, across topics</span>}
+          <span><i className="at-key" />Origin or influence</span>
+          {fromOther > 0 && <span><i className="at-key dashed" />Across topics</span>}
           {threading && entry && <span><i className="at-key clay" />Path of {entry.title}</span>}
         </span>
       </div>
       <button className="at-tab at-tab-down" onClick={intents.toggleLineage} aria-label="Hide lineage" title="Hide lineage">{Icon.down}</button>
       <div className="at-lineage-graph" ref={box}>
-        {layout && X && (
-          <>
-            <svg className="at-lineage-svg" width={size.w} height={size.h} aria-hidden="true">
+        {status === 'pending' && <div className="at-lineage-note">Reading how these ideas link, from Wikipedia and Wikidata…</div>}
+        {status === 'error' && <div className="at-lineage-note">The lineage couldn't be read just now.</div>}
+        {status === 'success' && !lineage.links.length && <div className="at-lineage-note">No sourced links between this topic's ideas yet, so there is no lineage to draw.</div>}
+        {layout && X && lineage.links.length > 0 && (
+          <div style={{ position: 'relative', height: layout.height }}>
+            <svg className="at-lineage-svg" width={size.w} height={layout.height} aria-hidden="true">
               {grid.map((t) => (
                 <g key={t}>
-                  <line x1={X(t)} x2={X(t)} y1={18} y2={size.h} className="at-lineage-grid" />
+                  <line x1={X(t)} x2={X(t)} y1={18} y2={layout.height} className="at-lineage-grid" />
                   <text x={X(t) + 4} y={14} className="at-lineage-tick">{formatYear(t)}</text>
                 </g>
               ))}
@@ -94,7 +111,7 @@ export function Lineage({ v, lineage, range }: { v: ViewState; lineage: LineageD
               ))}
               {threading && <path d={threadPath(thread)} className="at-lineage-thread" />}
             </svg>
-            <svg className="at-lineage-hits" width={size.w} height={size.h}>
+            <svg className="at-lineage-hits" width={size.w} height={layout.height}>
               {layout.links.map((l) => (
                 <path key={l.id} d={l.d} className="at-lineage-hit" onPointerEnter={() => setHover(l.id)} onPointerLeave={() => setHover((h) => (h === l.id ? null : h))} />
               ))}
@@ -122,7 +139,7 @@ export function Lineage({ v, lineage, range }: { v: ViewState; lineage: LineageD
                 {hoveredData.sentence && <div className="at-serif" style={{ fontSize: 14, lineHeight: 1.4, color: 'var(--at-ink2)' }}>{hoveredData.sentence}</div>}
               </div>
             )}
-          </>
+          </div>
         )}
       </div>
     </section>

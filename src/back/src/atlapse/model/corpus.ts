@@ -132,6 +132,33 @@ export class Corpus {
     return out;
   }
 
+  private boxes = new Map<string, Promise<{ label: string; to: string[] }[]>>();
+
+  /**
+   * The infobox's labelled link rows, resolved to entry ids. Reads only the
+   * lead section, and the whole page if it is already cached, and resolves
+   * only the infobox's own titles: cheap enough for many ideas at once.
+   */
+  infobox(qid: string): Promise<{ label: string; to: string[] }[]> {
+    let p = this.boxes.get(qid);
+    if (!p) {
+      p = this.readInfobox(qid).catch((e) => { this.boxes.delete(qid); throw e; });
+      this.boxes.set(qid, p);
+    }
+    return p;
+  }
+
+  private async readInfobox(qid: string): Promise<{ label: string; to: string[] }[]> {
+    const full = this.pages.get(qid);
+    if (full) return (await full)?.infobox ?? [];
+    const [n] = await this.ensureLight([qid]);
+    if (!n?.enwiki) return [];
+    const rows = infoboxLinks((await this.raw.lead(n.enwiki)).body.text);
+    const ids = await this.idsForTitles([...new Set(rows.flatMap((r) => r.titles))]);
+    const norm = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+    return rows.map((r) => ({ label: r.label, to: r.titles.map((t) => ids.get(norm(t))).filter((x): x is string => !!x && x !== qid) })).filter((r) => r.to.length);
+  }
+
   /** The node's article: lead and prose links, resolved to entry ids. Null without an English article. */
   page(qid: string): Promise<PageModel | null> {
     let p = this.pages.get(qid);

@@ -90,7 +90,8 @@
 .at-key { display: inline-block; width: 18px; border-top: 1.5px solid var(--at-ink2); }
 .at-key.dashed { border-top-style: dashed; border-color: var(--at-muted); }
 .at-key.clay { border-top: 2.5px solid var(--at-accent); }
-.at-lineage-graph { position: relative; flex: 1; min-height: 0; }
+.at-lineage-graph { position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.at-lineage-note { padding: 18px 24px; font-size: 13px; color: var(--at-muted); }
 .at-lineage-svg, .at-lineage-hits { position: absolute; inset: 0; overflow: visible; }
 .at-lineage-hits { pointer-events: none; }
 .at-lineage-grid { stroke: rgba(var(--at-line-rgb), 0.08); }
