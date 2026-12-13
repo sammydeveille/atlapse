@@ -3,7 +3,7 @@
 // Cards that replace it when there is nothing to map, and the timeline, which
 // expands into the lineage. When an entry reads first, the reading takes the
 // main area and the same map instance follows a slot in the panel.
-import { useCallback, useLayoutEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { intents, useApp, useLineage, useView, type MainChoice } from '../hooks';
 import { useScenes } from '../hooks/scenes';
 import { MapHost } from '../map/MapHost';
@@ -13,6 +13,7 @@ import { TYPE_ONE } from '../domain/types';
 import { DragHandle, EntryImage, EntryShape, Icon, entryMeta } from '../ui/primitives';
 import { Start } from './Start';
 import { Lineage } from './Lineage';
+import { HoverTile } from './HoverTile';
 import { PanelBody, useScrollReset } from './Panel';
 
 /** Pins the map over the panel's slot while the reading has the main area. */
@@ -52,6 +53,8 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
   const { map, timeline, cards } = useScenes();
   const { lineage, available, status: lineageStatus } = useLineage(page === 'search' ? v?.topic : undefined);
   const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [tlTip, setTlTip] = useState<{ id: string; x: number; y: number } | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const isStart = page === 'search' && !v;
   const reading = !!v && page === 'search' && choice.main === 'reading';
   const follow = useFollow(reading ? mapSlot : null);
@@ -70,13 +73,8 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
   return (
     <>
       {reading && v && <Reading v={v} choice={choice} />}
-      <div className="at-stage" style={page === 'library' ? { visibility: 'hidden' } : reading && !follow ? { visibility: 'hidden', position: 'absolute', inset: 0 } : follow}>
+      <div className="at-stage" ref={stageRef} style={page === 'library' ? { visibility: 'hidden' } : reading && !follow ? { visibility: 'hidden', position: 'absolute', inset: 0 } : follow}>
         <MapHost token={mapboxToken} scene={map} onClick={onClick} onClickEmpty={onClickEmpty} onHover={onHover} />
-        {tipMark && tip && (
-          <div className="at-map-tip" style={{ left: tip.x, top: tip.y }}>
-            <strong style={{ fontWeight: 600 }}>{tipMark.title}</strong>
-          </div>
-        )}
         {caption && !isStart && !reading && <div className="at-caption">{caption}</div>}
         {cards && (
           <div className="at-cards" data-testid="cards">
@@ -122,9 +120,15 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
             onBrush={({ range }) => intents.brush(range)}
             onClick={({ id }) => void intents.openAnywhere(id)}
             onRegionClick={({ range }) => intents.zoomTimeline(range)}
+            onHover={({ id, x, y }) => setTlTip(id && x !== undefined && y !== undefined ? { id, x, y } : null)}
           />
         </div>
       )}
+      {tipMark && tip && stageRef.current && (() => {
+        const r = stageRef.current!.getBoundingClientRect();
+        return <HoverTile id={tip.id} x={r.left + tip.x} y={r.top + tip.y} topic={v?.topic} />;
+      })()}
+      {tlTip && !tip && <HoverTile id={tlTip.id} x={tlTip.x} y={tlTip.y} topic={v?.topic} gap={8} />}
     </>
   );
 }

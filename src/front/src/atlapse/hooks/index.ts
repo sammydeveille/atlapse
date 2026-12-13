@@ -170,3 +170,12 @@ export function useMainContent(v: ViewState | null): MainChoice {
   const reason = !reading ? '' : entry && !entry.place ? 'it has no place on Earth' : `only ${placed} of its ${linked.length} links have a place`;
   return { main: own ?? auto, auto, overridden: !!own, reason, swappable: eligible };
 }
+
+/** A short entry for a hover card: from the topic when it is a member, else asked for on its own. */
+export function useEntryLite(id: NodeId | null, topic: NodeId | undefined) {
+  const sources = useEnabledSources();
+  const all = useTopicAll(topic).data;
+  const known = id ? all?.members.find((m) => m.id === id) : undefined;
+  const r = useQuery({ ...q.lite(id ?? '', sources), enabled: !!id && !known });
+  return known ?? (id ? r.data ?? null : null);
+}
