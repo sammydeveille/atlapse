@@ -2,9 +2,11 @@
 // Collections: named groups of searches, like projects. The sidebar lists them,
 // a menu moves a search in or out, and each has a page with its searches and a
 // search field that starts new searches inside it.
+import { useQueries } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { intents, useApp, useCollectionOf, useOpenCollection, type Collection, type SearchId } from '../hooks';
-import { Icon } from '../ui/primitives';
+import { intents, useApp, useCollectionOf, useEnabledSources, useOpenCollection, type Collection, type Search, type SearchId } from '../hooks';
+import { libraryQuery } from '../hooks/library';
+import { EntryImage, Icon, TypeShape } from '../ui/primitives';
 
 /** A one-line name field: Enter keeps it, Escape cancels, leaving it keeps a non-empty name. */
 export function NameField({ initial = '', placeholder, label, onDone, style }: {
@@ -140,6 +142,9 @@ const ago = (t: number) => {
   return d === 1 ? 'yesterday' : `${d} days ago`;
 };
 
+/** What a search is about: the entry or topic it first opened (none for a list of meanings). */
+const subjectOf = (x: Search) => x.path[0]?.view.focus ?? x.path[0]?.view.topic;
+
 /** A collection's page: its name, a search field that searches inside it, and its searches. */
 export function CollectionPage() {
   const open = useOpenCollection();
@@ -147,6 +152,10 @@ export function CollectionPage() {
   const [term, setTerm] = useState('');
   const [busy, setBusy] = useState(false);
   const [miss, setMiss] = useState<string | null>(null);
+  const sources = useEnabledSources();
+  const subjects = (open?.searches ?? []).map(subjectOf);
+  // The picture each search's topic shows in its header, read from the same cache as the panel.
+  const lites = useQueries({ queries: subjects.map((id) => ({ ...libraryQuery(id ?? '', sources), enabled: !!id })) });
   if (!open) return (
     <div className="at-library"><p className="at-muted" style={{ padding: 40 }}>This collection no longer exists.</p></div>
   );
@@ -188,15 +197,24 @@ export function CollectionPage() {
           </p>
         ) : (
           <div className="at-coll-grid">
-            {searches.map((x) => (
+            {searches.map((x, i) => {
+              const e = lites[i]?.data ?? null;
+              const shape = e ? <TypeShape type={e.type} title={e.title} year={e.time?.y} size={40} /> : <span className="at-muted" style={{ display: 'flex' }}>{Icon.search}</span>;
+              return (
               <div key={x.id} className="at-coll-item">
                 <button className="at-coll-open" onClick={() => intents.openRecent(x.id)} title={x.title}>
-                  <span className="at-serif at-ellipsis" style={{ fontSize: 18, lineHeight: 1.2 }}>{x.title}</span>
-                  <span className="at-row-meta at-ellipsis">{x.query !== x.title ? `“${x.query}” · ` : ''}{x.path.length} {x.path.length === 1 ? 'step' : 'steps'} · {ago(x.updatedAt)}</span>
+                  <span className="at-coll-pic">
+                    {e ? <EntryImage src={e.thumb} type={e.type} alt="" width={56} height={56} fallback={shape} /> : shape}
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span className="at-serif at-ellipsis" style={{ fontSize: 18, lineHeight: 1.2 }}>{x.title}</span>
+                    <span className="at-row-meta at-ellipsis">{x.query !== x.title ? `“${x.query}” · ` : ''}{x.path.length} {x.path.length === 1 ? 'step' : 'steps'} · {ago(x.updatedAt)}</span>
+                  </span>
                 </button>
                 <button className="at-ghost at-icon-btn at-coll-remove" onClick={() => intents.moveToCollection(x.id, null)} aria-label={`Remove ${x.title} from ${c.name}`} title="Remove from this collection (it stays in Recents)">{Icon.close}</button>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
