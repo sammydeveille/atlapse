@@ -27,6 +27,9 @@ export function EntryPanel({ v }: { v: ViewState }) {
   const saved = useApp((s) => s.saved.some((x) => x.id === v.focus));
   const prefetch = usePrefetch();
   const [allConn, setAllConn] = useState(false);
+  const sections = useApp((s) => s.prefs.sections) ?? 'tags';
+  const [connTab, setConnTab] = useState<string | null>(null);
+  useEffect(() => setConnTab(null), [v.focus]);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [creditOpen, setCreditOpen] = useState(false);
@@ -39,7 +42,10 @@ export function EntryPanel({ v }: { v: ViewState }) {
   const isPerson = e.type === 'person';
   // Biggest groups first (Created 50, Mentioned 39…), so the first three are the ones with the most.
   const bySize = [...conn].sort((a, b) => b.rows.length - a.rows.length);
-  const groups = allConn ? bySize : bySize.slice(0, SHOWN_GROUPS);
+  const tabbed = sections === 'tabs';
+  // As tabs, every group gets a tab and one group shows at a time (the biggest until another is picked).
+  const tabGroup = bySize.find((g) => g.label === connTab) ?? bySize[0];
+  const groups = tabbed ? (tabGroup ? [tabGroup] : []) : allConn ? bySize : bySize.slice(0, SHOWN_GROUPS);
   const connCount = conn.reduce((n, g) => n + g.rows.length, 0);
   const recordIds = [...new Set(e.records.map((r) => r.source))];
   const commons = e.records.find((r) => r.source === 'commons');
@@ -110,6 +116,15 @@ export function EntryPanel({ v }: { v: ViewState }) {
       {conn.length > 0 && (
         <section className="at-section" aria-label="Connections" style={{ gap: 4 }}>
           <h3 className="at-h3" style={{ padding: '10px 0 4px' }}>Connections</h3>
+          {tabbed && (
+            <div className="at-tabs at-typetabs" role="group" aria-label="Connection groups">
+              {bySize.map((g) => (
+                <button key={g.label} className="at-typetab" aria-pressed={g === tabGroup} onClick={() => setConnTab(g.label)}>
+                  {g.label}<span className="n">{new Set(g.rows.map((r) => r.target.id)).size}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {groups.map((g) => {
             // Newest first, undated last; a long group shows its first rows and opens on demand.
             const rows = [...new Map(g.rows.map((r) => [r.target.id, r])).values()].sort((p, q) => (q.target.time ? timeAnchor(q.target.time) : -Infinity) - (p.target.time ? timeAnchor(p.target.time) : -Infinity));
@@ -117,7 +132,7 @@ export function EntryPanel({ v }: { v: ViewState }) {
             const shown = open ? rows : rows.slice(0, SHOWN_ROWS);
             return (
             <div key={g.label} style={{ display: 'flex', flexDirection: 'column' }}>
-              <span className="at-row-meta" style={{ padding: '6px 0 2px' }}>{g.label}{rows.length > SHOWN_ROWS ? ` · ${rows.length}` : ''}</span>
+              {!tabbed && <span className="at-row-meta" style={{ padding: '6px 0 2px' }}>{g.label}{rows.length > SHOWN_ROWS ? ` · ${rows.length}` : ''}</span>}
               {shown.map((r) => (
                 <Row
                   key={r.link + r.target.id} e={r.target} compact
@@ -135,7 +150,7 @@ export function EntryPanel({ v }: { v: ViewState }) {
             </div>
             );
           })}
-          {conn.length > SHOWN_GROUPS && (
+          {!tabbed && conn.length > SHOWN_GROUPS && (
             <button className="at-link" style={{ alignSelf: 'flex-start', padding: '8px 0 0', fontSize: 13, color: 'var(--at-ink2)' }} onClick={() => setAllConn(!allConn)}>
               {allConn ? 'Fewer connections' : `All connections (${connCount})`}
             </button>
