@@ -40,7 +40,7 @@ export function HoverTile({ id, x, y, topic, gap = 16 }: { id: string; x: number
         // eslint-disable-next-line @next/next/no-img-element
         <img src={e.thumb} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} style={{ width: W, height: IMG_H, objectFit: 'cover', objectPosition: e.type === 'person' ? '50% 22%' : '50% 50%', display: 'block' }} />
       ) : (
-        <div className="at-hovertile-band" style={{ background: `linear-gradient(135deg, ${color}26, ${color}0d)` }}>
+        <div className="at-hovertile-band" style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${color} 15%, transparent), color-mix(in srgb, ${color} 5%, transparent))` }}>
           <TypeShape type={e.type} title={e.title} year={e.time?.y} size={34} />
         </div>
       )}
