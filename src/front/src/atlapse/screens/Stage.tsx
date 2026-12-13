@@ -37,9 +37,6 @@ function Reading({ v, choice }: { v: NonNullable<ReturnType<typeof useView>>; ch
   return (
     <div className="at-reading" ref={scroller} data-testid="reading-main">
       <div className="at-reading-col">
-        {choice.auto === 'reading' && !choice.overridden && choice.reason && (
-          <div className="at-reading-why">Shown as reading because {choice.reason}. Wrong call? Point at the round button on the panel's edge to swap.</div>
-        )}
         <PanelBody v={v} />
       </div>
     </div>

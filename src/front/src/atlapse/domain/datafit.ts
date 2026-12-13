@@ -30,15 +30,3 @@ export function showsLineage(l: { nodes: { out: boolean }[]; links: { kind: stri
   if (!l) return false;
   return l.nodes.filter((n) => !n.out).length >= LINEAGE_MIN_IDEAS && l.links.filter((x) => x.kind === 'grew').length >= LINEAGE_MIN_IDEAS - 1;
 }
-
-/**
- * Reading first: an entry opens with its text in the main area and the map in
- * the panel when it has no place, or when few of the entries it links to have
- * one (a theorem, a poem, an abstract idea). The reader can swap it back.
- */
-export function readsFirst(e: { place?: unknown } | undefined, linked: { place?: unknown }[] | undefined): boolean {
-  if (!e) return false;
-  if (!e.place) return true;
-  if (!linked || linked.length < 5) return false;
-  return linked.filter((x) => x.place).length / linked.length < FIT_THRESHOLD;
-}

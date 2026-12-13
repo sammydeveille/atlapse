@@ -6,7 +6,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useStore } from 'zustand';
 import type { Filter, NodeId } from '../data/contract';
 import { q } from '../data/queries';
-import { offersLineage, readsFirst, showsCards, showsLineage } from '../domain/datafit';
+import { offersLineage, showsCards, showsLineage } from '../domain/datafit';
 import { formatRange } from '../domain/time';
 import { currentSearch, currentView } from '../state/reducer';
 import { store } from '../state/store';
@@ -151,24 +151,18 @@ export function useLineage(seed: NodeId | undefined) {
 export type MainChoice = { main: MainContent; auto: MainContent; overridden: boolean; reason: string; swappable: boolean };
 
 /**
- * What the main area shows. The data picks first (an entry with no place, or
- * few placed links, reads first); the reader's swap overrides it for the topic.
+ * What the main area shows: always the map (or cards) by default, with the
+ * reading in the panel. The reader's swap puts the reading in the middle for
+ * the topic. (Picking it from the data felt counter-intuitive, 13 Dec.)
  */
 export function useMainContent(v: ViewState | null): MainChoice {
-  const entry = useEntry(v?.focus, v?.topic).data;
   const all = useTopicAll(v?.topic).data;
-  const { groups } = useConnections(v?.focus, v?.topic, !!entry);
   const override = useApp((s) => s.layout);
-  const linked = groups.flatMap((g) => g.rows.map((r) => r.target));
   const cards = all ? showsCards(all.stats.placedShare) : false;
-  // Only an open entry can read first. Cards topics keep their cards.
+  // Only an open entry can swap. Cards topics keep their cards.
   const eligible = !!v?.focus && !v.explore && !v.meanings && !cards;
-  const reading = eligible && readsFirst(entry, linked);
-  const auto: MainContent = reading ? 'reading' : 'map';
   const own = eligible && override && override.topic === v?.topic ? override.main : null;
-  const placed = linked.filter((x) => x.place).length;
-  const reason = !reading ? '' : entry && !entry.place ? 'it has no place on Earth' : `only ${placed} of its ${linked.length} links have a place`;
-  return { main: own ?? auto, auto, overridden: !!own, reason, swappable: eligible };
+  return { main: own ?? 'map', auto: 'map', overridden: !!own, reason: '', swappable: eligible };
 }
 
 /** A short entry for a hover card: from the topic when it is a member, else asked for on its own. */

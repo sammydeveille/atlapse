@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LINEAGE_PAD, layoutLineage, lineageX, threadPath } from './lineage';
-import { lineageSpan, offersLineage, readsFirst, showsLineage } from './datafit';
+import { lineageSpan, offersLineage, showsLineage } from './datafit';
 
 const nodes = [
   { id: 'a', title: 'Ragtime', t: 1895, out: false },
@@ -86,12 +86,4 @@ describe('when the data picks the layout', () => {
     expect(lineageSpan([1900], [500, 2000])).toBeNull();
   });
 
-  it('reads first with no place, or when few links have one', () => {
-    const p = { place: { lon: 0, lat: 0 } };
-    expect(readsFirst(undefined, [])).toBe(false);
-    expect(readsFirst({}, [])).toBe(true);
-    expect(readsFirst(p, [p, {}, {}])).toBe(false);
-    expect(readsFirst(p, [p, {}, {}, {}, {}])).toBe(true);
-    expect(readsFirst(p, [p, p, {}, {}, {}])).toBe(false);
-  });
 });

@@ -72,10 +72,10 @@ The shell is the same on every screen.
 - With an idea open, it is dark with a clay ring, its neighbours stay lit and the rest fade. With a person open, their path through the ideas they took part in is drawn in clay.
 - Data: `GET /topics/:seed/lineage` (`Lineage` in the contract). The back end reads Wikidata influenced by (P737), inspired by (P941), follows / followed by (P155, P156) and has cause / has effect (P828, P1542).
 
-### Reading first and the swap (13 Dec, canvas boards R01 to R04)
+### The swap (13 Dec, canvas boards R01 to R04)
 
-- The data picks what takes the main area. An open entry **reads first** (its text in a centred column in the main area, the map in the panel) when it has no place on Earth, or when fewer than 30 % of its 5 or more links have one. A line above the text says why and points at the swap.
-- **⇄** on the panel's edge overrides the choice for the topic. It is dark while the reading is in the middle. Swapping back to what the data would pick drops the override.
+- The map (or cards) always takes the main area by default, with the reading in the panel. Picking the layout from the data (reading first for entries with no place) was tried and dropped on 13 Dec as counter-intuitive.
+- **⇄** on the panel's edge puts an open entry's reading in a centred column in the middle and the map in the panel, for the topic. It is dark while the reading is in the middle. Swapping back drops the override.
 - The map instance is never remounted: it follows a slot in the panel while the reading has the main area.
 
 ## 4. Screens
