@@ -24,8 +24,10 @@ const ENTITIES: WdEntity[] = [
   e('Q20', 'Music Family', { P31: [i('Q95')], P571: [t('+1895-00-00T00:00:00Z')] }, 90),
   e('Q21', 'Style A', { P31: [i('Q95')], P571: [t('+1900-00-00T00:00:00Z')] }, 80),
   e('Q22', 'Style B', { P31: [i('Q95')], P571: [t('+1920-00-00T00:00:00Z')], P155: [i('Q21')] }, 70),
-  e('Q23', 'Style C', { P31: [i('Q95')], P571: [t('+1940-00-00T00:00:00Z')], P737: [i('Q22'), i('Q30')] }, 60),
+  e('Q23', 'Style C', { P31: [i('Q95')], P571: [t('+1940-00-00T00:00:00Z')], P737: [i('Q22'), i('Q30'), i('Q31')] }, 60),
   e('Q30', 'Movement X', { P31: [i('Q96')], P571: [t('+1910-00-00T00:00:00Z')] }, 50),
+  // The same idea under a second item and a lower-case title: merged into Movement X.
+  e('Q31', 'movement X', { P31: [i('Q96')], P571: [t('+1911-00-00T00:00:00Z')] }, 20),
   // Linked from the article in passing: dated, follows Style A on Wikidata, but a team is not an idea.
   e('Q40', 'Team T', { P31: [i('Q97')], P571: [t('+1903-00-00T00:00:00Z')], P155: [i('Q21')] }, 45),
 ];
