@@ -26,8 +26,10 @@ const ENTITIES: WdEntity[] = [
   e('Q22', 'Style B', { P31: [i('Q95')], P571: [t('+1920-00-00T00:00:00Z')], P155: [i('Q21')] }, 70),
   e('Q23', 'Style C', { P31: [i('Q95')], P571: [t('+1940-00-00T00:00:00Z')], P737: [i('Q22'), i('Q30')] }, 60),
   e('Q30', 'Movement X', { P31: [i('Q96')], P571: [t('+1910-00-00T00:00:00Z')] }, 50),
+  // Linked from the article in passing: dated, follows Style A on Wikidata, but a team is not an idea.
+  e('Q40', 'Team T', { P31: [i('Q97')], P571: [t('+1903-00-00T00:00:00Z')], P155: [i('Q21')] }, 45),
 ];
-const LABELS: Record<string, string> = { Q5: 'human', Q90: 'painter', Q91: 'painting', Q92: "world's fair", Q93: 'amphitheatre', Q94: 'town', Q95: 'music genre', Q96: 'art movement' };
+const LABELS: Record<string, string> = { Q5: 'human', Q90: 'painter', Q91: 'painting', Q92: "world's fair", Q93: 'amphitheatre', Q94: 'town', Q95: 'music genre', Q96: 'art movement', Q97: 'baseball team' };
 
 async function seeded() {
   const store = new MemoryStore();
@@ -46,7 +48,11 @@ async function seeded() {
   await put('wp:page:Night Sky', { title: 'Night Sky', pageid: 3, text: '<div class="mw-parser-output"><p>A painting by <a href="/wiki/Painter_One">Painter One</a>.</p></div>' });
   await put('wp:page:Music Family', {
     title: 'Music Family', pageid: 4,
-    text: '<div class="mw-parser-output"><p>It began with <a href="/wiki/Style_A">Style A</a>, then <a href="/wiki/Style_B">Style B</a> and <a href="/wiki/Style_C">Style C</a>.</p></div>',
+    text: '<div class="mw-parser-output"><p>It began with <a href="/wiki/Style_A">Style A</a>, then <a href="/wiki/Style_B">Style B</a> and <a href="/wiki/Style_C">Style C</a>. A <a href="/wiki/Team_T">Team T</a> pitcher used the word.</p></div>',
+  });
+  await put('wp:page:Style C', {
+    title: 'Style C', pageid: 5,
+    text: '<div class="mw-parser-output"><table class="infobox"><tr><th class="infobox-label">Stylistic origins</th><td class="infobox-data"><a href="/wiki/Style_A">Style A</a><sup>[1]</sup>, <a href="/wiki/Style_B">Style B</a></td></tr></table><p>A style.</p></div>',
   });
   await put('wdqs:around2:43.79,4.83,50:300', [{ qid: 'Q4', sitelinks: 60 }, { qid: 'Q10', sitelinks: 40 }]);
   for (const t of ['1889', '1880s', '1870s', '1890s', '1871', '1860s']) {
@@ -105,8 +111,13 @@ describe('Service on a seeded raw cache', () => {
     const s = await seeded();
     const l = await s.lineage('Q20', ALL);
     expect(l.nodes.map((n) => [n.id, n.out])).toEqual([['Q21', false], ['Q30', true], ['Q22', false], ['Q23', false]]);
-    const read = l.links.map((x) => `${x.from} ${x.label} ${x.to} ${x.kind}`).sort();
-    expect(read).toEqual(['Q21 was followed by Q22 grew', 'Q22 influenced Q23 grew', 'Q30 influenced Q23 drew']);
+    const read = l.links.map((x) => `${x.from} ${x.label} ${x.to} ${x.kind} ${x.sources.join('+')}`).sort();
+    expect(read).toEqual([
+      'Q21 is a stylistic origin of Q23 grew wikipedia',
+      'Q21 was followed by Q22 grew wikidata',
+      'Q22 influenced Q23 grew wikidata+wikipedia',
+      'Q30 influenced Q23 drew wikidata',
+    ]);
     expect((await s.lineage('Q20', { sources: ['wikipedia'] })).nodes).toEqual([]);
   });
 });

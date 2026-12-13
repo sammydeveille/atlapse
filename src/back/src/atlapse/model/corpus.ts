@@ -4,13 +4,14 @@
 import type { Raw, WdEntity, WdLabel } from '../raw/wiki';
 import type { RawRecord } from '../raw/store';
 import { derive, factRefs, refsOf, slimPlace, type Lookup, type Node } from './derive';
-import { listLinks, readArticle } from './html';
+import { infoboxLinks, listLinks, readArticle } from './html';
 import { label as wdLabel, description as wdDescription } from './wd';
 
 /** A text segment whose link, if any, is resolved to an entry id. */
 export type ModelSeg = { text: string; to?: string };
 export type ModelProse = { to: string; label: string; sentence: string; count: number; inLead: boolean };
-export type PageModel = { lead: ModelSeg[]; links: ModelProse[]; url: string; fetchedAt: string };
+/** `infobox`: the infobox's labelled link rows, resolved to entry ids. */
+export type PageModel = { lead: ModelSeg[]; links: ModelProse[]; infobox: { label: string; to: string[] }[]; url: string; fetchedAt: string };
 /** `score`: how much each member belongs to the topic (0..1), for ranking. */
 export type TopicModel = { seed: string; members: string[]; score: Record<string, number>; builtAt: string };
 
@@ -146,7 +147,8 @@ export class Corpus {
     if (!n?.enwiki) return null;
     const rec = await this.raw.page(n.enwiki);
     const art = readArticle(rec.body.text);
-    const ids = await this.idsForTitles([...new Set([...art.links.map((l) => l.title), ...art.lead.filter((s) => s.title).map((s) => s.title!)])]);
+    const box = infoboxLinks(rec.body.text);
+    const ids = await this.idsForTitles([...new Set([...art.links.map((l) => l.title), ...art.lead.filter((s) => s.title).map((s) => s.title!), ...box.flatMap((r) => r.titles)])]);
     const norm = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
     const idOf = (t: string) => ids.get(norm(t));
     return {
@@ -155,6 +157,7 @@ export class Corpus {
         return to && to !== qid ? { text: s.text, to } : { text: s.text };
       }),
       links: art.links.map((l) => ({ to: idOf(l.title), label: l.label, sentence: l.sentence, count: l.count, inLead: l.inLead })).filter((l): l is ModelProse => !!l.to && l.to !== qid),
+      infobox: box.map((r) => ({ label: r.label, to: r.titles.map(idOf).filter((x): x is string => !!x && x !== qid) })).filter((r) => r.to.length),
       url: `https://en.wikipedia.org/wiki/${encodeURIComponent(rec.body.title.replace(/ /g, '_'))}`,
       fetchedAt: rec.fetchedAt,
     };
