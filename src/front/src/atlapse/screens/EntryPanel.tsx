@@ -1,13 +1,13 @@
 'use client';
 // S3: image or shape, facts with their sources, text with links, the two
-// Here at other times, Connections, then Elsewhere at the same time (less
-// important), Sources and Save.
-import { useState } from 'react';
+// Connections, then Here at other times and Elsewhere at the same time in
+// one toggled section, Sources and Save.
+import { useEffect, useState } from 'react';
 import { intents, useApp, useConnections, useEntry, usePrefetch, useSources, useStrips } from '../hooks';
 import { useHinge } from '../hooks/scenes';
 import type { ViewState } from '../hooks';
 import { sourcesLine } from '../domain/sources';
-import { formatRange, formatTime } from '../domain/time';
+import { formatRange, formatTime, timeAnchor } from '../domain/time';
 import { TYPE_ONE } from '../domain/types';
 import { TYPE_COLOR } from '../tokens';
 import { Prose } from '../ui/Prose';
@@ -15,6 +15,8 @@ import { ReadMore } from '../ui/ReadMore';
 import { EntryImage, EntryShape, Icon, Row, Skeleton, SourceMark, SourcesDiffer, entryMeta } from '../ui/primitives';
 
 const SHOWN_GROUPS = 3;
+/** Rows shown in a connection group before "Show N more". */
+const SHOWN_ROWS = 5;
 
 export function EntryPanel({ v }: { v: ViewState }) {
   const { data: e, isError } = useEntry(v.focus, v.topic);
@@ -25,6 +27,7 @@ export function EntryPanel({ v }: { v: ViewState }) {
   const saved = useApp((s) => s.saved.some((x) => x.id === v.focus));
   const prefetch = usePrefetch();
   const [allConn, setAllConn] = useState(false);
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [sourcesOpen, setSourcesOpen] = useState(false);
 
   if (isError) return <p className="at-muted" style={{ paddingRight: 36 }}>This entry isn’t available from the sources you have switched on. Turn them back on in Settings.</p>;
@@ -92,29 +95,19 @@ export function EntryPanel({ v }: { v: ViewState }) {
 
       </ReadMore>
 
-      {e.place && !strips.near && <StripPending title="Here, at other times" failed={strips.nearState === 'error'} />}
-      {e.place && strips.near && (
-        <section className="at-section" aria-label="Here, at other times">
-          <div className="at-section-head">
-            <h3 className="at-h3">Here, at other times</h3>
-            {strips.near.total > 0 && <button className="at-link" style={{ fontSize: 13, color: 'var(--at-ink2)' }} onClick={() => void intents.showAll('near', e.id)}>Show all{strips.near.total > strips.near.items.length ? ` ${strips.near.total}` : ''}</button>}
-          </div>
-          <span className="at-sub">Within {strips.near.km} km of {e.place.name} · any date · by date</span>
-          {strips.near.items.length === 0 && <span className="at-muted" style={{ fontSize: 13 }}>Nothing else known here yet.</span>}
-          {strips.near.items.map((x) => (
-            <Row key={x.id} e={x} compact meta={[formatTime(x.time), x.distanceKm !== undefined ? `${x.distanceKm} km` : ''].filter(Boolean).join(' · ')} onClick={() => void intents.openAnywhere(x.id)} onHover={() => prefetch.start(x.id)} onLeave={prefetch.cancel} />
-          ))}
-        </section>
-      )}
-
       {connState !== 'success' && <StripPending title="Connections" failed={connState === 'error'} />}
       {conn.length > 0 && (
         <section className="at-section" aria-label="Connections" style={{ gap: 4 }}>
           <h3 className="at-h3" style={{ padding: '10px 0 4px' }}>Connections</h3>
-          {groups.map((g) => (
+          {groups.map((g) => {
+            // Newest first, undated last; a long group shows its first rows and opens on demand.
+            const rows = [...g.rows].sort((p, q) => (q.target.time ? timeAnchor(q.target.time) : -Infinity) - (p.target.time ? timeAnchor(p.target.time) : -Infinity));
+            const open = openGroups.includes(g.label);
+            const shown = open ? rows : rows.slice(0, SHOWN_ROWS);
+            return (
             <div key={g.label} style={{ display: 'flex', flexDirection: 'column' }}>
-              <span className="at-row-meta" style={{ padding: '6px 0 2px' }}>{g.label}</span>
-              {g.rows.map((r) => (
+              <span className="at-row-meta" style={{ padding: '6px 0 2px' }}>{g.label}{rows.length > SHOWN_ROWS ? ` · ${rows.length}` : ''}</span>
+              {shown.map((r) => (
                 <Row
                   key={r.link + r.target.id} e={r.target} compact
                   meta={formatTime(r.target.time)}
@@ -123,8 +116,14 @@ export function EntryPanel({ v }: { v: ViewState }) {
                   right={<>{r.out && <span className="at-out">↗</span>}<SourceMark ids={r.sources} sources={sources} /></>}
                 />
               ))}
+              {rows.length > SHOWN_ROWS && (
+                <button className="at-readmore" style={{ alignSelf: 'flex-start' }} aria-expanded={open} onClick={() => setOpenGroups((o) => (open ? o.filter((x) => x !== g.label) : [...o, g.label]))}>
+                  {open ? 'Show fewer' : `Show ${rows.length - SHOWN_ROWS} more`}
+                </button>
+              )}
             </div>
-          ))}
+            );
+          })}
           {conn.length > SHOWN_GROUPS && (
             <button className="at-link" style={{ alignSelf: 'flex-start', padding: '8px 0 0', fontSize: 13, color: 'var(--at-ink2)' }} onClick={() => setAllConn(!allConn)}>
               {allConn ? 'Fewer connections' : `All connections (${connCount})`}
@@ -133,20 +132,7 @@ export function EntryPanel({ v }: { v: ViewState }) {
         </section>
       )}
 
-      {e.time && !strips.sameTime && <StripPending title="Elsewhere, at the same time" failed={strips.sameState === 'error'} />}
-      {e.time && strips.sameTime && (
-        <section className="at-section" aria-label="Elsewhere, at the same time">
-          <div className="at-section-head">
-            <h3 className="at-h3">Elsewhere, at the same time</h3>
-            {strips.sameTime.total > 0 && <button className="at-link" style={{ fontSize: 13, color: 'var(--at-ink2)' }} onClick={() => void intents.showAll('sameTime', e.id)}>Show all{strips.sameTime.total > strips.sameTime.items.length ? ` ${strips.sameTime.total}` : ''}</button>}
-          </div>
-          <span className="at-sub">{strips.sameTime.window ? formatRange(strips.sameTime.window) : ''} · anywhere · most important first</span>
-          {strips.sameTime.items.length === 0 && <span className="at-muted" style={{ fontSize: 13 }}>Nothing else known from then yet.</span>}
-          {strips.sameTime.items.map((x) => (
-            <Row key={x.id} e={x} compact meta={[formatTime(x.time), x.place?.name].filter(Boolean).join(' · ')} onClick={() => void intents.openAnywhere(x.id)} onHover={() => prefetch.start(x.id)} onLeave={prefetch.cancel} />
-          ))}
-        </section>
-      )}
+      <AroundIt e={e} strips={strips} />
 
       <section className="at-section" style={{ gap: 10, paddingTop: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -182,6 +168,48 @@ function StripPending({ title, failed }: { title: string; failed: boolean }) {
     <section className="at-section" aria-label={title} aria-busy={!failed}>
       <h3 className="at-h3">{title}</h3>
       {failed ? <span className="at-muted" style={{ fontSize: 13 }}>Couldn’t load this just now. Wikipedia may be busy; try again in a moment.</span> : <Skeleton lines={3} />}
+    </section>
+  );
+}
+
+type Strips = ReturnType<typeof useStrips>;
+
+/**
+ * Here, at other times and Elsewhere, at the same time, in one section with a
+ * toggle: they answer the same question (what else?) along place or time.
+ */
+function AroundIt({ e, strips }: { e: { id: string; place?: { name: string }; time?: unknown }; strips: Strips }) {
+  const prefetch = usePrefetch();
+  const tabs = [...(e.place ? ['near' as const] : []), ...(e.time ? ['same' as const] : [])];
+  const [tab, setTab] = useState<'near' | 'same'>(tabs[0] ?? 'near');
+  useEffect(() => setTab(tabs[0] ?? 'near'), [e.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!tabs.length) return null;
+  const near = tab === 'near';
+  const strip = near ? strips.near : strips.sameTime;
+  const failed = near ? strips.nearState === 'error' : strips.sameState === 'error';
+  const label = near ? 'Here, at other times' : 'Elsewhere, at the same time';
+  return (
+    <section className="at-section" aria-label={label}>
+      <div className="at-section-head" style={{ alignItems: 'center' }}>
+        {tabs.length > 1 ? (
+          <div className="at-seg at-seg-sm" role="tablist" aria-label="Around it">
+            <button role="tab" aria-checked={near} aria-selected={near} onClick={() => setTab('near')}>Here, other times</button>
+            <button role="tab" aria-checked={!near} aria-selected={!near} onClick={() => setTab('same')}>Elsewhere, same time</button>
+          </div>
+        ) : <h3 className="at-h3">{label}</h3>}
+        {strip && strip.total > 0 && <button className="at-link" style={{ fontSize: 13, color: 'var(--at-ink2)', whiteSpace: 'nowrap' }} onClick={() => void intents.showAll(near ? 'near' : 'sameTime', e.id)}>Show all{strip.total > strip.items.length ? ` ${strip.total}` : ''}</button>}
+      </div>
+      {!strip ? (failed ? <span className="at-muted" style={{ fontSize: 13 }}>Couldn’t load this just now. Wikipedia may be busy; try again in a moment.</span> : <Skeleton lines={3} />) : (
+        <>
+          <span className="at-sub">{near && strips.near ? `Within ${strips.near.km} km of ${e.place!.name} · any date · by date` : strips.sameTime?.window ? `${formatRange(strips.sameTime.window)} · anywhere · most important first` : ''}</span>
+          {strip.items.length === 0 && <span className="at-muted" style={{ fontSize: 13 }}>{near ? 'Nothing else known here yet.' : 'Nothing else known from then yet.'}</span>}
+          {strip.items.map((x) => (
+            <Row key={x.id} e={x} compact
+              meta={near ? [formatTime(x.time), 'distanceKm' in x && x.distanceKm !== undefined ? `${x.distanceKm} km` : ''].filter(Boolean).join(' · ') : [formatTime(x.time), x.place?.name].filter(Boolean).join(' · ')}
+              onClick={() => void intents.openAnywhere(x.id)} onHover={() => prefetch.start(x.id)} onLeave={prefetch.cancel} />
+          ))}
+        </>
+      )}
     </section>
   );
 }
