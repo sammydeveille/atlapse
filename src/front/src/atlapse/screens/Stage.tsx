@@ -4,7 +4,7 @@
 // expands into the lineage. When an entry reads first, the reading takes the
 // main area and the same map instance follows a slot in the panel.
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { intents, useApp, useLineage, useView, type MainChoice } from '../hooks';
+import { intents, useApp, useLineage, useTopicAll, useView, type MainChoice } from '../hooks';
 import { useScenes } from '../hooks/scenes';
 import { MapHost } from '../map/MapHost';
 import { TimelineHost } from '../timeline/TimelineHost';
@@ -53,6 +53,9 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
   const [tlTip, setTlTip] = useState<{ id: string; x: number; y: number } | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const isStart = page === 'search' && !v;
+  // A topic still being gathered (on live data the first visit can take a while).
+  const topicAll = useTopicAll(page === 'search' ? v?.topic : undefined);
+  const gathering = page === 'search' && !!v?.topic && topicAll.isPending;
   const reading = !!v && page === 'search' && choice.main === 'reading';
   const follow = useFollow(reading ? mapSlot : null);
   const showTimeline = !!(timeline && page === 'search' && v);
@@ -86,6 +89,12 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
               ))}
             </div>
           </div>
+        )}
+        {gathering && (
+          <>
+            <div className="at-loadbar" aria-hidden="true" />
+            <div className="at-caption" role="status">Gathering entries from Wikipedia and Wikidata…</div>
+          </>
         )}
         {isStart && <Start />}
       </div>
