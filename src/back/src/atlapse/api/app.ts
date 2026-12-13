@@ -19,6 +19,7 @@ export function handlers(s: Service): Record<RouteId, Handler> {
     resolve: (_, q) => s.resolve(q.q, q),
     topic: (p, q) => s.topic(p.seed, queryToFilter(q), q),
     lineage: (p, q) => s.lineage(p.seed, q),
+    works: (p, q) => s.works(p.id, q),
     entry: (p, q) => s.entry(p.id, q.topic, q),
     lite: (p, q) => s.lite(p.id, q),
     connections: (p, q) => s.connections(p.id, q.topic, q),

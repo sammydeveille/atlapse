@@ -3,7 +3,7 @@
 // frontend-architecture.md §5 has a test in reducer.test.ts.
 import type { EntryType, LinkId, Meaning, NodeId, SourceId } from '../data/contract';
 import {
-  type AppState, type PathStep, type Search, type SearchId, type Theme, type Palette, type SectionStyle, SIDEBAR_MAX, SIDEBAR_MIN, type ViewFilter, type ViewState,
+  type AppState, type PathStep, type Search, type SearchId, type Theme, type Palette, type SectionStyle, type DeepTab, SIDEBAR_MAX, SIDEBAR_MIN, type ViewFilter, type ViewState,
   type MainContent, LINEAGE_MAX_H, LINEAGE_MIN_H, PANEL_MAX, PANEL_MIN, PANEL_NARROW, PANEL_WIDE, emptyView, filterIsEmpty, sameView,
 } from './types';
 
@@ -35,6 +35,7 @@ export type Event =
   | { type: 'toggleSidebar' }
   | { type: 'togglePanelWide' }
   | { type: 'toggleLineage' }
+  | { type: 'setDeepTab'; tab: DeepTab; open?: boolean }
   | { type: 'setLineageHeight'; px: number }
   | { type: 'swapLayout'; topic: NodeId; main: MainContent; auto: MainContent }
   | { type: 'setTheme'; theme: Theme }
@@ -195,6 +196,9 @@ export function reducer(s: AppState, e: Event): AppState {
       return s.prefs.lineageOpen
         ? { ...s, prefs: { ...s.prefs, lineageOpen: false } }
         : { ...s, prefs: { ...s.prefs, lineageOpen: true, panelWidth: Math.min(s.prefs.panelWidth, PANEL_NARROW) } };
+    case 'setDeepTab':
+      // Picking a tab from the collapsed timeline opens it too, at narrow panel width like the lineage.
+      return { ...s, prefs: { ...s.prefs, deepTab: e.tab, ...(e.open ? { lineageOpen: true, panelWidth: Math.min(s.prefs.panelWidth, PANEL_NARROW) } : {}) } };
     case 'setLineageHeight':
       return { ...s, prefs: { ...s.prefs, lineageHeight: Math.round(Math.min(LINEAGE_MAX_H, Math.max(LINEAGE_MIN_H, e.px))) } };
     case 'swapLayout':

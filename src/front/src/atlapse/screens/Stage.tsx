@@ -4,7 +4,7 @@
 // expands into the lineage. When an entry reads first, the reading takes the
 // main area and the same map instance follows a slot in the panel.
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { intents, useApp, useLineage, useTopicAll, useView, type MainChoice } from '../hooks';
+import { intents, useApp, useLineage, useTopicAll, useView, useWorks, type MainChoice } from '../hooks';
 import { useScenes } from '../hooks/scenes';
 import { MapHost } from '../map/MapHost';
 import { TimelineHost } from '../timeline/TimelineHost';
@@ -62,7 +62,14 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
   // The lineage is read as soon as the topic is (before any click), and opens only once it is ready.
   const lineageReady = available && lineageStatus === 'success' && drawable;
   const lineagePending = available && lineageStatus === 'pending';
-  const showLineage = showTimeline && lineageReady && lineageOpen;
+  // Beside it, the open person's works (paintings, albums, books), when there are enough to draw.
+  const works = useWorks(page === 'search' ? v : null);
+  const deepTab = useApp((s) => s.prefs.deepTab) ?? 'lineage';
+  const anyReady = lineageReady || works.available;
+  const tab = deepTab === 'works' ? (works.available ? 'works' : 'lineage') : (lineageReady ? 'lineage' : 'works');
+  const showLineage = showTimeline && anyReady && lineageOpen;
+  const pendingOnly = !anyReady && (lineagePending || works.pending);
+  const upLabel = tab === 'works' ? 'Show works' : 'Show lineage';
 
   const onClick = useCallback(({ id }: { id: string }) => void intents.openAnywhere(id), []);
   const onClickEmpty = useCallback(({ lonLat }: { lonLat: [number, number] }) => {
@@ -90,24 +97,25 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
         )}
         {isStart && <Start />}
       </div>
-      {showLineage && v && timeline && <Lineage v={v} lineage={lineage} status={lineageStatus} range={timeline.range} />}
+      {showLineage && v && timeline && <Lineage v={v} lineage={lineage} status={lineageStatus} range={timeline.range}
+        tabs={{ tab, lineage: lineageReady, works: works.available ? works.works ?? null : null, who: works.who?.title ?? null }} />}
       {showTimeline && v && timeline && (
         <div className="at-timeline">
-          {lineageReady && !showLineage && (
-            // Dragging the collapsed timeline's top edge up opens the lineage at that height.
-            <DragHandle className="at-lineage-drag" axis="y" label="Drag up to show lineage" onStart={() => {}} onMove={(_, dy) => {
+          {anyReady && !showLineage && (
+            // Dragging the collapsed timeline's top edge up opens the lineage (or works) at that height.
+            <DragHandle className="at-lineage-drag" axis="y" label={`Drag up to ${upLabel.toLowerCase()}`} onStart={() => {}} onMove={(_, dy) => {
               if (dy < -40) { if (!lineageOpen) intents.toggleLineage(); intents.setLineageHeight(-dy); }
             }} />
           )}
-          {(lineageReady || lineagePending) && !showLineage && (
+          {(anyReady || pendingOnly) && !showLineage && (
             // Waiting: a faint, disabled tab. Ready: it wakes with one soft clay pulse.
             <button
-              key={lineageReady ? `ready-${v.topic}` : 'pending'}
-              className={`at-tab at-tab-up ${lineageReady ? 'ready' : 'pending'}`}
-              onClick={() => { if (lineageReady && !lineageOpen) intents.toggleLineage(); }}
-              disabled={!lineageReady}
-              aria-label={lineageReady ? 'Show lineage' : 'Reading the lineage'}
-              title={lineageReady ? 'Show lineage' : 'Reading the lineage…'}
+              key={anyReady ? `ready-${v.topic}-${works.available ? 'w' : ''}` : 'pending'}
+              className={`at-tab at-tab-up ${anyReady ? 'ready' : 'pending'}`}
+              onClick={() => { if (anyReady && !lineageOpen) intents.toggleLineage(); }}
+              disabled={!anyReady}
+              aria-label={anyReady ? upLabel : 'Reading the lineage'}
+              title={anyReady ? (lineageReady && works.available ? 'Show lineage and works' : upLabel) : 'Reading the lineage…'}
             >{Icon.up}</button>
           )}
           {v.timelineRange && (

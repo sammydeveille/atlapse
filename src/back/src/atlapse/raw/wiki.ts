@@ -30,6 +30,9 @@ export type WdLabel = { id: string; label?: string; description?: string };
 export type TitleInfo = { asked: string; title: string; qid?: string; disambiguation: boolean; missing: boolean };
 export type ParsedPage = { title: string; pageid: number; text: string };
 export type AroundHit = { qid: string; sitelinks: number };
+export type WorkHit = { qid: string; sitelinks: number; pid: string };
+/** Ties from a work to the person behind it: creator, performer, author, composer, director. */
+export const WORK_PROPS = ['P170', 'P175', 'P50', 'P86', 'P57'];
 export type ImageInfo = { url?: string; thumb?: string; descriptionUrl?: string; artist?: string; licence?: string; credit?: string };
 
 const chunk = <T>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
@@ -304,6 +307,25 @@ export class Raw {
     return this.cached(`wdqs:around2:${k}:${limit}`, this.o.ttl.discovery, WDQS, async () => {
       const r = await this.get<{ results: { bindings: { item: { value: string }; sl: { value: string } }[] } }>(url, 'application/sparql-results+json', 50_000);
       return r.results.bindings.map((b) => ({ qid: b.item.value.split('/').pop()!, sitelinks: Number(b.sl.value) }));
+    });
+  }
+
+  /**
+   * The works a person made, performed, wrote, composed or directed, that
+   * carry a date, best known first. Only ids, how known each is and the
+   * property that ties it to the person: rows are read through light().
+   */
+  works(qid: string, limit = 1500): Promise<RawRecord<WorkHit[]>> {
+    const query = `SELECT ?item ?sl ?p WHERE {
+      VALUES ?p { ${WORK_PROPS.map((p) => `wdt:${p}`).join(' ')} }
+      ?item ?p wd:${qid} .
+      FILTER EXISTS { ?item wdt:P577|wdt:P571|wdt:P1191|wdt:P585 [] }
+      ?item wikibase:sitelinks ?sl .
+    } ORDER BY DESC(?sl) LIMIT ${limit}`;
+    const url = `${WDQS}?query=${encodeURIComponent(query)}`;
+    return this.cached(`wdqs:works:${qid}:${limit}`, this.o.ttl.discovery, WDQS, async () => {
+      const r = await this.get<{ results: { bindings: { item: { value: string }; sl: { value: string }; p: { value: string } }[] } }>(url, 'application/sparql-results+json', 50_000);
+      return r.results.bindings.map((b) => ({ qid: b.item.value.split('/').pop()!, sitelinks: Number(b.sl.value), pid: b.p.value.split('/').pop()! }));
     });
   }
 
