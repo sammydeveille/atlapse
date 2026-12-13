@@ -106,7 +106,8 @@ const INFOBOX_LINEAGE: { re: RegExp; dir: 'back' | 'fwd'; label: string }[] = [
 ];
 
 export class Service {
-  constructor(private c: Corpus, private o: { warm: string[] }) {}
+  /** `onTopic`: a topic is complete, with its members by relevance (the read-ahead starts from there). */
+  constructor(private c: Corpus, private o: { warm: string[]; onTopic?: (seed: string, ranked: string[]) => void }) {}
 
   async sources(): Promise<Source[]> {
     return SOURCES;
@@ -162,7 +163,9 @@ export class Service {
       const part = !done && Date.now() >= deadline ? this.c.partial(seed) : null;
       if (part) return { ...(await this.topicPage(part, f, on)), pending: true };
     }
-    return this.topicPage(await building, f, on);
+    const t = await building;
+    this.o.onTopic?.(seed, [...t.members].sort((a, b) => (t.score[b] ?? 0) - (t.score[a] ?? 0)));
+    return this.topicPage(t, f, on);
   }
 
   private async topicPage(t: TopicModel, f: Filter, on: On): Promise<TopicPage> {

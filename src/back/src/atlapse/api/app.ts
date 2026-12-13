@@ -8,6 +8,7 @@ import type { Service } from '../service';
 import type { RawStore } from '../raw/store';
 import { openApiDocument } from './openapi';
 import { stats } from '../raw/http';
+import { WARM_HEADER } from './warm';
 
 type Handler = (p: Record<string, string>, q: any) => Promise<unknown>;
 
@@ -37,10 +38,21 @@ export function handlers(s: Service): Record<RouteId, Handler> {
  */
 export type ResponseCache = { store: RawStore; version: string; ttl: number };
 
+/** Readers' requests in flight (read-ahead requests, marked with WARM_HEADER, are not counted). */
+export const activity = { readers: 0 };
+
 export async function buildApp(s: Service, o: { corsOrigin: string[]; checkResponses?: boolean; info?: () => unknown; logger?: boolean; cache?: ResponseCache }): Promise<FastifyInstance> {
   const app = Fastify({ logger: o.logger ?? false });
   await app.register(cors, { origin: o.corsOrigin });
   const h = handlers(s);
+  const reader = (req: { headers: Record<string, unknown>; url: string }) => !req.headers[WARM_HEADER] && req.url.startsWith(API_PREFIX);
+  const counted = new WeakSet<object>();
+  const release = async (req: { headers: Record<string, unknown>; url: string; raw: object }) => {
+    if (counted.delete(req.raw)) activity.readers = Math.max(0, activity.readers - 1);
+  };
+  app.addHook('onRequest', async (req) => { if (reader(req)) { counted.add(req.raw); activity.readers++; } });
+  app.addHook('onResponse', release);
+  app.addHook('onRequestAbort', release);
   const inFlight = new Map<string, Promise<unknown>>();
 
   for (const [id, d] of Object.entries(routes) as [RouteId, RouteDef][]) {

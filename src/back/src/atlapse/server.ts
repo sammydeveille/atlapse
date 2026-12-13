@@ -9,7 +9,8 @@ import { Raw } from './raw/wiki';
 import { Corpus } from './model/corpus';
 import { MODEL_VERSION } from './model/derive';
 import { Service } from './service';
-import { buildApp } from './api/app';
+import { activity, buildApp } from './api/app';
+import { Warmer, WARM_HEADER } from './api/warm';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -34,6 +35,9 @@ function codeVersion(roots = [here, path.resolve(here, '../../../../packages/con
   for (const r of roots) try { walk(r); } catch { /* contract not beside us */ }
   return h.digest('hex').slice(0, 12);
 }
+
+/** Members of a newly complete topic read ahead, most relevant first. */
+const READ_AHEAD = 8;
 
 async function openDatabase(): Promise<Db | null> {
   if (!config.databaseUrl) return null;
@@ -62,7 +66,14 @@ async function main() {
   const modelVersion = codeVersion([path.join(here, 'model'), path.join(here, 'raw')]);
   const raw = new Raw(store, { userAgent: config.userAgent, token: config.accessToken, ttl: config.ttl });
   const corpus = new Corpus(raw, { topicLinkCap: config.topicLinkCap, store: db ? new PgModelStore(db) : undefined, version: modelVersion });
-  const service = new Service(corpus, { warm: config.warm });
+  let warmer: Warmer | undefined;
+  // Once a topic is complete, read ahead what its reader is likely to open next.
+  const onTopic = (seed: string, ranked: string[]) => warmer?.add([
+    `/v1/entries/${seed}?topic=${seed}`,
+    ...ranked.filter((id) => id !== seed).slice(0, READ_AHEAD).flatMap((id) => [`/v1/entries/${id}?topic=${seed}`, `/v1/entries/${id}/near`, `/v1/entries/${id}/same-time`]),
+    `/v1/entries/${seed}/near`, `/v1/entries/${seed}/same-time`, `/v1/entries/${seed}/connections?topic=${seed}`,
+  ]);
+  const service = new Service(corpus, { warm: config.warm, onTopic });
 
   let warm: 'warming' | 'ready' | string = 'warming';
   const app = await buildApp(service, {
@@ -70,16 +81,23 @@ async function main() {
     checkResponses: process.env.NODE_ENV !== 'production',
     logger: true,
     cache: { store: responses, version, ttl: config.responseTtl },
-    info: () => ({ identified: !!config.accessToken, store: store.kind, responses: responses.kind, model: MODEL_VERSION, modelVersion, code: version, warm, entries: corpus.nodes.size, topics: [...corpus.built.keys()] }),
+    info: () => ({ readAhead: warmer ? { queued: warmer.pending, done: warmer.done, readers: activity.readers } : null, identified: !!config.accessToken, store: store.kind, responses: responses.kind, model: MODEL_VERSION, modelVersion, code: version, warm, entries: corpus.nodes.size, topics: [...corpus.built.keys()] }),
   });
   await app.listen({ port: config.port, host: config.host });
+  warmer = new Warmer(app, () => activity.readers);
 
   const t0 = Date.now();
   // One topic at a time keeps the upstream polite; each is then cached.
   (async () => {
     for (const seed of config.warm) {
       try {
-        await corpus.topic(seed);
+        // Through the API, so the response cache fills and the read-ahead starts for each.
+        for (let i = 0; i < 120; i++) {
+          const r = await app.inject({ method: 'GET', url: `/v1/topics/${seed}`, headers: { [WARM_HEADER]: '1' } });
+          if (r.statusCode >= 400) throw new Error(`HTTP ${r.statusCode}`);
+          if (!(r.json() as { pending?: boolean }).pending) break;
+          await new Promise((res) => setTimeout(res, 1000)); // still building: ask again, as a reader would
+        }
       } catch (e) {
         app.log.warn(`warm-up: ${seed} failed: ${(e as Error).message}`);
       }
