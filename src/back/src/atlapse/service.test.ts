@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { MemoryStore } from './raw/store';
 import { Raw, type WdClaim, type WdEntity } from './raw/wiki';
 import { Corpus } from './model/corpus';
+import { MemoryModelStore, type ModelStore } from './model/persist';
 import { Service } from './service';
 
 const t = (s: string, p = 9): WdClaim => ({ rank: 'normal', mainsnak: { snaktype: 'value', property: 'P', datavalue: { type: 'time', value: { time: s, precision: p } } } });
@@ -33,7 +34,7 @@ const ENTITIES: WdEntity[] = [
 ];
 const LABELS: Record<string, string> = { Q5: 'human', Q90: 'painter', Q91: 'painting', Q92: "world's fair", Q93: 'amphitheatre', Q94: 'town', Q95: 'music genre', Q96: 'art movement', Q97: 'baseball team' };
 
-async function seeded() {
+async function seeded(model?: ModelStore, version = 'v1') {
   const store = new MemoryStore();
   const put = (key: string, body: unknown) => store.set(key, { url: 'test', fetchedAt: '2026-12-12T00:00:00Z', body }, 3600);
   for (const x of ENTITIES) {
@@ -63,9 +64,32 @@ async function seeded() {
   const raw = new Raw(store, { userAgent: 'test', ttl: { page: 1, entity: 1, discovery: 1, search: 1 } });
   // Any upstream call would fail the test: everything must come from the cache.
   globalThis.fetch = (() => { throw new Error('network used'); }) as typeof fetch;
-  const corpus = new Corpus(raw, { topicLinkCap: 50 });
+  const corpus = new Corpus(raw, { topicLinkCap: 50, store: model, version });
   return new Service(corpus, { warm: ['Q1'] });
 }
+
+/** A service whose raw cache is empty and whose network fails: it can answer only from the model store. */
+function bare(model: ModelStore, version: string) {
+  const raw = new Raw(new MemoryStore(), { userAgent: 'test', ttl: { page: 1, entity: 1, discovery: 1, search: 1 } });
+  return new Service(new Corpus(raw, { topicLinkCap: 50, store: model, version }), { warm: ['Q1'] });
+}
+
+describe('Derived model kept between runs', () => {
+  it('a later run serves the topic and its entries from the store, without the raw cache', async () => {
+    const model = new MemoryModelStore();
+    const first = await (await seeded(model)).topic('Q1', {}, ALL);
+    await new Promise((r) => setTimeout(r, 0)); // writes are fire-and-forget
+    const again = await bare(model, 'v1').topic('Q1', {}, ALL);
+    expect(again.members.map((m) => m.id)).toEqual(first.members.map((m) => m.id));
+    expect(again.lead).toEqual(first.lead);
+  });
+  it('rows from another version of the derivation are not served', async () => {
+    const model = new MemoryModelStore();
+    await (await seeded(model, 'v1')).topic('Q1', {}, ALL);
+    await new Promise((r) => setTimeout(r, 0));
+    await expect(bare(model, 'v2').topic('Q1', {}, ALL)).rejects.toThrow();
+  });
+});
 
 const ALL = { sources: ['wikipedia', 'wikidata', 'commons'] };
 

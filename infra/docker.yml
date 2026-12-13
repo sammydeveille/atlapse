@@ -1,7 +1,8 @@
 name: atlapse
 
 services:
-  # The AtLapse API: Wikipedia and Wikidata through the raw cache in Redis, model in memory.
+  # The AtLapse API: Wikipedia and Wikidata kept in Postgres (raw payloads and the
+  # derived model), API responses cached in Redis, the working set in memory.
   api:
     build:
       context: ..
@@ -12,6 +13,7 @@ services:
     environment:
       ATLAPSE_API_HOST: 0.0.0.0
       ATLAPSE_API_PORT: 4100
+      DATABASE_URL: postgres://atlapse:atlapse@db:5432/atlapse
       RAW_STORE: redis
       REDIS_URL: redis://redis:6379
       NODE_OPTIONS: --max-old-space-size=1024
@@ -22,9 +24,33 @@ services:
       - ../src/back/src:/repo/src/back/src
       - ../packages/contract/src:/repo/packages/contract/src
     depends_on:
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
     restart: unless-stopped
     mem_limit: ${DOCKER_API_MEM:-1536m}
+
+  # AtLapse's database: everything fetched from Wikimedia (raw_payload) and the
+  # model derived from it (entry, derived), rebuilt by the API when its code changes.
+  db:
+    image: postgres:17-alpine
+    container_name: db
+    environment:
+      POSTGRES_DB: atlapse
+      POSTGRES_USER: atlapse
+      POSTGRES_PASSWORD: atlapse
+    ports:
+      - "${PORT_DB:-5433}:5432"
+    volumes:
+      - atlapse_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atlapse -d atlapse"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: ${DOCKER_DB_MEM:-512m}
 
   frontend:
     build:
@@ -82,9 +108,12 @@ services:
     restart: unless-stopped
     mem_limit: ${DOCKER_POSTGRES_MEM:-256m}
 
+  # API responses only (the raw cache moved to Postgres): capped, oldest out first,
+  # so it can never outgrow its container.
   redis:
     image: redis:7-alpine
     container_name: redis
+    command: ["redis-server", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
     ports:
       - "${REDIS_PORT:-6379}:6379"
     volumes:
@@ -93,5 +122,6 @@ services:
     mem_limit: ${DOCKER_REDIS_MEM:-128m}
 
 volumes:
+  atlapse_db:
   postgres_data:
   redis_data:

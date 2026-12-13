@@ -6,12 +6,15 @@ import { mkdir, readFile, writeFile, rm, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { createClient } from 'redis';
+import { jsonForPg, type Db } from '../db/pg';
 
 export type RawRecord<T = unknown> = { url: string; fetchedAt: string; body: T };
 
 export interface RawStore {
   readonly kind: string;
   get<T>(key: string): Promise<RawRecord<T> | null>;
+  /** A record past its TTL, if the store still has it: the fallback when upstream fails. */
+  getStale?<T>(key: string): Promise<RawRecord<T> | null>;
   set(key: string, rec: RawRecord, ttlSec: number): Promise<void>;
   /** Drops every raw record (npm run atlapse:flush). */
   clear(): Promise<number>;
@@ -90,6 +93,43 @@ export class FileStore implements RawStore {
   }
   async close() {}
 }
+
+/**
+ * Postgres (raw_payload): the durable raw cache. Unlike Redis it is not held
+ * in memory, so it can keep everything ever fetched; an expired row stays
+ * until it is fetched again and overwritten.
+ */
+export class PgStore implements RawStore {
+  readonly kind = 'pg';
+  constructor(private db: Db) {}
+  async get<T>(key: string) {
+    const { rows } = await this.db.query<{ url: string; fetched_at: Date; body: T }>(
+      'SELECT url, fetched_at, body FROM raw_payload WHERE key = $1 AND expires_at > now()', [key]);
+    const r = rows[0];
+    return r ? { url: r.url, fetchedAt: r.fetched_at.toISOString(), body: r.body } : null;
+  }
+  async getStale<T>(key: string) {
+    const { rows } = await this.db.query<{ url: string; fetched_at: Date; body: T }>('SELECT url, fetched_at, body FROM raw_payload WHERE key = $1', [key]);
+    const r = rows[0];
+    return r ? { url: r.url, fetchedAt: r.fetched_at.toISOString(), body: r.body } : null;
+  }
+  async set(key: string, rec: RawRecord, ttlSec: number) {
+    await this.db.query(
+      `INSERT INTO raw_payload (key, source, url, fetched_at, expires_at, body)
+       VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5), $6::jsonb)
+       ON CONFLICT (key) DO UPDATE SET source = EXCLUDED.source, url = EXCLUDED.url, fetched_at = EXCLUDED.fetched_at,
+         expires_at = EXCLUDED.expires_at, body = EXCLUDED.body`,
+      [key, sourceOf(key), rec.url, rec.fetchedAt, Math.max(1, Math.round(ttlSec)), jsonForPg(rec.body)]);
+  }
+  async clear() {
+    const { rowCount } = await this.db.query('DELETE FROM raw_payload');
+    return rowCount ?? 0;
+  }
+  async close() {}
+}
+
+/** "wd:entity:Q90" → "wd", "wdqs:light2:Q90" → "wdqs": which upstream a key came from. */
+export const sourceOf = (key: string) => key.split(':')[0] || 'other';
 
 /** `prefix` keeps separate stores apart in one Redis: `atlapse:raw:` (as fetched) and `atlapse:resp:` (API responses). */
 export async function openStore(kind: 'redis' | 'file' | 'memory', o: { redisUrl: string; fileDir: string; prefix?: string }): Promise<RawStore> {

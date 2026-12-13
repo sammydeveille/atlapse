@@ -13,7 +13,15 @@ const env = process.env;
 export const config = {
   port: Number(env.ATLAPSE_API_PORT ?? 4100),
   host: env.ATLAPSE_API_HOST ?? '127.0.0.1',
-  /** redis (default) | file | memory. The raw cache only: the model is always in memory. */
+  /**
+   * Postgres: the raw cache and the derived model, kept between runs. Without
+   * it the API still runs, with the raw cache in RAW_STORE and the model only
+   * in memory.
+   */
+  databaseUrl: env.DATABASE_URL ?? `postgres://atlapse:atlapse@localhost:${env.PORT_DB ?? 5433}/atlapse`,
+  /** Set explicitly (as in Docker): wait for the database to start. The default is tried once. */
+  databaseRequired: !!env.DATABASE_URL,
+  /** Raw cache when there is no database: redis | file | memory. */
   rawStore: (env.RAW_STORE ?? 'redis') as 'redis' | 'file' | 'memory',
   redisUrl: env.REDIS_URL ?? `redis://localhost:${env.REDIS_PORT ?? 6379}`,
   fileStoreDir: env.RAW_FILE_DIR ?? path.resolve(here, '../../.cache/raw'),

@@ -1,11 +1,13 @@
-// The in-memory model: nodes derived from raw entities, article texts with
-// their links resolved to entries, and topics. Everything here can be thrown
-// away and rebuilt from the raw cache; nothing is persisted.
+// The model: nodes derived from raw entities, article texts with their links
+// resolved to entries, and topics. Held in memory, and kept between runs in a
+// ModelStore when there is one (Postgres), versioned by the code that derived
+// them. Everything here can be thrown away and rebuilt from the raw cache.
 import type { Raw, WdEntity, WdLabel } from '../raw/wiki';
 import type { RawRecord } from '../raw/store';
 import { derive, factRefs, refsOf, slimPlace, type Lookup, type Node } from './derive';
 import { infoboxLinks, listLinks, readArticle } from './html';
 import { label as wdLabel, description as wdDescription } from './wd';
+import type { ModelStore } from './persist';
 
 /** A text segment whose link, if any, is resolved to an entry id. */
 export type ModelSeg = { text: string; to?: string };
@@ -26,7 +28,22 @@ export class Corpus {
   private topics = new Map<string, Promise<TopicModel>>();
   readonly built = new Map<string, TopicModel>();
 
-  constructor(readonly raw: Raw, private o: { topicLinkCap: number }) {}
+  /** `store` and `version`: where derived objects are kept between runs, and the derivation code's version. */
+  constructor(readonly raw: Raw, private o: { topicLinkCap: number; store?: ModelStore; version?: string }) {}
+
+  private get version() { return this.o.version ?? 'dev'; }
+
+  /** Entries this version already derived in an earlier run: into memory, without touching the raw cache. */
+  private async fromStore(ids: string[], whole: boolean): Promise<string[]> {
+    if (!this.o.store || !ids.length) return ids;
+    const got = await this.o.store.entries(ids, this.version, whole).catch(() => [] as Node[]);
+    for (const n of got) this.nodes.set(n.id, n);
+    return ids.filter((q) => { const n = this.nodes.get(q); return !n || (whole && n.light); });
+  }
+
+  private keep(nodes: Node[]) {
+    if (this.o.store && nodes.length) void this.o.store.putEntries(nodes, this.version).catch(() => {});
+  }
 
   readonly look: Lookup = {
     label: (q) => {
@@ -41,7 +58,7 @@ export class Corpus {
   /** Loads entries by id, whole: their entities, then the labels and places they refer to, then derives. */
   async ensure(qids: string[]): Promise<Node[]> {
     const ids = [...new Set(qids.filter((q) => /^Q\d+$/.test(q)))];
-    const need = ids.filter((q) => !this.nodes.get(q) || this.nodes.get(q)!.light);
+    const need = await this.fromStore(ids.filter((q) => !this.nodes.get(q) || this.nodes.get(q)!.light), true);
     if (need.length) await this.load(await this.raw.entities(need));
     return ids.map((q) => this.nodes.get(q)).filter((n): n is Node => !!n);
   }
@@ -53,7 +70,7 @@ export class Corpus {
    */
   async ensureLight(qids: string[]): Promise<Node[]> {
     const ids = [...new Set(qids.filter((q) => /^Q\d+$/.test(q)))];
-    const need = ids.filter((q) => !this.nodes.has(q));
+    const need = await this.fromStore(ids.filter((q) => !this.nodes.has(q)), false);
     if (need.length) await this.load(await this.raw.light(need));
     return ids.map((q) => this.nodes.get(q)).filter((n): n is Node => !!n);
   }
@@ -77,6 +94,7 @@ export class Corpus {
       fresh.push(n);
     }
     await this.pickImages(fresh);
+    this.keep(fresh);
   }
 
   /**
@@ -163,7 +181,7 @@ export class Corpus {
   page(qid: string): Promise<PageModel | null> {
     let p = this.pages.get(qid);
     if (!p) {
-      p = this.readPage(qid).catch((e) => { this.pages.delete(qid); throw e; });
+      p = this.stored('page', qid, () => this.readPage(qid)).catch((e) => { this.pages.delete(qid); throw e; });
       this.pages.set(qid, p);
     }
     return p;
@@ -200,7 +218,32 @@ export class Corpus {
     return p;
   }
 
+  /** A derived object from the store if this version made it, else computed and stored. */
+  private async stored<T>(kind: string, id: string, make: () => Promise<T>): Promise<T> {
+    const s = this.o.store;
+    if (s) {
+      const hit = await s.get<T>(kind, id, this.version).catch(() => null);
+      if (hit) return hit;
+    }
+    const v = await make();
+    if (s && v) void s.put(kind, id, this.version, v).catch(() => {});
+    return v;
+  }
+
   private async buildTopic(seed: string): Promise<TopicModel> {
+    const kept = this.o.store ? await this.o.store.get<TopicModel>('topic', seed, this.version).catch(() => null) : null;
+    if (kept) {
+      // Its entries come back from the store as well: one query each, no upstream.
+      await Promise.all([this.ensure([seed]), this.ensureLight(kept.members)]);
+      this.built.set(seed, kept);
+      return kept;
+    }
+    const t = await this.makeTopic(seed);
+    if (this.o.store) void this.o.store.put('topic', seed, this.version, t).catch(() => {});
+    return t;
+  }
+
+  private async makeTopic(seed: string): Promise<TopicModel> {
     const [n] = await this.ensure([seed]);
     if (!n) throw Object.assign(new Error(`Unknown entry ${seed}`), { statusCode: 404 });
     const page = await this.page(seed);

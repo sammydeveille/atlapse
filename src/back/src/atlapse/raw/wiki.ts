@@ -51,7 +51,15 @@ export class Raw {
     const running = this.inflight.get(key);
     if (running) return running;
     const p = (async () => {
-      const body = await fetcher();
+      let body: T;
+      try {
+        body = await fetcher();
+      } catch (e) {
+        // Upstream refused or failed: an expired copy beats no answer.
+        const stale = await this.store.getStale?.<T>(key).catch(() => null);
+        if (stale) return stale;
+        throw e;
+      }
       const rec: RawRecord<T> = { url, fetchedAt: new Date().toISOString(), body };
       await this.store.set(key, rec, ttl);
       return rec;
@@ -70,7 +78,17 @@ export class Raw {
       if (hit) out.set(k, hit); else missing.push(k);
     }));
     await Promise.all(chunk(missing, size).map(async (ks) => {
-      const { url, items } = await fetchMany(ks);
+      let got: { url: string; items: Map<string, T> };
+      try {
+        got = await fetchMany(ks);
+      } catch (e) {
+        // As in cached(): expired copies, if every key of the batch has one.
+        const stale = await Promise.all(ks.map((k) => this.store.getStale?.<T>(keyOf(k)).catch(() => null) ?? null));
+        if (!stale.every(Boolean)) throw e;
+        ks.forEach((k, i) => out.set(k, stale[i]!));
+        return;
+      }
+      const { url, items } = got;
       const fetchedAt = new Date().toISOString();
       await Promise.all(ks.map(async (k) => {
         const body = items.get(k);

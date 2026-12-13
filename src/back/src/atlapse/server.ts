@@ -2,7 +2,9 @@
 // Opens the raw cache, builds the in-memory model for the demo topics in the
 // background, and serves the contract's routes.
 import { config } from './config';
-import { openStore } from './raw/store';
+import { openStore, PgStore, type RawStore } from './raw/store';
+import { openDb, type Db } from './db/pg';
+import { PgModelStore } from './db/model';
 import { Raw } from './raw/wiki';
 import { Corpus } from './model/corpus';
 import { MODEL_VERSION } from './model/derive';
@@ -13,10 +15,14 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** A hash of the server's and the contract's code: the response cache's version. */
-function codeVersion(): string {
-  const here = path.dirname(fileURLToPath(import.meta.url));
-  const roots = [here, path.resolve(here, '../../../../packages/contract/src')];
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * A hash of the code under `roots`. Over the server and the contract it is
+ * the response cache's version; over the model and the raw readers it is the
+ * derived model's version, so derived rows rebuild when the derivation changes.
+ */
+function codeVersion(roots = [here, path.resolve(here, '../../../../packages/contract/src')]): string {
   const h = createHash('sha1');
   const walk = (d: string) => {
     for (const f of readdirSync(d).sort()) {
@@ -29,15 +35,33 @@ function codeVersion(): string {
   return h.digest('hex').slice(0, 12);
 }
 
+async function openDatabase(): Promise<Db | null> {
+  if (!config.databaseUrl) return null;
+  const tries = config.databaseRequired ? 10 : 1;
+  for (let i = 1; ; i++) {
+    try {
+      return await openDb(config.databaseUrl);
+    } catch (e) {
+      if (i >= tries) { console.warn(`Database unavailable (${(e as Error).message}): raw cache in ${config.rawStore}, model in memory only`); return null; }
+      await new Promise((r) => setTimeout(r, 1000 * i)); // the database container may still be starting
+    }
+  }
+}
+
 async function main() {
-  const store = await openStore(config.rawStore, { redisUrl: config.redisUrl, fileDir: config.fileStoreDir }).catch(async (e: Error) => {
+  const db = await openDatabase();
+  const fallback = () => openStore(config.rawStore, { redisUrl: config.redisUrl, fileDir: config.fileStoreDir }).catch(async (e: Error) => {
     console.warn(`Raw cache: ${config.rawStore} unavailable (${e.message}); using files in ${config.fileStoreDir}`);
     return openStore('file', { redisUrl: config.redisUrl, fileDir: config.fileStoreDir });
   });
-  const responses = await openStore(store.kind as 'redis' | 'file' | 'memory', { redisUrl: config.redisUrl, fileDir: config.fileStoreDir, prefix: 'atlapse:resp:' });
+  const store: RawStore = db ? new PgStore(db) : await fallback();
+  // API responses stay in Redis: small, hot, and fine to lose.
+  const responses = await openStore(config.rawStore, { redisUrl: config.redisUrl, fileDir: config.fileStoreDir, prefix: 'atlapse:resp:' })
+    .catch(() => openStore('memory', { redisUrl: '', fileDir: '' }));
   const version = codeVersion();
+  const modelVersion = codeVersion([path.join(here, 'model'), path.join(here, 'raw')]);
   const raw = new Raw(store, { userAgent: config.userAgent, ttl: config.ttl });
-  const corpus = new Corpus(raw, { topicLinkCap: config.topicLinkCap });
+  const corpus = new Corpus(raw, { topicLinkCap: config.topicLinkCap, store: db ? new PgModelStore(db) : undefined, version: modelVersion });
   const service = new Service(corpus, { warm: config.warm });
 
   let warm: 'warming' | 'ready' | string = 'warming';
@@ -46,7 +70,7 @@ async function main() {
     checkResponses: process.env.NODE_ENV !== 'production',
     logger: true,
     cache: { store: responses, version, ttl: config.responseTtl },
-    info: () => ({ store: store.kind, model: MODEL_VERSION, code: version, warm, entries: corpus.nodes.size, topics: [...corpus.built.keys()] }),
+    info: () => ({ store: store.kind, responses: responses.kind, model: MODEL_VERSION, modelVersion, code: version, warm, entries: corpus.nodes.size, topics: [...corpus.built.keys()] }),
   });
   await app.listen({ port: config.port, host: config.host });
 
@@ -64,7 +88,7 @@ async function main() {
     app.log.info(`warm-up done in ${((Date.now() - t0) / 1000).toFixed(1)} s: ${corpus.nodes.size} entries, store ${store.kind}`);
   })();
 
-  const stop = async () => { await app.close(); await store.close(); await responses.close(); process.exit(0); };
+  const stop = async () => { await app.close(); await store.close(); await responses.close(); await db?.end(); process.exit(0); };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
 }

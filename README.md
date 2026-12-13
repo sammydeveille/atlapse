@@ -8,7 +8,7 @@ Search a person, movement or idea and explore it on a map, a lineage timeline an
 
 ![Jazz in the light palette: globe, lineage and entry panel](doc/screenshot-jazz.png)
 
-Built with [Next.js](https://nextjs.org/), [React](https://react.dev/), [Mapbox](https://www.mapbox.com/), [Node.js](https://nodejs.org/), [Redis](https://redis.io/) and Docker.
+Built with [Next.js](https://nextjs.org/), [React](https://react.dev/), [Mapbox](https://www.mapbox.com/), [Node.js](https://nodejs.org/), [PostgreSQL](https://www.postgresql.org/), [Redis](https://redis.io/) and Docker.
 
 ## Setup
 
@@ -29,7 +29,7 @@ npm test             # tests
 npm run typecheck    # type checks
 npm run log          # container logs
 npm run dev:front    # front end without Docker
-npm run dev:api      # API without Docker (run npm run redis:up first)
+npm run dev:api      # API without Docker (run npm run db:up and npm run redis:up first)
 npm run cache:flush  # clear the Wikipedia and Wikidata cache
 ```
 

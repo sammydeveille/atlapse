@@ -28,7 +28,8 @@
     "atlapse:start": "tsx src/atlapse/server.ts",
     "atlapse:typecheck": "tsc --noEmit -p tsconfig.atlapse.json",
     "atlapse:test": "vitest run src/atlapse",
-    "atlapse:flush": "tsx src/atlapse/flush.ts"
+    "atlapse:flush": "tsx src/atlapse/flush.ts",
+    "atlapse:import-redis": "tsx src/atlapse/db/import-redis.ts"
   },
   "dependencies": {
     "@atlapse/contract": "file:../../packages/contract",
