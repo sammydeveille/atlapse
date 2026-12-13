@@ -276,3 +276,16 @@ body.at-dragging-y, body.at-dragging-y * { cursor: row-resize !important; user-s
 .at-palette-name { font-size: 13px; font-weight: 600; }
 .at-palette-desc { font-size: 12px; line-height: 1.35; color: var(--at-muted); }
 
+/* Legend tabs: underlined, one row. */
+.at-tabs { display: flex; gap: 4px; border-bottom: 0.5px solid rgba(var(--at-line-rgb), 0.2); }
+.at-tabs button { position: relative; height: 38px; padding: 0 10px; border: none; background: none; font: inherit; font-size: 13.5px; color: var(--at-muted); cursor: pointer; }
+.at-tabs button:hover { color: var(--at-ink); }
+.at-tabs button[aria-selected='true'] { color: var(--at-ink); font-weight: 600; }
+.at-tabs button[aria-selected='true']::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -0.5px; height: 2px; border-radius: 2px; background: var(--at-ink); }
+.at-tabs + .at-legend-sec { border-top: none; padding-top: 4px; }
+
+/* Settings: the Advanced section folds away. */
+.at-advanced { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; border-top: 0.5px solid rgba(var(--at-line-rgb), 0.15); }
+.at-advanced-toggle { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0; border: none; background: none; color: var(--at-ink2); cursor: pointer; text-align: left; }
+.at-advanced-toggle:hover { color: var(--at-ink); }
+

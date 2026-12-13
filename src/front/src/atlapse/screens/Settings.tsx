@@ -3,6 +3,7 @@
 import { intents, useApp, useSources } from '../hooks';
 import type { Palette, Theme } from '../hooks/settings';
 import { PALETTES } from '../tokens';
+import { useState } from 'react';
 import { Icon } from '../ui/primitives';
 
 const THEMES: { id: Theme; label: string }[] = [
@@ -39,6 +40,7 @@ export function Settings() {
   const palette = useApp((s) => s.prefs.palette) ?? 'folio';
   const enabled = useApp((s) => s.enabledSources);
   const sources = useSources();
+  const [advanced, setAdvanced] = useState(false);
   return (
     <aside aria-label="Settings" className="at-settings">
       <button className="at-ghost at-icon-btn at-panel-close" onClick={intents.closeOverlay} aria-label="Close settings">{Icon.close}</button>
@@ -50,23 +52,11 @@ export function Settings() {
           </div>
           <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <h3 className="at-h3">Appearance</h3>
-            <span style={{ fontSize: 13, fontWeight: 500 }}>Mode</span>
-            <div role="radiogroup" aria-label="Mode" className="at-seg">
+            <div role="radiogroup" aria-label="Appearance" className="at-seg">
               {THEMES.map((t) => (
                 <button key={t.id} role="radio" aria-checked={theme === t.id} onClick={() => intents.setTheme(t.id)}>{t.label}</button>
               ))}
             </div>
-            <span style={{ fontSize: 13, fontWeight: 500, paddingTop: 6 }}>Palette</span>
-            <div role="radiogroup" aria-label="Palette" className="at-palettes">
-              {PALETTE_CHOICES.map((p) => (
-                <button key={p.id} role="radio" aria-checked={palette === p.id} className="at-palette" onClick={() => intents.setPalette(p.id)}>
-                  <Swatch id={p.id} />
-                  <span className="at-palette-name">{p.label}{p.id === 'folio' && <span className="at-muted" style={{ fontWeight: 400 }}> · default</span>}</span>
-                  <span className="at-palette-desc">{p.description}</span>
-                </button>
-              ))}
-            </div>
-            <span className="at-row-meta" style={{ lineHeight: 1.4 }}>Each palette has a light and a dark version and follows the mode above.</span>
           </section>
           <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -89,6 +79,26 @@ export function Settings() {
               })}
             </div>
             <span className="at-row-meta" style={{ lineHeight: 1.4 }}>New sources appear here as they are plugged in. There is no source picker in search: AtLapse merges them for you.</span>
+          </section>
+          <section className="at-advanced">
+            <button className="at-advanced-toggle" aria-expanded={advanced} aria-controls="at-advanced-body" onClick={() => setAdvanced(!advanced)}>
+              <span className="at-h3">Advanced</span>{advanced ? Icon.up : Icon.down}
+            </button>
+            {advanced && (
+              <div id="at-advanced-body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <span style={{ fontSize: 13, fontWeight: 500 }}>Palette</span>
+                <div role="radiogroup" aria-label="Palette" className="at-palettes">
+                  {PALETTE_CHOICES.map((p) => (
+                    <button key={p.id} role="radio" aria-checked={palette === p.id} className="at-palette" onClick={() => intents.setPalette(p.id)}>
+                      <Swatch id={p.id} />
+                      <span className="at-palette-name">{p.label}{p.id === 'folio' && <span className="at-muted" style={{ fontWeight: 400 }}> · default</span>}</span>
+                      <span className="at-palette-desc">{p.description}</span>
+                    </button>
+                  ))}
+                </div>
+                <span className="at-row-meta" style={{ lineHeight: 1.4 }}>Each palette has a light and a dark version and follows Appearance above.</span>
+              </div>
+            )}
           </section>
         </div>
       </div>
