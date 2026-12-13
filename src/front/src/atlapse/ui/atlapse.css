@@ -292,3 +292,12 @@ body.at-dragging-y, body.at-dragging-y * { cursor: row-resize !important; user-s
 .at-advanced-toggle { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0; border: none; background: none; color: var(--at-ink2); cursor: pointer; text-align: left; }
 .at-advanced-toggle:hover { color: var(--at-ink); }
 
+
+/* Image credit behind a small ⓘ on the picture: shown on hover, focus or tap. */
+.at-figure { position: relative; display: flex; flex-direction: column; }
+.at-credit { position: absolute; right: 8px; bottom: 8px; display: flex; align-items: flex-end; justify-content: flex-end; }
+.at-credit-i { width: 20px; height: 20px; padding: 0; border-radius: 999px; border: none; background: rgba(var(--at-ink-rgb), 0.55); color: var(--at-paper) !important; font-family: 'Newsreader', Georgia, serif; font-style: italic; font-size: 12px; font-weight: 600; line-height: 20px; cursor: pointer; opacity: 0.75; transition: opacity 0.15s; }
+.at-figure:hover .at-credit-i, .at-credit-i:focus-visible, .at-credit.open .at-credit-i { opacity: 1; }
+.at-credit-pop { position: absolute; right: 0; bottom: 26px; display: none; width: max-content; max-width: 300px; padding: 7px 10px; border-radius: 10px; background: var(--at-card); border: 0.5px solid rgba(var(--at-line-rgb), 0.3); box-shadow: var(--at-shadow); font-size: 11.5px; line-height: 1.4; color: var(--at-ink2); }
+.at-credit-pop a { color: inherit; }
+.at-credit:hover .at-credit-pop, .at-credit:focus-within .at-credit-pop, .at-credit.open .at-credit-pop { display: block; }

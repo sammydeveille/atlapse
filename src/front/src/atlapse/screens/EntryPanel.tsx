@@ -29,6 +29,8 @@ export function EntryPanel({ v }: { v: ViewState }) {
   const [allConn, setAllConn] = useState(false);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [creditOpen, setCreditOpen] = useState(false);
+  useEffect(() => setCreditOpen(false), [v.focus]);
 
   if (isError) return <p className="at-muted" style={{ paddingRight: 36 }}>This entry isn’t available from the sources you have switched on. Turn them back on in Settings.</p>;
   if (!e) return <Skeleton lines={6} />;
@@ -55,11 +57,15 @@ export function EntryPanel({ v }: { v: ViewState }) {
       )}
 
       {e.media?.url && (
-        <figure style={{ margin: '0 36px 0 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <figure className="at-figure" style={{ margin: '0 36px 0 0' }}>
           <EntryImage src={e.media.url} type={isPerson ? 'person' : 'work'} alt={e.media.alt} width={0} height={0} fallback={null} style={{ width: '100%', height: 'auto', maxHeight: 280, aspectRatio: 'auto', objectFit: 'contain', borderRadius: 12, boxShadow: 'none' }} />
-          <figcaption className="at-muted" style={{ fontSize: 11 }}>
-            {e.media.credit} · {e.media.licence}
-            {commons && <> · <a href={commons.url} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>file page</a></>}
+          {/* The credit (author, licence, file page) sits behind a small ⓘ: quiet, but one hover, focus or tap away, as CC BY and BY-SA need. */}
+          <figcaption className={creditOpen ? 'at-credit open' : 'at-credit'}>
+            <button className="at-credit-i" aria-label="Image credit" aria-expanded={creditOpen} onClick={() => setCreditOpen(!creditOpen)}>i</button>
+            <span className="at-credit-pop" role="note">
+              {e.media.credit} · {e.media.licence}
+              {commons && <> · <a href={commons.url} target="_blank" rel="noreferrer">file page</a></>}
+            </span>
           </figcaption>
         </figure>
       )}
