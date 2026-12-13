@@ -7,9 +7,9 @@ import { CLAY, TYPE_COLOR } from '../tokens';
 import { Icon } from '../ui/primitives';
 
 const TYPES = [
-  { type: 'person', label: 'Person', shape: { width: 12, height: 12, borderRadius: 999, background: TYPE_COLOR.person, border: '1.5px solid #fff' } },
-  { type: 'event', label: 'Event', shape: { width: 9, height: 9, background: TYPE_COLOR.event, border: '1.5px solid #fff', transform: 'rotate(45deg)' } },
-  { type: 'work', label: 'Work', shape: { width: 10, height: 10, background: TYPE_COLOR.work, border: '2px solid #fff', outline: `1px solid ${TYPE_COLOR.work}` } },
+  { type: 'person', label: 'Person', shape: { width: 12, height: 12, borderRadius: 999, background: TYPE_COLOR.person, border: '1.5px solid var(--at-halo)' } },
+  { type: 'event', label: 'Event', shape: { width: 9, height: 9, background: TYPE_COLOR.event, border: '1.5px solid var(--at-halo)', transform: 'rotate(45deg)' } },
+  { type: 'work', label: 'Work', shape: { width: 10, height: 10, background: TYPE_COLOR.work, border: '2px solid var(--at-halo)', outline: `1px solid ${TYPE_COLOR.work}` } },
   { type: 'place', label: 'Place', shape: { width: 10, height: 10, background: TYPE_COLOR.place, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)' } },
   { type: 'idea', label: 'Idea', shape: { width: 11, height: 11, borderRadius: 999, border: `2px dashed ${TYPE_COLOR.idea}`, background: 'var(--at-paper)' } },
 ] as const;

@@ -3,6 +3,7 @@ import type { EntryType, Filter, LinkId, Meaning, NodeId, SourceId } from '../da
 
 export type SearchId = string;
 export type Theme = 'light' | 'dark' | 'system';
+export type Palette = 'folio' | 'rubric' | 'classic';
 
 export type ViewFilter = Omit<Filter, 'near'> & {
   near?: { lon: number; lat: number; km: number; name?: string };
@@ -47,7 +48,7 @@ export type AppState = {
   page: Page;
   enabledSources: SourceId[];
   saved: SavedEntry[];
-  prefs: { panelWidth: number; sidebarOpen: boolean; theme: Theme; lineageOpen: boolean; lineageHeight: number };
+  prefs: { panelWidth: number; sidebarOpen: boolean; theme: Theme; palette: Palette; lineageOpen: boolean; lineageHeight: number };
   overlay: null | 'settings' | 'legend';
   layout: LayoutOverride | null;
 };
@@ -72,7 +73,7 @@ export const initialState = (): AppState => ({
   page: 'search',
   enabledSources: [...ALL_SOURCES],
   saved: [],
-  prefs: { panelWidth: PANEL_DEFAULT, sidebarOpen: true, theme: 'system', lineageOpen: false, lineageHeight: LINEAGE_DEFAULT_H },
+  prefs: { panelWidth: PANEL_DEFAULT, sidebarOpen: true, theme: 'system', palette: 'folio', lineageOpen: false, lineageHeight: LINEAGE_DEFAULT_H },
   overlay: null,
   layout: null,
 });

@@ -45,7 +45,7 @@ export function Library() {
               <div style={{ position: 'absolute', left: 24, right: 24, top: 34, height: 1, background: 'var(--at-line)' }} />
               <div style={{ position: 'absolute', left: 24, right: 24, top: 0, bottom: 0 }}>
                 {dated.map((d) => (
-                  <span key={d.id} title={d.title} style={{ position: 'absolute', left: `${X(d.t)}%`, top: 34, width: 10, height: 10, transform: 'translate(-50%,-50%) rotate(45deg)', background: TYPE_COLOR[d.type], border: '1.5px solid #fff' }} />
+                  <span key={d.id} title={d.title} style={{ position: 'absolute', left: `${X(d.t)}%`, top: 34, width: 10, height: 10, transform: 'translate(-50%,-50%) rotate(45deg)', background: TYPE_COLOR[d.type], border: '1.5px solid var(--at-halo)' }} />
                 ))}
                 {ticks(range, 6).map((t) => (
                   <span key={t} className="at-row-meta" style={{ position: 'absolute', left: `${X(t)}%`, top: 42, transform: 'translateX(-50%)', fontSize: 11 }}>{formatYear(t)}</span>
