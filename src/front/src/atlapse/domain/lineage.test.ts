@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LINEAGE_PAD, layoutLineage, lineageX, threadPath } from './lineage';
-import { readsFirst, showsLineage } from './datafit';
+import { lineageSpan, offersLineage, readsFirst, showsLineage } from './datafit';
 
 const nodes = [
   { id: 'a', title: 'Ragtime', t: 1895, out: false },
@@ -47,6 +47,14 @@ describe('lineage layout', () => {
     expect(zoomed.bandY).toBeNull();
   });
 
+  it('grows taller rather than overlapping when many lanes are needed', () => {
+    const many = Array.from({ length: 12 }, (_, k) => ({ id: `n${k}`, title: 'A long idea name', t: 1950 + k, out: false }));
+    const g = layoutLineage({ nodes: many, links: [] }, [1940, 1970], 600, 200);
+    expect(g.height).toBeGreaterThan(200);
+    const ys = [...new Set(g.nodes.map((n) => n.y))].sort((a, b) => a - b);
+    for (let i = 1; i < ys.length; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(28);
+  });
+
   it('draws a person thread through nodes in time order', () => {
     const d = threadPath(l.nodes.filter((n) => n.id === 'd' || n.id === 'a'));
     const a = l.nodes.find((n) => n.id === 'a')!;
@@ -63,6 +71,19 @@ describe('when the data picks the layout', () => {
     expect(showsLineage({ nodes: ideas(4), links: grew(3) })).toBe(true);
     expect(showsLineage({ nodes: [...ideas(3), ...ideas(5, true)], links: grew(3) })).toBe(false);
     expect(showsLineage({ nodes: ideas(6), links: grew(2) })).toBe(false);
+  });
+
+  it('offers the lineage from the topic: four dated ideas', () => {
+    const idea = (time?: object) => ({ type: 'idea', time });
+    expect(offersLineage(undefined)).toBe(false);
+    expect(offersLineage([idea({}), idea({}), idea({}), idea()])).toBe(false);
+    expect(offersLineage([idea({}), idea({}), idea({}), idea({}), { type: 'person', time: {} }])).toBe(true);
+  });
+
+  it('zooms to the ideas when they fill only part of the timeline', () => {
+    expect(lineageSpan([1890, 1983], [500, 2000])).toEqual([1882, 1991]);
+    expect(lineageSpan([1890, 1983], [1880, 1995])).toBeNull();
+    expect(lineageSpan([1900], [500, 2000])).toBeNull();
   });
 
   it('reads first with no place, or when few links have one', () => {

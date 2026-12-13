@@ -94,7 +94,7 @@ export const LINEAGE: Record<string, { dir: 'back' | 'fwd'; label: string }> = {
 };
 const LINEAGE_OUT_CAP = 8;
 /** How many of the topic's ideas have their article read for infobox links. */
-const LINEAGE_PAGE_CAP = 30;
+const LINEAGE_PAGE_CAP = 24;
 const INFOBOX_LINEAGE: { re: RegExp; dir: 'back' | 'fwd'; label: string }[] = [
   { re: /^stylistic origins?$/, dir: 'back', label: 'is a stylistic origin of' },
   { re: /^derivative forms?$/, dir: 'fwd', label: 'is a stylistic origin of' },
@@ -202,10 +202,10 @@ export class Service {
       // Wikipedia's infobox: "Stylistic origins", "Derivative forms", "Influences". Wikidata rarely links genres.
       const read = [...ideas].sort((a, b) => b.importance - a.importance).slice(0, LINEAGE_PAGE_CAP);
       for (let i = 0; i < read.length; i += 6) {
-        const pages = await Promise.all(read.slice(i, i + 6).map((n) => this.c.page(n.id).catch(() => null)));
-        pages.forEach((page, k) => {
+        const boxes = await Promise.all(read.slice(i, i + 6).map((n) => this.c.infobox(n.id).catch(() => [])));
+        boxes.forEach((box, k) => {
           const id = read[i + k].id;
-          for (const row of page?.infobox ?? []) {
+          for (const row of box) {
             const rule = INFOBOX_LINEAGE.find((r) => r.re.test(row.label.toLowerCase()));
             if (!rule) continue;
             for (const other of row.to) {

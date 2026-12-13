@@ -50,7 +50,7 @@ async function seeded() {
     title: 'Music Family', pageid: 4,
     text: '<div class="mw-parser-output"><p>It began with <a href="/wiki/Style_A">Style A</a>, then <a href="/wiki/Style_B">Style B</a> and <a href="/wiki/Style_C">Style C</a>. A <a href="/wiki/Team_T">Team T</a> pitcher used the word.</p></div>',
   });
-  await put('wp:page:Style C', {
+  await put('wp:lead:Style C', {
     title: 'Style C', pageid: 5,
     text: '<div class="mw-parser-output"><table class="infobox"><tr><th class="infobox-label">Stylistic origins</th><td class="infobox-data"><a href="/wiki/Style_A">Style A</a><sup>[1]</sup>, <a href="/wiki/Style_B">Style B</a></td></tr></table><p>A style.</p></div>',
   });

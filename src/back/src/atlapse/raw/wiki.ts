@@ -97,6 +97,16 @@ export class Raw {
     });
   }
 
+  /** Only the lead section of an article (where the infobox sits): far smaller than the whole page. */
+  lead(title: string): Promise<RawRecord<ParsedPage>> {
+    const t = normTitle(title);
+    const url = qs(WP, { action: 'parse', page: t, prop: 'text', section: '0', redirects: '1', disableeditsection: '1', disabletoc: '1', disablelimitreport: '1', maxlag: '5' });
+    return this.cached(`wp:lead:${t}`, this.o.ttl.page, url, async () => {
+      const r = await this.get<{ parse: { title: string; pageid: number; text: string } }>(url);
+      return { title: r.parse.title, pageid: r.parse.pageid, text: r.parse.text };
+    });
+  }
+
   /** Titles to Wikidata ids, following redirects; flags disambiguation pages. */
   async titles(titles: string[]): Promise<Map<string, TitleInfo>> {
     const recs = await this.batched<TitleInfo>(titles.map(normTitle), (t) => `wp:title:${t}`, this.o.ttl.page, 50, async (ts) => {

@@ -14,6 +14,8 @@ export type LineageLayout = {
   links: RoutedLink[];
   /** The line between the topic's ideas and the ideas from other topics, if any. */
   bandY: number | null;
+  /** The height drawn: the height asked for, or more when the lanes need it (the graph then scrolls). */
+  height: number;
 };
 
 /** Same inset as the timeline engine, so the columns line up with its axis. */
@@ -22,6 +24,7 @@ export const NODE_H = 28;
 const HALF = NODE_H / 2;
 const TOP = 30; // room for the decade labels
 const GAP = 12;
+const MIN_STEP = NODE_H + 6; // lanes never overlap
 
 /** The timeline's scale: a year to an x position inside the padded width. */
 export function lineageX(range: [number, number], width: number): (t: number) => number {
@@ -102,8 +105,13 @@ export function layoutLineage(
   const nIn = Math.max(1, ...inLanes.map((l) => l + 1));
   const nOut = outside.length ? Math.max(...outLanes.map((l) => l + 1)) : 0;
 
+  // Each band gets room for its lanes; spare height goes 78 % to the topic's ideas.
+  const inNeed = (nIn - 1) * MIN_STEP + (nOut ? NODE_H + 8 : HALF);
+  const outNeed = nOut ? (nOut - 1) * MIN_STEP + HALF + 6 : 0;
+  height = Math.max(height, Math.ceil(TOP + inNeed + outNeed + HALF + 6));
   const bottom = height - HALF - 6;
-  const bandY = nOut ? TOP + (bottom - TOP) * 0.78 : null;
+  const spare = bottom - TOP - inNeed - outNeed;
+  const bandY = nOut ? TOP + inNeed + spare * 0.78 : null;
   const inRegion: [number, number] = [TOP + HALF, bandY !== null ? bandY - HALF - 8 : bottom];
   const outRegion: [number, number] = bandY !== null ? [bandY + HALF + 6, bottom] : [0, 0];
   const laneY = (region: [number, number], n: number, lane: number, order: number[]) => {
@@ -125,7 +133,7 @@ export function layoutLineage(
     if (!a || !b) continue;
     links.push({ ...l, ...route(a, b) });
   }
-  return { nodes: [...placed.values()], links, bandY };
+  return { nodes: [...placed.values()], links, bandY, height };
 }
 
 /** A person's path through the ideas they took part in, in time order, through the nodes' centres. */
