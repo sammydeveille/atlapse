@@ -83,12 +83,12 @@ export function Lineage({ v, lineage: data, status, range }: { v: ViewState; lin
   return (
     <section className="at-lineage" aria-label="Lineage" data-testid="lineage">
       <div className="at-lineage-head">
-        <span><strong style={{ fontWeight: 600 }}>Lineage</strong> · {inTopic} ideas{fromOther ? ` · ${fromOther} from other topics` : ''}</span>
-        <span className="at-lineage-legend">
+        <span><strong style={{ fontWeight: 600 }}>Lineage</strong>{status === 'success' && lineage.links.length > 0 && <> · {inTopic} ideas{fromOther ? ` · ${fromOther} from other topics` : ''}</>}</span>
+        {lineage.links.length > 0 && <span className="at-lineage-legend">
           <span><i className="at-key" />Origin or influence</span>
           {fromOther > 0 && <span><i className="at-key dashed" />Across topics</span>}
           {threading && entry && <span><i className="at-key clay" />Path of {entry.title}</span>}
-        </span>
+        </span>}
       </div>
       <button className="at-tab at-tab-down" onClick={intents.toggleLineage} aria-label="Hide lineage" title="Hide lineage">{Icon.down}</button>
       <div className="at-lineage-graph" ref={box}>
