@@ -1,5 +1,5 @@
 'use client';
-// New search, Recents (by last use, plain titles), Library, Settings. Nothing else.
+// New search, Recents (by last use, plain titles), Library, Legend, Settings. Nothing else.
 import { intents, useApp } from '../hooks';
 import { Icon } from '../ui/primitives';
 
@@ -31,7 +31,8 @@ export function Sidebar() {
       </div>
       <div style={{ flex: 1 }} />
       <button className="at-side-item" aria-current={page === 'library' && !overlay} onClick={intents.openLibrary}>{Icon.bookmark}Library</button>
-      <button className="at-side-item" aria-current={overlay === 'settings'} onClick={() => (overlay ? intents.closeOverlay() : intents.openSettings())}>{Icon.gear}Settings</button>
+      <button className="at-side-item" aria-current={overlay === 'legend'} onClick={() => (overlay === 'legend' ? intents.closeOverlay() : intents.openLegend())}>{Icon.legend}Legend</button>
+      <button className="at-side-item" aria-current={overlay === 'settings'} onClick={() => (overlay === 'settings' ? intents.closeOverlay() : intents.openSettings())}>{Icon.gear}Settings</button>
     </nav>
   );
 }

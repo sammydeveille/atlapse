@@ -49,7 +49,7 @@ The shell is the same on every screen.
   - **New search**, with a round clay plus (⌘K).
   - Section rows: **Searches** (every search, with a search box; not built), **Library**, **Projects**.
   - **Starred** (only when there are any) and **Recents**: search titles on one line, ordered by last use, with the current one highlighted. **⋯** on hover opens Star, Rename, Add to project and Delete.
-  - **Settings** at the bottom.
+  - **Legend** and **Settings** at the bottom. Legend (13 Dec) opens over the screen like Settings and explains every mark, line and colour: types, map, timeline, lineage, reading panel. No captions on the map; the lineage's small "Legend" link opens it.
 - **Header row** (56 px) across the main content. It is the only breadcrumb.
   - Left:
     - the sidebar button and + (only when the sidebar is hidden);

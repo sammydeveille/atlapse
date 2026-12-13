@@ -65,14 +65,12 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
   const onHover = useCallback(({ id, x, y }: { id: string | null; x: number; y: number }) => setTip(id ? { id, x, y } : null), []);
 
   const tipMark = tip ? [...map.marks, ...map.light].find((m) => m.id === tip.id) : null;
-  const caption = v?.focus && map.light.length ? 'Light pins: Elsewhere, at the same time'  : '';
 
   return (
     <>
       {reading && v && <Reading v={v} choice={choice} />}
       <div className="at-stage" ref={stageRef} style={page === 'library' ? { visibility: 'hidden' } : reading && !follow ? { visibility: 'hidden', position: 'absolute', inset: 0 } : follow}>
         <MapHost token={mapboxToken} scene={map} onClick={onClick} onClickEmpty={onClickEmpty} onHover={onHover} />
-        {caption && !isStart && !reading && <div className="at-caption">{caption}</div>}
         {cards && (
           <div className="at-cards" data-testid="cards">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--at-muted)' }}>

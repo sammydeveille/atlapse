@@ -48,7 +48,7 @@ export type AppState = {
   enabledSources: SourceId[];
   saved: SavedEntry[];
   prefs: { panelWidth: number; sidebarOpen: boolean; theme: Theme; lineageOpen: boolean; lineageHeight: number };
-  overlay: null | 'settings';
+  overlay: null | 'settings' | 'legend';
   layout: LayoutOverride | null;
 };
 
