@@ -189,7 +189,11 @@ export class Service {
     const memberSet = new Set(t.members);
     // A real idea: dated, and classed as a genre, movement, theory and so on (not a fallback, like a sports team).
     const isIdea = (n: Node | undefined): n is Node => !!n && n.type === 'idea' && !!n.time && n.id !== seed && namesAnIdea(n.kind) && visible(n, on);
-    const ideas = (await this.c.ensure(t.members.filter((id) => this.c.nodes.get(id)?.type === 'idea'))).filter(isIdea);
+    // Light records carry the lineage claims (P737, P155…): no full entities, no label lookups. If Wikidata
+    // throttles, go on with what is loaded rather than fail.
+    const memberIdeas = t.members.filter((id) => this.c.nodes.get(id)?.type === 'idea');
+    await this.c.ensureLight(memberIdeas).catch(() => []);
+    const ideas = memberIdeas.map((id) => this.c.nodes.get(id)).filter(isIdea);
 
     type Raw = { from: string; to: string; label: string; pid: string; source: string };
     const raw: Raw[] = [];
