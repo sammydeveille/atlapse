@@ -65,7 +65,7 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
   const onHover = useCallback(({ id, x, y }: { id: string | null; x: number; y: number }) => setTip(id ? { id, x, y } : null), []);
 
   const tipMark = tip ? [...map.marks, ...map.light].find((m) => m.id === tip.id) : null;
-  const caption = v?.focus && map.light.length ? 'Light pins: Elsewhere, at the same time' : v && !v.focus && !v.meanings && !cards ? 'Click anywhere on the map: what happened here' : '';
+  const caption = v?.focus && map.light.length ? 'Light pins: Elsewhere, at the same time'  : '';
 
   return (
     <>
@@ -109,9 +109,13 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
             <button className="at-tab at-tab-up" onClick={intents.toggleLineage} aria-label="Show lineage" title="Show lineage">{Icon.up}</button>
           )}
           {v.timelineRange && (
-            <button className="at-btn at-zoom-chip" style={{ height: 28 }} onClick={() => intents.zoomTimeline(null)}>
-              Zoomed to {formatRange(v.timelineRange)} · reset
-            </button>
+            // Zoomed: the axis runs on past both ends, and its right end carries the way back out.
+            <>
+              <span className="at-tl-more left" aria-hidden="true" />
+              <button className="at-tl-reset" onClick={() => intents.zoomTimeline(null)} aria-label={`Zoomed to ${formatRange(v.timelineRange)}. Show all years`} title={`${formatRange(v.timelineRange)} · show all years`}>
+                {Icon.zoomOut}
+              </button>
+            </>
           )}
           <TimelineHost
             scene={timeline}
