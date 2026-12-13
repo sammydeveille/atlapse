@@ -1,7 +1,8 @@
 'use client';
 // Settings opens over the current screen and never clears it.
 import { intents, useApp, useSources } from '../hooks';
-import type { Theme } from '../hooks/settings';
+import type { Palette, Theme } from '../hooks/settings';
+import { PALETTES } from '../tokens';
 import { Icon } from '../ui/primitives';
 
 const THEMES: { id: Theme; label: string }[] = [
@@ -10,8 +11,32 @@ const THEMES: { id: Theme; label: string }[] = [
   { id: 'system', label: 'System' },
 ];
 
+const PALETTE_CHOICES: { id: Palette; label: string; description: string }[] = [
+  { id: 'folio', label: 'Folio', description: 'Book paper, printer’s ink, clay.' },
+  { id: 'rubric', label: 'Rubric', description: 'Cream, rubric red, gilt in dark.' },
+  { id: 'classic', label: 'Classic', description: 'The original warm neutrals.' },
+];
+
+function Swatch({ id }: { id: Palette }) {
+  return (
+    <span className="at-palette-sw" aria-hidden="true">
+      {(['light', 'dark'] as const).map((m) => {
+        const t = PALETTES[id][m];
+        return (
+          <span key={m} className="at-palette-half" style={{ background: t.paper }}>
+            <span style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: 15, lineHeight: 1, color: t.ink }}>Aa</span>
+            <span style={{ width: 26, height: 3, borderRadius: 2, background: t.accent }} />
+            <span className="at-palette-dots">{Object.values(t.types).map((c) => <span key={c} style={{ background: c }} />)}</span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
 export function Settings() {
   const theme = useApp((s) => s.prefs.theme);
+  const palette = useApp((s) => s.prefs.palette) ?? 'folio';
   const enabled = useApp((s) => s.enabledSources);
   const sources = useSources();
   return (
@@ -25,11 +50,23 @@ export function Settings() {
           </div>
           <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <h3 className="at-h3">Appearance</h3>
-            <div role="radiogroup" aria-label="Appearance" className="at-seg">
+            <span style={{ fontSize: 13, fontWeight: 500 }}>Mode</span>
+            <div role="radiogroup" aria-label="Mode" className="at-seg">
               {THEMES.map((t) => (
                 <button key={t.id} role="radio" aria-checked={theme === t.id} onClick={() => intents.setTheme(t.id)}>{t.label}</button>
               ))}
             </div>
+            <span style={{ fontSize: 13, fontWeight: 500, paddingTop: 6 }}>Palette</span>
+            <div role="radiogroup" aria-label="Palette" className="at-palettes">
+              {PALETTE_CHOICES.map((p) => (
+                <button key={p.id} role="radio" aria-checked={palette === p.id} className="at-palette" onClick={() => intents.setPalette(p.id)}>
+                  <Swatch id={p.id} />
+                  <span className="at-palette-name">{p.label}{p.id === 'folio' && <span className="at-muted" style={{ fontWeight: 400 }}> · default</span>}</span>
+                  <span className="at-palette-desc">{p.description}</span>
+                </button>
+              ))}
+            </div>
+            <span className="at-row-meta" style={{ lineHeight: 1.4 }}>Each palette has a light and a dark version and follows the mode above.</span>
           </section>
           <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

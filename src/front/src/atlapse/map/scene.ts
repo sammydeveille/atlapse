@@ -1,7 +1,7 @@
 // The map engine's declarative input and events (frontend-architecture.md §6).
 import type { EntryType } from '../data/contract';
 import type { BBox } from '../domain/geo';
-import type { ThemeName } from '../tokens';
+import type { PaletteName, ThemeName } from '../tokens';
 
 export type MapMark = { id: string; type: EntryType; title: string; lon: number; lat: number; importance: number; label?: boolean };
 
@@ -26,6 +26,7 @@ export type MapScene = {
   /** Crossing: animate like a turn of the globe rather than a jump. */
   crossing?: boolean;
   theme: ThemeName;
+  palette: PaletteName;
   interactive: boolean;
 };
 

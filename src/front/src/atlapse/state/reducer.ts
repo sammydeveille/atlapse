@@ -3,7 +3,7 @@
 // frontend-architecture.md §5 has a test in reducer.test.ts.
 import type { EntryType, LinkId, Meaning, NodeId, SourceId } from '../data/contract';
 import {
-  type AppState, type PathStep, type Search, type SearchId, type Theme, type ViewFilter, type ViewState,
+  type AppState, type PathStep, type Search, type SearchId, type Theme, type Palette, type ViewFilter, type ViewState,
   type MainContent, LINEAGE_MAX_H, LINEAGE_MIN_H, PANEL_MAX, PANEL_MIN, PANEL_NARROW, PANEL_WIDE, emptyView, filterIsEmpty, sameView,
 } from './types';
 
@@ -38,6 +38,7 @@ export type Event =
   | { type: 'setLineageHeight'; px: number }
   | { type: 'swapLayout'; topic: NodeId; main: MainContent; auto: MainContent }
   | { type: 'setTheme'; theme: Theme }
+  | { type: 'setPalette'; palette: Palette }
   | { type: 'hydrate'; state: Partial<AppState> };
 
 export function currentSearch(s: AppState): Search | null {
@@ -199,6 +200,8 @@ export function reducer(s: AppState, e: Event): AppState {
       return { ...s, layout: e.main === e.auto ? null : { topic: e.topic, main: e.main } };
     case 'setTheme':
       return { ...s, prefs: { ...s.prefs, theme: e.theme } };
+    case 'setPalette':
+      return { ...s, prefs: { ...s.prefs, palette: e.palette } };
     case 'hydrate':
       return { ...s, ...e.state, prefs: { ...s.prefs, ...(e.state.prefs ?? {}) } };
   }

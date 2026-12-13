@@ -6,7 +6,7 @@ import { data } from '../data/source';
 import { formatRange } from '../domain/time';
 import { currentSearch, currentView } from './reducer';
 import { store, dispatch } from './store';
-import type { SearchId, Theme, ViewState } from './types';
+import type { Palette, SearchId, Theme, ViewState } from './types';
 
 const ctx = () => ({ sources: store.getState().enabledSources });
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -103,6 +103,7 @@ export const setLineageHeight = (px: number) => dispatch({ type: 'setLineageHeig
 /** The swap button: shows `main` in the main area for this topic. `auto` is what the data picks. */
 export const swapLayout = (topic: NodeId, main: 'map' | 'reading', auto: 'map' | 'reading') => dispatch({ type: 'swapLayout', topic, main, auto });
 export const setTheme = (theme: Theme) => dispatch({ type: 'setTheme', theme });
+export const setPalette = (palette: Palette) => dispatch({ type: 'setPalette', palette });
 
 export async function toggleSave(entry: NodeId) {
   const s = store.getState();

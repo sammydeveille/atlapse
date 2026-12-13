@@ -157,3 +157,15 @@ describe('url codec', () => {
     expect(run([{ type: 'swapLayout', topic: 'vincent', main: 'map', auto: 'map' }], s).layout).toBeNull();
   });
 });
+
+describe('palette', () => {
+  it('defaults to Folio, can be changed, and survives a hydrate from older saved prefs', () => {
+    expect(initialState().prefs.palette).toBe('folio');
+    const s = reducer(initialState(), { type: 'setPalette', palette: 'rubric' });
+    expect(s.prefs.palette).toBe('rubric');
+    const { palette: _drop, ...old } = initialState().prefs;
+    const h = reducer(initialState(), { type: 'hydrate', state: { prefs: old as AppState['prefs'] } });
+    expect(h.prefs.palette).toBe('folio');
+  });
+});
+

@@ -8,7 +8,7 @@ import { bboxOf } from '../domain/geo';
 import { timeAnchor } from '../domain/time';
 import type { MapMark, MapScene } from '../map/scene';
 import type { TimelineMark, TimelineScene } from '../timeline/TimelineEngine';
-import type { ThemeName } from '../tokens';
+import type { PaletteName, ThemeName } from '../tokens';
 import { useApp, useEntry, useExplore, useSearch, useStrips, useTopic, useTopicAll, useView } from './index';
 import { data } from '../data/source';
 
@@ -36,6 +36,10 @@ export function useResolvedTheme(): ThemeName {
   return pref === 'system' ? (systemDark ? 'dark' : 'light') : pref;
 }
 
+export function usePalette(): PaletteName {
+  return useApp((s) => s.prefs.palette) ?? 'folio';
+}
+
 /** The hinge for the current step when it is a crossing that landed on the target. */
 export function useHinge(): Hinge | null {
   const search = useSearch();
@@ -55,6 +59,7 @@ export function useHinge(): Hinge | null {
 export function useScenes() {
   const v = useView();
   const theme = useResolvedTheme();
+  const palette = usePalette();
   const page = useApp((s) => s.page);
   const topic = useTopic(v).data;
   const all = useTopicAll(v?.topic).data;
@@ -64,7 +69,7 @@ export function useScenes() {
   const hinge = useHinge();
 
   return useMemo(() => {
-    const base = { theme, interactive: true, light: [] as MapMark[], emphasis: {} as MapScene['emphasis'] };
+    const base = { theme, palette, interactive: true, light: [] as MapMark[], emphasis: {} as MapScene['emphasis'] };
     let map: MapScene;
     let timeline: TimelineScene | null = null;
     let cards: EntryLite[] | null = null;
@@ -164,5 +169,5 @@ export function useScenes() {
     }
     if (nothingToMap) cards = topic.members;
     return { map, timeline, cards };
-  }, [v, page, theme, topic, all, entry, strips.near, strips.sameTime, explore, hinge]);
+  }, [v, page, theme, palette, topic, all, entry, strips.near, strips.sameTime, explore, hinge]);
 }
