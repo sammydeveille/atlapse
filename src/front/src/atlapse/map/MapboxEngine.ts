@@ -5,7 +5,7 @@ import type mapboxgl from 'mapbox-gl';
 import type { GeoJSONSource } from 'mapbox-gl';
 import { ENTRY_TYPES } from '../data/contract';
 import { circleRing } from '../domain/geo';
-import { CLAY, CLAY_TEXT, MAP_STYLE, MAP_STYLE_FALLBACK, THEME, type ThemeName } from '../tokens';
+import { DEFAULT_PALETTE, MAP_STYLE, MAP_STYLE_FALLBACK, tokensFor, type PaletteName, type ThemeName, type Tokens } from '../tokens';
 import { MARK_STATES, PIXEL_RATIO, makeIcon } from './icons';
 
 /** The whole-globe view of the start screen. */
@@ -41,6 +41,7 @@ export class MapboxEngine implements MapEngine {
   private scene: MapScene | null = null;
   private lastCameraKey = '';
   private theme: ThemeName = 'light';
+  private palette: PaletteName = DEFAULT_PALETTE;
   private ready = false;
   private usedFallbackStyle = false;
   private spinning = false;
@@ -90,12 +91,13 @@ export class MapboxEngine implements MapEngine {
     const map = this.map!;
     this.ready = true;
     map.setProjection('globe');
-    const t = THEME[this.theme];
+    const t = tokensFor(this.palette, this.theme);
+    if (this.palette !== 'classic') tintBase(map, t);
     map.setFog({ color: t.paper, 'high-color': t.map, 'space-color': t.map, 'horizon-blend': 0.06, 'star-intensity': 0 });
     for (const type of ENTRY_TYPES) for (const st of MARK_STATES) {
       const name = `${type}-${st}`;
       if (map.hasImage(name)) map.removeImage(name);
-      map.addImage(name, makeIcon(type, st, t.paper), { pixelRatio: PIXEL_RATIO });
+      map.addImage(name, makeIcon(type, st, t), { pixelRatio: PIXEL_RATIO });
     }
     const add = (id: string, src: mapboxgl.SourceSpecification) => { if (!map.getSource(id)) map.addSource(id, src); };
     add('at-circle', { type: 'geojson', data: EMPTY });
@@ -113,8 +115,8 @@ export class MapboxEngine implements MapEngine {
       { id: 'at-cluster-count', type: 'symbol', source: 'at-marks', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': text['text-font'], 'text-size': 12, 'text-allow-overlap': true }, paint: { 'text-color': t.ink } },
       { id: 'at-marks', type: 'symbol', source: 'at-marks', filter: ['!', ['has', 'point_count']], layout: { 'icon-image': ['concat', ['get', 'type'], '-', ['get', 'state']], 'icon-allow-overlap': true, 'symbol-sort-key': ['-', 1, ['get', 'importance']], 'text-field': ['case', ['get', 'label'], ['get', 'title'], ''], ...text }, paint: { ...halo, 'text-opacity': ['case', ['==', ['get', 'state'], 'faded'], 0.45, 1] } },
       { id: 'at-open', type: 'symbol', source: 'at-open', layout: { 'icon-image': ['concat', ['get', 'type'], '-open'], 'icon-allow-overlap': true, 'text-allow-overlap': true, 'text-field': ['get', 'title'], ...text, 'text-size': 13, 'text-offset': [0, 1.7] }, paint: halo },
-      { id: 'at-hinge', type: 'circle', source: 'at-hinge', paint: { 'circle-radius': 16, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': CLAY, 'circle-stroke-width': 3 } },
-      { id: 'at-hinge-label', type: 'symbol', source: 'at-hinge', layout: { 'text-field': ['get', 'label'], ...text, 'text-size': 12, 'text-offset': [0, 1.8], 'text-allow-overlap': true }, paint: { ...halo, 'text-color': this.theme === 'dark' ? '#E8A285' : CLAY_TEXT } },
+      { id: 'at-hinge', type: 'circle', source: 'at-hinge', paint: { 'circle-radius': 16, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': t.accent, 'circle-stroke-width': 3 } },
+      { id: 'at-hinge-label', type: 'symbol', source: 'at-hinge', layout: { 'text-field': ['get', 'label'], ...text, 'text-size': 12, 'text-offset': [0, 1.8], 'text-allow-overlap': true }, paint: { ...halo, 'text-color': t.accentText } },
     ];
     for (const l of layers) if (!map.getLayer(l.id)) map.addLayer(l);
     this.lastCameraKey = '';
@@ -123,13 +125,21 @@ export class MapboxEngine implements MapEngine {
 
   setScene(scene: MapScene) {
     const themeChanged = scene.theme !== this.theme;
+    const paletteChanged = (scene.palette ?? DEFAULT_PALETTE) !== this.palette;
     this.scene = scene;
+    this.palette = scene.palette ?? DEFAULT_PALETTE;
     if (themeChanged) {
       this.theme = scene.theme;
       if (this.map) {
         this.ready = false;
         this.map.setStyle(this.usedFallbackStyle ? MAP_STYLE_FALLBACK[this.theme] : MAP_STYLE[this.theme]);
       }
+      return;
+    }
+    if (paletteChanged && this.ready && this.map) {
+      // Same base style: drop our layers and install again in the new palette.
+      for (const l of this.map.getStyle()?.layers ?? []) if (l.id.startsWith('at-')) this.map.removeLayer(l.id);
+      this.install();
       return;
     }
     if (this.ready) this.apply(scene);
@@ -232,5 +242,20 @@ export class MapboxEngine implements MapEngine {
     this.spinning = false;
     this.map?.remove();
     this.map = null;
+  }
+}
+
+/** Repaints the base style's land and water in the palette's plate tones.
+ *  Best effort: Studio and stock styles name their layers differently, so this
+ *  matches the background layer and fill layers whose id says land or water. */
+function tintBase(map: mapboxgl.Map, t: Tokens) {
+  for (const l of map.getStyle()?.layers ?? []) {
+    try {
+      if (l.type === 'background') map.setPaintProperty(l.id, 'background-color', t.land);
+      else if (l.type === 'fill' && /water/i.test(l.id)) map.setPaintProperty(l.id, 'fill-color', t.water);
+      else if (l.type === 'fill' && /^(land|landcover|national-park|landuse)/i.test(l.id)) map.setPaintProperty(l.id, 'fill-color', t.land);
+    } catch {
+      // A layer whose paint is locked by the style: leave it.
+    }
   }
 }

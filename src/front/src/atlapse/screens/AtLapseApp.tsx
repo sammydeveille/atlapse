@@ -4,9 +4,10 @@
 // area (useMainContent), and the reader can swap them. Mounted once by the Next route; nothing here imports Next.
 import '../ui/atlapse.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { intents, useApp, useMainContent, useView } from '../hooks';
-import { useResolvedTheme } from '../hooks/scenes';
+import { usePalette, useResolvedTheme } from '../hooks/scenes';
+import { cssVars, tokensFor } from '../tokens';
 import { useBoot } from '../hooks/meanings';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
@@ -18,6 +19,8 @@ import { Library } from './Library';
 
 function Shell({ mapboxToken }: { mapboxToken: string }) {
   const theme = useResolvedTheme();
+  const palette = usePalette();
+  const vars = useMemo(() => cssVars(tokensFor(palette, theme)) as CSSProperties, [palette, theme]);
   const sidebarOpen = useApp((s) => s.prefs.sidebarOpen);
   const page = useApp((s) => s.page);
   const overlay = useApp((s) => s.overlay);
@@ -39,7 +42,7 @@ function Shell({ mapboxToken }: { mapboxToken: string }) {
   }, [overlay]);
 
   return (
-    <div className="at-root" data-theme={theme}>
+    <div className="at-root" data-theme={theme} data-palette={palette} style={vars}>
       {sidebarOpen && <Sidebar />}
       <div className="at-main">
         {inSearch && <Header />}

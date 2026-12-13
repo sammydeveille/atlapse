@@ -13,13 +13,13 @@ export function TypeShape({ type, title, year, size = 36 }: { type: EntryType; t
   let style: CSSProperties;
   let text = '';
   if (type === 'person') {
-    style = { width: size - 4, height: size - 4, borderRadius: 999, background: c, color: '#fff', fontSize: Math.round(size * 0.33), fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', letterSpacing: '0.02em' };
+    style = { width: size - 4, height: size - 4, borderRadius: 999, background: c, color: 'var(--at-on-type)', fontSize: Math.round(size * 0.33), fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', letterSpacing: '0.02em' };
     text = title ? initials(title) : '';
   } else if (type === 'event') {
     text = year !== undefined && year > 0 ? String(Math.round(year)) : '';
     style = { width: size - 4, height: size - 4, borderRadius: 8, border: `1.5px solid ${c}`, background: 'var(--at-card)', color: c, fontSize: text.length > 4 ? 9 : size < 34 ? 9.5 : 10.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', letterSpacing: '-0.02em' };
   } else if (type === 'work') {
-    style = { width: size - 10, height: size - 10, border: '3px solid #fff', outline: `1.5px solid ${c}`, background: c, borderRadius: 3 };
+    style = { width: size - 10, height: size - 10, border: '3px solid var(--at-halo)', outline: `1.5px solid ${c}`, background: c, borderRadius: 3 };
   } else if (type === 'place') {
     style = { width: size - 14, height: size - 14, background: c, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)' };
   } else {

@@ -2,7 +2,7 @@
 // events, so the app and its tests run anywhere. Mapbox is used whenever a
 // token is configured.
 import type { EntryType } from '../data/contract';
-import { CLAY, CLAY_TEXT, SLATE, THEME, TYPE_COLOR } from '../tokens';
+import { CLAY, CLAY_TEXT, HALO, TYPE_COLOR, tokensFor } from '../tokens';
 import { LAND } from './land';
 import { Emitter, prefersReducedMotion, type MapEngine, type MapEvents, type MapMark, type MapScene } from './scene';
 
@@ -10,15 +10,15 @@ type View = { lon: number; lat: number; span: number };
 const NS = 'http://www.w3.org/2000/svg';
 
 function shape(type: EntryType, state: 'normal' | 'faded' | 'light' | 'open', x: number, y: number): string {
-  const c = state === 'open' ? SLATE : TYPE_COLOR[type];
+  const c = state === 'open' ? 'var(--at-ink)' : TYPE_COLOR[type];
   const op = state === 'faded' ? 0.35 : state === 'light' ? 0.45 : 1;
   const r = state === 'open' ? 9 : state === 'light' ? 6 : 8;
   const ring = state === 'open' ? `<circle cx="${x}" cy="${y}" r="17" fill="none" stroke="${CLAY}" stroke-width="3"/>` : '';
   let s = '';
-  if (type === 'person') s = `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#fff" stroke-width="2"/>`;
-  else if (type === 'event') s = `<path d="M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z" fill="${c}" stroke="#fff" stroke-width="2"/>`;
-  else if (type === 'work') s = `<rect x="${x - r + 1}" y="${y - r + 1}" width="${2 * r - 2}" height="${2 * r - 2}" fill="${c}" stroke="#fff" stroke-width="2.5" style="outline:1.5px solid ${c}"/>`;
-  else if (type === 'place') s = `<path d="M${x} ${y + r}C${x - r} ${y}, ${x - r} ${y - r}, ${x} ${y - r}C${x + r} ${y - r}, ${x + r} ${y}, ${x} ${y + r}Z" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
+  if (type === 'person') s = `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${HALO}" stroke-width="2"/>`;
+  else if (type === 'event') s = `<path d="M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z" fill="${c}" stroke="${HALO}" stroke-width="2"/>`;
+  else if (type === 'work') s = `<rect x="${x - r + 1}" y="${y - r + 1}" width="${2 * r - 2}" height="${2 * r - 2}" fill="${c}" stroke="${HALO}" stroke-width="2.5" style="outline:1.5px solid ${c}"/>`;
+  else if (type === 'place') s = `<path d="M${x} ${y + r}C${x - r} ${y}, ${x - r} ${y - r}, ${x} ${y - r}C${x + r} ${y - r}, ${x + r} ${y}, ${x} ${y + r}Z" fill="${c}" stroke="${HALO}" stroke-width="1.5"/>`;
   else s = `<circle cx="${x}" cy="${y}" r="${r - 1}" fill="var(--at-paper)" stroke="${c}" stroke-width="2.5" stroke-dasharray="3 2"/>`;
   return `<g opacity="${op}">${ring}${s}</g>`;
 }
@@ -132,7 +132,7 @@ export class SvgEngine implements MapEngine {
     if (!svg) return;
     const { w, h } = this.size();
     const s = this.scene;
-    const theme = THEME[s?.theme ?? 'light'];
+    const theme = tokensFor(s?.palette, s?.theme ?? 'light');
     const P = this.proj(this.view);
     const k10 = P.k / 10;
     const out: string[] = [];
@@ -175,7 +175,7 @@ export class SvgEngine implements MapEngine {
       const hg = s.emphasis.hinge;
       if (hg) {
         const [x, y] = P.f(hg.lonLat[0], hg.lonLat[1]);
-        out.push(`<circle cx="${x}" cy="${y}" r="16" fill="none" stroke="${CLAY}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="22" fill="none" stroke="${CLAY}" stroke-opacity="0.18" stroke-width="6"/><text x="${x}" y="${y + 36}" text-anchor="middle" font-size="12" font-weight="600" font-family="Inter, system-ui, sans-serif" fill="${s.theme === 'dark' ? '#E8A285' : CLAY_TEXT}" stroke="${theme.paper}" stroke-width="3" paint-order="stroke">${esc(hg.label)}</text>`);
+        out.push(`<circle cx="${x}" cy="${y}" r="16" fill="none" stroke="${CLAY}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="22" fill="none" stroke="${CLAY}" stroke-opacity="0.18" stroke-width="6"/><text x="${x}" y="${y + 36}" text-anchor="middle" font-size="12" font-weight="600" font-family="Inter, system-ui, sans-serif" fill="${CLAY_TEXT}" stroke="${theme.paper}" stroke-width="3" paint-order="stroke">${esc(hg.label)}</text>`);
       }
     }
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);

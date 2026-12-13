@@ -3,7 +3,7 @@
 // regions that zoom in on click (frontend-architecture.md §6.2).
 import type { EntryType } from '../data/contract';
 import { formatRange, formatYear, ticks } from '../domain/time';
-import { CLAY, CLAY_TEXT, TYPE_COLOR } from '../tokens';
+import { CLAY, CLAY_TEXT, TYPE_COLOR, accentA } from '../tokens';
 
 export type TimelineMark = { id: string; type: EntryType; t: number; title: string; faded?: boolean };
 
@@ -38,9 +38,9 @@ function markHtml(m: TimelineMark, x: number, y: number, light: boolean): string
   const op = light ? 0.4 : m.faded ? 0.3 : 1;
   const b = `position:absolute;left:${x}px;top:${y}px;opacity:${op};cursor:pointer;`;
   let s: string;
-  if (m.type === 'person') s = `${b}width:12px;height:12px;border-radius:999px;background:${c};border:1.5px solid #fff;transform:translate(-50%,-50%)`;
-  else if (m.type === 'event') s = `${b}width:9px;height:9px;background:${c};border:1.5px solid #fff;transform:translate(-50%,-50%) rotate(45deg)`;
-  else if (m.type === 'work') s = `${b}width:10px;height:10px;box-sizing:border-box;background:${c};border:2px solid #fff;outline:1px solid ${c};transform:translate(-50%,-50%)`;
+  if (m.type === 'person') s = `${b}width:12px;height:12px;border-radius:999px;background:${c};border:1.5px solid var(--at-halo);transform:translate(-50%,-50%)`;
+  else if (m.type === 'event') s = `${b}width:9px;height:9px;background:${c};border:1.5px solid var(--at-halo);transform:translate(-50%,-50%) rotate(45deg)`;
+  else if (m.type === 'work') s = `${b}width:10px;height:10px;box-sizing:border-box;background:${c};border:2px solid var(--at-halo);outline:1px solid ${c};transform:translate(-50%,-50%)`;
   else if (m.type === 'place') s = `${b}width:10px;height:10px;background:${c};border-radius:50% 50% 50% 0;transform:translate(-50%,-50%) rotate(-45deg)`;
   else s = `${b}width:11px;height:11px;box-sizing:border-box;border-radius:999px;border:2px dashed ${c};background:var(--at-paper);transform:translate(-50%,-50%)`;
   return `<span data-id="${esc(m.id)}" title="${esc(m.title)}" style="${s}"></span>`;
@@ -194,11 +194,11 @@ export class TimelineEngine {
       out.push(markHtml(m, x, LANES[lightLane], true));
     }
     if (s.ring !== undefined && s.ring >= s.range[0] && s.ring <= s.range[1]) {
-      out.push(`<span style="position:absolute;left:${this.X(s.ring)}px;top:27px;width:24px;height:24px;transform:translate(-50%,-50%);border-radius:999px;border:3px solid ${CLAY};box-sizing:border-box;background:rgba(217,119,87,0.12);pointer-events:none"></span>`);
+      out.push(`<span style="position:absolute;left:${this.X(s.ring)}px;top:27px;width:24px;height:24px;transform:translate(-50%,-50%);border-radius:999px;border:3px solid ${CLAY};box-sizing:border-box;background:${accentA(0.12)};pointer-events:none"></span>`);
     }
     if (s.hinge) {
       const x = this.X(s.hinge.year);
-      out.push(`<span style="position:absolute;left:${x}px;top:27px;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:999px;border:3px solid ${CLAY};box-sizing:border-box;box-shadow:0 0 0 5px rgba(217,119,87,0.16);pointer-events:none"></span><span style="position:absolute;left:${x - 22}px;top:17px;height:20px;padding:0 8px;border-radius:999px;background:var(--at-card);color:${s.dark ? '#E8A285' : CLAY_TEXT};font-size:11px;font-weight:600;line-height:20px;white-space:nowrap;transform:translateX(-100%);pointer-events:none">${esc(s.hinge.label)}</span>`);
+      out.push(`<span style="position:absolute;left:${x}px;top:27px;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:999px;border:3px solid ${CLAY};box-sizing:border-box;box-shadow:0 0 0 5px ${accentA(0.16)};pointer-events:none"></span><span style="position:absolute;left:${x - 22}px;top:17px;height:20px;padding:0 8px;border-radius:999px;background:var(--at-card);color:${CLAY_TEXT};font-size:11px;font-weight:600;line-height:20px;white-space:nowrap;transform:translateX(-100%);pointer-events:none">${esc(s.hinge.label)}</span>`);
     }
     const br = this.drag ? [this.T(Math.min(this.drag.x0, this.drag.x1)), this.T(Math.max(this.drag.x0, this.drag.x1))] : s.brush;
     if (br) {

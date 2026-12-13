@@ -1,7 +1,7 @@
 // Shape = type, drawn once per type and state into images for the map
 // (and reused by the SVG fallback through the same geometry).
 import type { EntryType } from '../data/contract';
-import { CLAY, SLATE, TYPE_COLOR } from '../tokens';
+import type { Tokens } from '../tokens';
 
 export type MarkState = 'normal' | 'faded' | 'light' | 'open';
 export const MARK_STATES: MarkState[] = ['normal', 'faded', 'light', 'open'];
@@ -11,8 +11,10 @@ export function iconSize(state: MarkState): number {
   return state === 'open' ? 40 : state === 'light' ? 20 : 26;
 }
 
-export function drawShape(ctx: CanvasRenderingContext2D, type: EntryType, state: MarkState, size: number, paper: string) {
-  const c = state === 'open' ? SLATE : TYPE_COLOR[type];
+export function drawShape(ctx: CanvasRenderingContext2D, type: EntryType, state: MarkState, size: number, t: Tokens) {
+  const c = state === 'open' ? t.ink : t.types[type];
+  const paper = t.paper;
+  const halo = t.halo;
   const s = size;
   const cx = s / 2, cy = s / 2;
   ctx.save();
@@ -20,7 +22,7 @@ export function drawShape(ctx: CanvasRenderingContext2D, type: EntryType, state:
   if (state === 'open') {
     ctx.beginPath();
     ctx.arc(cx, cy, s / 2 - 1.5, 0, Math.PI * 2);
-    ctx.strokeStyle = CLAY;
+    ctx.strokeStyle = t.accent;
     ctx.lineWidth = 3;
     ctx.stroke();
   }
@@ -33,7 +35,7 @@ export function drawShape(ctx: CanvasRenderingContext2D, type: EntryType, state:
       ctx.fillStyle = c;
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = '#FFFFFF';
+      ctx.strokeStyle = halo;
       ctx.stroke();
       break;
     case 'event':
@@ -42,14 +44,14 @@ export function drawShape(ctx: CanvasRenderingContext2D, type: EntryType, state:
       ctx.fillStyle = c;
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = '#FFFFFF';
+      ctx.strokeStyle = halo;
       ctx.stroke();
       break;
     case 'work': {
       const h = r * 0.85;
       ctx.fillStyle = c;
       ctx.fillRect(cx - h - 1.5, cy - h - 1.5, 2 * h + 3, 2 * h + 3);
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = halo;
       ctx.fillRect(cx - h, cy - h, 2 * h, 2 * h);
       ctx.fillStyle = c;
       ctx.fillRect(cx - h + 2.5, cy - h + 2.5, 2 * h - 5, 2 * h - 5);
@@ -64,11 +66,11 @@ export function drawShape(ctx: CanvasRenderingContext2D, type: EntryType, state:
       ctx.fillStyle = c;
       ctx.fill();
       ctx.lineWidth = 1.5;
-      ctx.strokeStyle = '#FFFFFF';
+      ctx.strokeStyle = halo;
       ctx.stroke();
       ctx.beginPath();
       ctx.arc(cx, cy - pr * 0.35, pr * 0.35, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = halo;
       ctx.fill();
       break;
     }
@@ -86,7 +88,7 @@ export function drawShape(ctx: CanvasRenderingContext2D, type: EntryType, state:
   ctx.restore();
 }
 
-export function makeIcon(type: EntryType, state: MarkState, paper: string): { width: number; height: number; data: Uint8ClampedArray } {
+export function makeIcon(type: EntryType, state: MarkState, t: Tokens): { width: number; height: number; data: Uint8ClampedArray } {
   const logical = iconSize(state);
   const px = logical * PIXEL_RATIO;
   const canvas = document.createElement('canvas');
@@ -94,6 +96,6 @@ export function makeIcon(type: EntryType, state: MarkState, paper: string): { wi
   canvas.height = px;
   const ctx = canvas.getContext('2d')!;
   ctx.scale(PIXEL_RATIO, PIXEL_RATIO);
-  drawShape(ctx, type, state, logical, paper);
+  drawShape(ctx, type, state, logical, t);
   return { width: px, height: px, data: ctx.getImageData(0, 0, px, px).data };
 }
