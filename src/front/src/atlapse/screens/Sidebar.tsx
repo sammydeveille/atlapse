@@ -11,7 +11,7 @@ export function Sidebar() {
   return (
     <nav aria-label="Sidebar" className="at-sidebar">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 40, padding: '0 6px 0 10px' }}>
-        <span className="at-brand">AtLapse</span>
+        <button className="at-brand" onClick={() => { intents.closeOverlay(); intents.newSearch(); }} aria-label="AtLapse, back to the start" title="Back to the start">AtLapse</button>
         <button className="at-ghost at-icon-btn" onClick={intents.toggleSidebar} aria-label="Hide sidebar">{Icon.sidebar}</button>
       </div>
       <button className="at-side-item" onClick={intents.newSearch} style={{ fontWeight: 500 }} aria-keyshortcuts="Meta+K">
