@@ -35,7 +35,9 @@ export function EntryPanel({ v }: { v: ViewState }) {
 
   const landed = !!hinge && v.focus === v.topic;
   const isPerson = e.type === 'person';
-  const groups = allConn ? conn : conn.slice(0, SHOWN_GROUPS);
+  // Biggest groups first (Created 50, Mentioned 39…), so the first three are the ones with the most.
+  const bySize = [...conn].sort((a, b) => b.rows.length - a.rows.length);
+  const groups = allConn ? bySize : bySize.slice(0, SHOWN_GROUPS);
   const connCount = conn.reduce((n, g) => n + g.rows.length, 0);
   const recordIds = [...new Set(e.records.map((r) => r.source))];
   const commons = e.records.find((r) => r.source === 'commons');
