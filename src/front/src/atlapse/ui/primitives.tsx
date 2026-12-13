@@ -176,3 +176,35 @@ export function Skeleton({ lines = 3 }: { lines?: number }) {
     </div>
   );
 }
+
+/**
+ * A drag handle: calls `onMove` with the pointer's travel since the press
+ * (x, y) and adds a class to <body> while dragging so the cursor and text
+ * selection behave. Arrow keys nudge by 16 px for keyboard users.
+ */
+export function DragHandle({ className, axis, label, onStart, onMove }: {
+  className: string; axis: 'x' | 'y'; label: string; onStart: () => void; onMove: (dx: number, dy: number) => void;
+}) {
+  const down = (e: React.PointerEvent) => {
+    e.preventDefault();
+    onStart();
+    const x0 = e.clientX, y0 = e.clientY;
+    document.body.classList.add(axis === 'x' ? 'at-dragging-x' : 'at-dragging-y');
+    const move = (ev: PointerEvent) => onMove(ev.clientX - x0, ev.clientY - y0);
+    const up = () => {
+      document.body.classList.remove('at-dragging-x', 'at-dragging-y');
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  const key = (e: React.KeyboardEvent) => {
+    const d = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    onStart();
+    onMove(d[0], d[1]);
+  };
+  return <div className={className} role="separator" aria-orientation={axis === 'x' ? 'vertical' : 'horizontal'} aria-label={label} tabIndex={0} onPointerDown={down} onKeyDown={key} />;
+}

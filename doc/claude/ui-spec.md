@@ -61,12 +61,12 @@ The shell is the same on every screen.
     - Your searches, with New search (only when the sidebar is hidden);
     - Star, Rename, Add to project, Delete.
   - Right: the view switch (Set and Entry), or the **Cards / Article** switch (Realm).
-- **Panel** (420 px narrow or 640 px wide, right) for Set and Entry. It has no breadcrumbs. Its left edge carries a row of round icon buttons (13 Dec, canvas boards P01, P02): **‹ / ›** (narrow or wide) sits on the edge, and on hover or keyboard focus **⇄** (swap) and **×** (close, up one level) slide out to its right along the top. The panel's content starts below the row.
+- **Panel** (420 px narrow or 640 px wide, right) for Set and Entry. It has no breadcrumbs. Its left edge carries a row of round icon buttons (13 Dec, canvas boards P01, P02): **‹ / ›** (narrow or wide) sits on the edge, and on hover or keyboard focus **⇄** (swap) and **×** (close, up one level) slide out to its right along the top. The panel's content starts below the row. Below the row, the edge also drags to resize, from 360 px up to 760 px.
 - **Timeline control** (64 px, bottom of the main area) for Set and Entry. It expands into the **lineage** (see below).
 
 ### Lineage: the expanded timeline (13 Dec, canvas boards Lineage, L01 to L05)
 
-- An icon-only **⌃** tab straddles the timeline's top edge when the topic has a lineage (at least 4 of its ideas with dates, linked by at least 3 sourced "led to" links). **⌄** on the lineage closes it. Opening it puts a wide panel back to narrow.
+- An icon-only **⌃** tab straddles the timeline's top edge when the topic has a lineage (at least 4 of its ideas with dates, linked by at least 3 sourced "led to" links). **⌄** on the lineage closes it. Opening it puts a wide panel back to narrow. Its top edge drags to resize, from 220 px up, always leaving the map at least 180 px. Dragging the collapsed timeline's top edge up opens the lineage at that height.
 - The lineage sits between the map and the timeline, on the timeline's own scale, so an idea's pill starts at its year on the axis. Pills pack into lanes. Ideas from other topics sit under a dotted line, with a dashed border and ↗, and open anywhere.
 - Links: solid for "led to" inside the topic, dashed for "drew on, across topics". Hovering a link shows "<earlier> <relation> <later>", its sentence if there is one, and its sources. No link is drawn without a source.
 - With an idea open, it is dark with a clay ring, its neighbours stay lit and the rest fade. With a person open, their path through the ideas they took part in is drawn in clay.

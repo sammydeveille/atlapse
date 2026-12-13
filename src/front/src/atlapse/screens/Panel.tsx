@@ -6,7 +6,7 @@
 // the map and the reading moves to the main area.
 import { useEffect, useRef } from 'react';
 import { intents, useApp, useView, type MainChoice, type ViewState } from '../hooks';
-import { Icon } from '../ui/primitives';
+import { DragHandle, Icon } from '../ui/primitives';
 import { TopicPanel } from './TopicPanel';
 import { EntryPanel } from './EntryPanel';
 import { ExplorePanel } from './ExplorePanel';
@@ -31,6 +31,7 @@ export function Panel({ choice, onMapSlot }: { choice: MainChoice; onMapSlot: (e
   const v = useView();
   const width = useApp((s) => s.prefs.panelWidth);
   const scroller = useScrollReset(v);
+  const w0 = useRef(width);
 
   if (!v) return null;
   const wide = width > 420; // anything past the narrow width toggles back to narrow
@@ -38,6 +39,7 @@ export function Panel({ choice, onMapSlot }: { choice: MainChoice; onMapSlot: (e
   const reading = choice.main === 'reading';
   return (
     <aside aria-label={reading ? 'Map panel' : 'Reading panel'} className="at-panel" style={{ width }} data-main={choice.main}>
+      <DragHandle className="at-panel-drag" axis="x" label="Resize panel" onStart={() => { w0.current = width; }} onMove={(dx) => intents.setPanelWidth(w0.current - dx)} />
       <div className="at-edge" role="group" aria-label="Panel controls">
         <button className="at-cb" onClick={intents.togglePanelWide} aria-label={wide ? 'Narrow panel' : 'Widen panel'} data-tip={wide ? 'Narrow' : 'Wider'}>
           {wide ? Icon.narrow : Icon.widen}

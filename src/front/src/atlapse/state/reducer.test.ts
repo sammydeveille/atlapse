@@ -62,7 +62,7 @@ describe('reducer', () => {
     const s1 = run([start(), { type: 'setPanelWidth', px: 500 }]);
     const s2 = run([{ type: 'open', entry: 'starry', now: 2 }, { type: 'newSearch' }, { type: 'openSettings' }, { type: 'toggleSidebar' }], s1);
     expect(s2.prefs.panelWidth).toBe(500);
-    expect(reducer(s2, { type: 'setPanelWidth', px: 9999 }).prefs.panelWidth).toBe(640);
+    expect(reducer(s2, { type: 'setPanelWidth', px: 9999 }).prefs.panelWidth).toBe(760);
   });
 
   it('a filter change adds a path step, and a second one replaces it', () => {
@@ -132,6 +132,14 @@ describe('url codec', () => {
     // A width left over from an older drag goes back to narrow first.
     const odd = { ...initialState(), prefs: { ...initialState().prefs, panelWidth: 500 } };
     expect(run([{ type: 'togglePanelWide' }], odd).prefs.panelWidth).toBe(420);
+  });
+
+  it('resizing keeps the minimums: panel width and lineage height', () => {
+    expect(run([{ type: 'setPanelWidth', px: 100 }]).prefs.panelWidth).toBe(360);
+    expect(run([{ type: 'setPanelWidth', px: 2000 }]).prefs.panelWidth).toBe(760);
+    expect(run([{ type: 'setLineageHeight', px: 50 }]).prefs.lineageHeight).toBe(220);
+    expect(run([{ type: 'setLineageHeight', px: 480.4 }]).prefs.lineageHeight).toBe(480);
+    expect(run([{ type: 'setLineageHeight', px: 5000 }]).prefs.lineageHeight).toBe(760);
   });
 
   it('opening the lineage puts a wide panel back to narrow, closing it leaves the width', () => {

@@ -83,7 +83,7 @@
 .at-tab-down { top: 10px; }
 
 /* Lineage: the expanded timeline */
-.at-lineage { position: relative; height: clamp(240px, 44vh, 400px); flex-shrink: 0; display: flex; flex-direction: column; border-top: 0.5px solid rgba(var(--at-line-rgb), 0.15); background: var(--at-paper); }
+.at-lineage { position: relative; max-height: calc(100% - 56px - 72px - 180px); min-height: 160px; flex-shrink: 0; display: flex; flex-direction: column; border-top: 0.5px solid rgba(var(--at-line-rgb), 0.15); background: var(--at-paper); }
 .at-lineage-head { display: flex; align-items: center; gap: 18px; padding: 12px 64px 0 24px; font-size: 13px; color: var(--at-ink2); }
 .at-lineage-legend { display: flex; gap: 14px; font-size: 12px; color: var(--at-muted); }
 .at-lineage-legend > span { display: inline-flex; align-items: center; gap: 6px; }
@@ -116,6 +116,13 @@
 
 /* Panel */
 .at-panel { flex-shrink: 0; position: relative; border-left: 0.5px solid rgba(var(--at-line-rgb), 0.15); background: var(--at-paper); }
+/* Resize handles: the panel's left edge (below its controls) and the lineage's top edge. */
+.at-panel-drag { position: absolute; left: -4px; top: 52px; bottom: 0; width: 8px; z-index: 9; cursor: col-resize; }
+.at-lineage-drag { position: absolute; left: 0; right: 0; top: -4px; height: 8px; z-index: 4; cursor: row-resize; }
+.at-panel-drag:hover, .at-panel-drag:focus-visible, .at-lineage-drag:hover, .at-lineage-drag:focus-visible { background: rgba(var(--at-line-rgb), 0.12); outline: none; }
+body.at-dragging-x, body.at-dragging-x * { cursor: col-resize !important; user-select: none; }
+body.at-dragging-y, body.at-dragging-y * { cursor: row-resize !important; user-select: none; }
+
 /* Edge controls: expand on the panel's left edge, then swap and close slide
    out to its right along the top on hover or keyboard focus. */
 .at-edge { position: absolute; left: -15px; top: 14px; z-index: 10; display: flex; gap: 6px; pointer-events: none; }
