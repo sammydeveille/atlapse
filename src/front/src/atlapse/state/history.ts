@@ -2,14 +2,15 @@
 // so the core stays framework-agnostic. Browser Back is goTo(previous step).
 import { currentSearch, currentView } from './reducer';
 import { store, dispatch } from './store';
-import { decodeView, searchIdFromPath, urlFor } from './url';
+import { collectionIdFromPath, decodeView, searchIdFromPath, urlFor } from './url';
 import { openFromUrl } from './actions';
 
-type HState = { sid: string | null; len: number; page: string };
+type HState = { sid: string | null; len: number; page: string; cid?: string };
 
 function target(): { url: string; st: HState } {
   const s = store.getState();
   if (s.page === 'library') return { url: urlFor('library'), st: { sid: s.currentId, len: 0, page: 'library' } };
+  if (s.page === 'collection' && s.collectionId) return { url: urlFor('collection', s.collectionId), st: { sid: s.currentId, len: 0, page: 'collection', cid: s.collectionId } };
   const c = currentSearch(s);
   const v = currentView(s);
   if (!c || !v) return { url: urlFor('start'), st: { sid: null, len: 0, page: 'start' } };
@@ -21,7 +22,9 @@ export function startHistory(): () => void {
 
   // First load: open whatever the URL names.
   const path = window.location.pathname;
+  const cid = collectionIdFromPath(path);
   if (path === '/library') dispatch({ type: 'openLibrary' });
+  else if (cid) dispatch({ type: 'openCollection', id: cid });
   else {
     const sid = searchIdFromPath(path);
     if (sid) void openFromUrl(sid, decodeView(window.location.search));
@@ -35,6 +38,7 @@ export function startHistory(): () => void {
       const now = Date.now();
       if (!st || st.page === 'start') dispatch({ type: 'newSearch' });
       else if (st.page === 'library') dispatch({ type: 'openLibrary' });
+      else if (st.page === 'collection' && st.cid) dispatch({ type: 'openCollection', id: st.cid });
       else if (st.sid) {
         const s = store.getState();
         const exists = s.searches.find((x) => x.id === st.sid);
@@ -58,7 +62,7 @@ export function startHistory(): () => void {
     if (url === here) return;
     const prev = window.history.state as HState | null;
     // Zooming the timeline only changes the last step: replace, don't push.
-    if (prev && prev.sid === st.sid && prev.len === st.len && prev.page === st.page) window.history.replaceState(st, '', url);
+    if (prev && prev.sid === st.sid && prev.len === st.len && prev.page === st.page && prev.cid === st.cid) window.history.replaceState(st, '', url);
     else window.history.pushState(st, '', url);
   });
 

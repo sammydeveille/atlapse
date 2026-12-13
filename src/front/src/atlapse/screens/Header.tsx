@@ -1,8 +1,10 @@
 'use client';
 // Header: the path. Sidebar button and + only when the sidebar is hidden.
+// The folder at the right shows the search's collection and moves it.
 // More than five segments fold into "…" with a menu of the hidden ones.
 import { useState } from 'react';
-import { intents, useApp, usePath, useSearch, useView, type PathSegment } from '../hooks';
+import { intents, useApp, useCollectionOf, usePath, useSearch, useView, type PathSegment } from '../hooks';
+import { CollectionButton } from './Collections';
 import { Icon } from '../ui/primitives';
 
 const FOLD_OVER = 5;
@@ -18,6 +20,7 @@ export function Header() {
   const sidebarOpen = useApp((s) => s.prefs.sidebarOpen);
   const segs = usePath();
   const search = useSearch();
+  const coll = useCollectionOf(search?.id);
   const v = useView();
   const [menu, setMenu] = useState(false);
   const folded = segs.length > FOLD_OVER;
@@ -55,6 +58,11 @@ export function Header() {
             </span>
           ))}
         </nav>
+        {search && (
+          <CollectionButton search={search.id} place="below" className="at-ghost at-head-coll" label={coll ? `In ${coll.name}. Move or open it` : 'Add this search to a collection'}>
+            {Icon.folder}{coll && <span className="at-ellipsis">{coll.name}</span>}
+          </CollectionButton>
+        )}
       </header>
       {also && (
         <div className="at-also">

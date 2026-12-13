@@ -8,12 +8,12 @@ import type { Filter, NodeId } from '../data/contract';
 import { q } from '../data/queries';
 import { offersLineage, showsCards, showsLineage } from '../domain/datafit';
 import { formatRange } from '../domain/time';
-import { currentSearch, currentView } from '../state/reducer';
+import { collectionOf, currentSearch, currentView } from '../state/reducer';
 import { store } from '../state/store';
-import type { AppState, MainContent, PathStep, ViewState } from '../state/types';
+import type { AppState, Collection, MainContent, PathStep, Search, SearchId, ViewState } from '../state/types';
 
 export * as intents from '../state/actions';
-export type { ViewState } from '../state/types';
+export type { Collection, CollectionId, Search, SearchId, ViewState } from '../state/types';
 
 export function useApp<T>(sel: (s: AppState) => T): T {
   return useStore(store, sel);
@@ -22,6 +22,22 @@ export function useApp<T>(sel: (s: AppState) => T): T {
 export const useView = (): ViewState | null => useApp(currentView);
 export const useSearch = () => useApp(currentSearch);
 export const useEnabledSources = () => useApp((s) => s.enabledSources);
+
+/** The collection a search is in, or null. */
+export const useCollectionOf = (search: SearchId | undefined): Collection | null => useApp((s) => (search ? collectionOf(s, search) : null));
+
+/** The open collection and its searches, by last use. */
+export function useOpenCollection(): { collection: Collection; searches: Search[] } | null {
+  const id = useApp((s) => s.collectionId);
+  const collections = useApp((s) => s.collections);
+  const all = useApp((s) => s.searches);
+  return useMemo(() => {
+    const c = collections.find((x) => x.id === id);
+    if (!c) return null;
+    const ids = new Set(c.searches);
+    return { collection: c, searches: all.filter((x) => ids.has(x.id)) };
+  }, [id, collections, all]);
+}
 
 export function useSources() {
   return useQuery(q.sources()).data ?? [];

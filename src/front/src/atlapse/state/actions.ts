@@ -6,7 +6,7 @@ import { data } from '../data/source';
 import { formatRange } from '../domain/time';
 import { currentSearch, currentView } from './reducer';
 import { store, dispatch } from './store';
-import type { Palette, SearchId, SectionStyle, Theme, ViewState } from './types';
+import type { CollectionId, Palette, SearchId, SectionStyle, Theme, ViewState } from './types';
 
 const ctx = () => ({ sources: store.getState().enabledSources });
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -17,24 +17,24 @@ async function titleOf(id: NodeId): Promise<string> {
 
 export type SearchOutcome = Resolution;
 
-/** Enter in the search field: resolves the term as in ui-spec.md §4.1. */
-export async function search(query: string): Promise<SearchOutcome> {
+/** Enter in the search field: resolves the term as in ui-spec.md §4.1. From a collection's page, the search joins it. */
+export async function search(query: string, collection?: CollectionId): Promise<SearchOutcome> {
   const r = await data().resolve(query, ctx());
   const now = Date.now();
   if (r.kind === 'topic') {
     const title = await titleOf(r.focus ?? r.topic);
     const view: ViewState = { v: 2, term: query, topic: r.topic, ...(r.focus ? { focus: r.focus } : {}), filter: {} };
-    dispatch({ type: 'searchStarted', id: newId(), query, title, view, also: r.also, now });
+    dispatch({ type: 'searchStarted', id: newId(), query, title, view, also: r.also, collection, now });
   } else if (r.kind === 'meanings') {
-    dispatch({ type: 'searchStarted', id: newId(), query, title: `“${r.term}”`, view: { v: 2, term: query, meanings: r.term, filter: {} }, now });
+    dispatch({ type: 'searchStarted', id: newId(), query, title: `“${r.term}”`, view: { v: 2, term: query, meanings: r.term, filter: {} }, collection, now });
   }
   return r;
 }
 
 /** A suggestion picked from the list opens that entry in its topic. */
-export async function openSuggestion(s: { id: NodeId; topic: NodeId; title: string }, query: string) {
+export async function openSuggestion(s: { id: NodeId; topic: NodeId; title: string }, query: string, collection?: CollectionId) {
   const view: ViewState = { v: 2, term: query, topic: s.topic, ...(s.topic !== s.id ? { focus: s.id } : {}), filter: {} };
-  dispatch({ type: 'searchStarted', id: newId(), query: s.title, title: s.title, view, now: Date.now() });
+  dispatch({ type: 'searchStarted', id: newId(), query: s.title, title: s.title, view, collection, now: Date.now() });
 }
 
 export async function pickMeaning(m: Meaning) {
@@ -91,6 +91,18 @@ export const newSearch = () => dispatch({ type: 'newSearch' });
 export const openRecent = (id: SearchId) => dispatch({ type: 'openRecent', id, now: Date.now() });
 export const closeSearch = (id: SearchId) => dispatch({ type: 'closeSearch', id });
 export const openLibrary = () => dispatch({ type: 'openLibrary' });
+
+/** Creates a collection, optionally with a search in it, and returns its id. */
+export function createCollection(name: string, opts: { search?: SearchId; open?: boolean } = {}): CollectionId {
+  const id = newId();
+  dispatch({ type: 'createCollection', id, name, ...opts, now: Date.now() });
+  return id;
+}
+export const renameCollection = (id: CollectionId, name: string) => dispatch({ type: 'renameCollection', id, name, now: Date.now() });
+export const deleteCollection = (id: CollectionId) => dispatch({ type: 'deleteCollection', id });
+/** Moves a search into a collection, or out of all of them with null. */
+export const moveToCollection = (search: SearchId, collection: CollectionId | null) => dispatch({ type: 'moveToCollection', search, collection, now: Date.now() });
+export const openCollection = (id: CollectionId) => dispatch({ type: 'openCollection', id });
 export const setSource = (id: string, on: boolean) => dispatch({ type: 'setSource', id, on });
 export const openSettings = () => dispatch({ type: 'openSettings' });
 export const openLegend = () => dispatch({ type: 'openLegend' });

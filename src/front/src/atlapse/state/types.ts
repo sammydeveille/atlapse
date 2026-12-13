@@ -37,7 +37,15 @@ export type Search = {
 
 export type SavedEntry = { id: NodeId; topic: NodeId; title: string; type: EntryType; addedAt: number };
 
-export type Page = 'search' | 'library';
+/**
+ * A named group of searches, like a project: the reader's own way of keeping
+ * related searches together. A search is in at most one collection, and stays
+ * in Recents too. Internal and visible word: Collection.
+ */
+export type CollectionId = string;
+export type Collection = { id: CollectionId; name: string; searches: SearchId[]; createdAt: number; updatedAt: number };
+
+export type Page = 'search' | 'library' | 'collection';
 
 /** What the main area shows: the map (the default) or the reading. */
 export type MainContent = 'map' | 'reading';
@@ -50,6 +58,9 @@ export type AppState = {
   page: Page;
   enabledSources: SourceId[];
   saved: SavedEntry[];
+  collections: Collection[]; // most recently changed first
+  /** The collection shown when `page` is 'collection'. */
+  collectionId: CollectionId | null;
   prefs: { panelWidth: number; sidebarOpen: boolean; sidebarWidth: number; theme: Theme; palette: Palette; sections: SectionStyle; lineageOpen: boolean; lineageHeight: number };
   overlay: null | 'settings' | 'legend';
   layout: LayoutOverride | null;
@@ -79,6 +90,8 @@ export const initialState = (): AppState => ({
   page: 'search',
   enabledSources: [...ALL_SOURCES],
   saved: [],
+  collections: [],
+  collectionId: null,
   prefs: { panelWidth: PANEL_DEFAULT, sidebarOpen: true, sidebarWidth: SIDEBAR_MAX, theme: 'system', palette: 'folio', sections: 'tags', lineageOpen: false, lineageHeight: LINEAGE_DEFAULT_H },
   overlay: null,
   layout: null,

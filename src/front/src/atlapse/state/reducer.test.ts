@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { currentSearch, currentView, reducer, type Event } from './reducer';
 import { initialState, type AppState, type ViewState } from './types';
-import { decodeView, encodeView } from './url';
+import { collectionIdFromPath, decodeView, encodeView, urlFor } from './url';
 
 const run = (events: Event[], s: AppState = initialState()) => events.reduce(reducer, s);
 const start = (topic = 'vincent'): Event => ({ type: 'searchStarted', id: 's1', query: 'van gogh', title: 'Vincent van Gogh', view: { v: 2, topic, filter: {} }, now: 1 });
@@ -176,6 +176,60 @@ describe('sidebar width and type filter style', () => {
     expect(reducer(initialState(), { type: 'setSidebarWidth', px: 900 }).prefs.sidebarWidth).toBe(232);
     expect(initialState().prefs.sections).toBe('tags');
     expect(reducer(initialState(), { type: 'setSections', sections: 'tabs' }).prefs.sections).toBe('tabs');
+  });
+
+  describe('collections', () => {
+    const make = (id = 'c1', search?: string): Event => ({ type: 'createCollection', id, name: '  Van Gogh   research ', search, now: 5 });
+
+    it('creates a collection with a clean name, and can open it', () => {
+      const s = run([{ ...make(), open: true } as Event]);
+      expect(s.collections).toEqual([{ id: 'c1', name: 'Van Gogh research', searches: [], createdAt: 5, updatedAt: 5 }]);
+      expect(s.page).toBe('collection');
+      expect(s.collectionId).toBe('c1');
+    });
+
+    it('ignores an empty name', () => {
+      expect(run([{ type: 'createCollection', id: 'c1', name: '   ', now: 1 }]).collections).toHaveLength(0);
+    });
+
+    it('a search is in at most one collection, and moving it takes it out of the other', () => {
+      const s = run([start(), make('c1', 's1'), make('c2'), { type: 'moveToCollection', search: 's1', collection: 'c2', now: 7 }]);
+      expect(s.collections.find((c) => c.id === 'c1')!.searches).toEqual([]);
+      expect(s.collections.find((c) => c.id === 'c2')!.searches).toEqual(['s1']);
+      expect(s.collections[0].id).toBe('c2');
+      const out = run([{ type: 'moveToCollection', search: 's1', collection: null, now: 8 }], s);
+      expect(out.collections.every((c) => c.searches.length === 0)).toBe(true);
+      expect(out.searches).toHaveLength(1);
+    });
+
+    it('a search started from a collection joins it', () => {
+      const s = run([make(), { ...start(), collection: 'c1' } as Event]);
+      expect(s.collections[0].searches).toEqual(['s1']);
+      expect(s.page).toBe('search');
+    });
+
+    it('closing a search takes it out of its collection', () => {
+      const s = run([start(), make('c1', 's1'), { type: 'closeSearch', id: 's1' }]);
+      expect(s.collections[0].searches).toEqual([]);
+    });
+
+    it('deleting a collection keeps its searches in Recents and leaves its page', () => {
+      const s = run([start(), { ...make('c1', 's1'), open: true } as Event, { type: 'deleteCollection', id: 'c1' }]);
+      expect(s.collections).toHaveLength(0);
+      expect(s.searches.map((x) => x.id)).toEqual(['s1']);
+      expect(s.page).toBe('search');
+      expect(s.collectionId).toBeNull();
+    });
+
+    it('renames, and opening an unknown collection does nothing', () => {
+      const s = run([make(), { type: 'renameCollection', id: 'c1', name: 'Japonisme', now: 9 }]);
+      expect(s.collections[0].name).toBe('Japonisme');
+      expect(run([{ type: 'openCollection', id: 'nope' }], s).page).toBe('search');
+    });
+
+    it('collection URLs round-trip', () => {
+      expect(collectionIdFromPath(urlFor('collection', 'ab12'))).toBe('ab12');
+    });
   });
 });
 

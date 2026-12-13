@@ -56,9 +56,29 @@
 /* A recent search: the close button shows on hover or keyboard focus. */
 .at-side-row { position: relative; display: flex; }
 .at-side-row > .at-side-item { flex: 1; min-width: 0; padding-right: 36px; }
-.at-side-row .at-side-close { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; opacity: 0; color: var(--at-ink2); }
-.at-side-row:hover .at-side-close, .at-side-close:focus-visible { opacity: 1; }
-.at-side-row .at-side-close:hover { color: var(--at-ink); }
+.at-side-row .at-side-act { position: absolute; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; opacity: 0; color: var(--at-ink2); }
+.at-side-row .at-side-close { right: 4px; }
+.at-side-row .at-side-move { right: 32px; }
+.at-side-row:hover .at-side-act, .at-side-act:focus-visible, .at-side-act[aria-expanded='true'] { opacity: 1; }
+.at-side-row:hover > .at-side-item, .at-side-row:focus-within > .at-side-item { padding-right: 64px; }
+.at-side-row .at-side-act:hover { color: var(--at-ink); }
+/* Collections and Recents: each list scrolls on its own, Collections capped at about five rows. */
+.at-side-list { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; }
+.at-side-colls { flex-shrink: 0; max-height: 206px; }
+.at-side-n { font-size: 12px; color: var(--at-muted); font-variant-numeric: tabular-nums; }
+.at-side-label-row { display: flex; align-items: center; justify-content: space-between; padding-right: 4px; padding-bottom: 4px; }
+.at-side-add { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; color: var(--at-muted); }
+.at-side-add:hover { color: var(--at-ink); }
+.at-side-add svg { width: 15px; height: 15px; }
+.at-side-tabs { display: flex; align-items: center; gap: 4px; margin: 12px 0 4px; border-bottom: 0.5px solid rgba(var(--at-line-rgb), 0.2); }
+.at-side-tabs .at-tabs button { height: 34px; padding: 0 8px; font-size: 13px; }
+.at-name-field { width: 100%; min-height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(var(--at-line-rgb), 0.35); background: var(--at-card); color: var(--at-ink); font: inherit; font-size: 14px; outline: none; }
+.at-name-field:focus { border-color: var(--at-ink2); }
+/* The collection menu next to a search */
+.at-menu { z-index: 50; width: 248px; padding: 6px; gap: 2px; }
+.at-menu .at-side-item { min-height: 34px; font-size: 13.5px; }
+.at-menu-label { padding: 6px 10px 2px; font-size: 12px; font-weight: 500; color: var(--at-muted); }
+.at-menu-list { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow-y: auto; }
 .at-side-item[aria-current='true'] { background: rgba(115, 114, 108, 0.14); font-weight: 500; }
 .at-side-label { padding: 18px 10px 6px; font-size: 12px; font-weight: 500; color: var(--at-muted); }
 .at-ghost { border: none; background: transparent; cursor: pointer; border-radius: 10px; }
@@ -251,6 +271,19 @@ body.at-dragging-y, body.at-dragging-y * { cursor: row-resize !important; user-s
 .at-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 132px; padding: 16px; border-radius: 16px; border: 0.5px solid rgba(var(--at-line-rgb), 0.15); background: var(--at-card); cursor: pointer; text-align: left; font: inherit; transition: transform 0.12s ease, box-shadow 0.12s ease; }
 .at-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(var(--at-ink-rgb), 0.08); }
 .at-library { position: absolute; inset: 0; z-index: 4; background: var(--at-paper); display: flex; flex-direction: column; }
+/* The header's collection button: the collection's name when the search is in one, else just the icon. */
+.at-head-coll { flex-shrink: 0; margin-left: auto; margin-right: 8px; display: flex; align-items: center; gap: 6px; height: 32px; max-width: 220px; padding: 0 10px; font-size: 13px; color: var(--at-ink2); }
+.at-head-coll:hover { color: var(--at-ink); }
+/* A collection's page: its searches as two-line cards, three to a row, so a long collection stays short. */
+.at-root .at-coll-title { padding: 4px 8px; margin-left: -8px; border: none; border-radius: 8px; background: none; font-size: 15px; font-weight: 600; cursor: text; max-width: 420px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.at-root .at-coll-title:hover { background: rgba(115, 114, 108, 0.1); }
+.at-coll-action { height: 32px; padding: 0 12px; font-size: 13px; color: var(--at-ink2); }
+.at-coll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.at-coll-item { position: relative; display: flex; }
+.at-root .at-coll-open { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px 40px 12px 16px; border-radius: 14px; border: 0.5px solid rgba(var(--at-line-rgb), 0.15); background: var(--at-card); cursor: pointer; text-align: left; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+.at-coll-open:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(var(--at-ink-rgb), 0.08); }
+.at-coll-remove { position: absolute; right: 6px; top: 8px; width: 28px; height: 28px; opacity: 0; }
+.at-coll-item:hover .at-coll-remove, .at-coll-remove:focus-visible { opacity: 1; }
 
 /* Legend overlay */
 .at-legend-sec { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 0.5px solid rgba(var(--at-line-rgb), 0.15); }
@@ -276,7 +309,7 @@ body.at-dragging-y, body.at-dragging-y * { cursor: row-resize !important; user-s
 .at-skeleton { height: 14px; border-radius: 6px; background: var(--at-slot); animation: at-pulse 1.2s ease-in-out infinite; }
 .at-gathering { animation: at-pulse 1.6s ease-in-out infinite; }
 @keyframes at-pulse { 50% { opacity: 0.5; } }
-@media (prefers-reduced-motion: reduce) { .at-skeleton, .at-gathering { animation: none; } .at-tile, .at-edge-more, .at-lnode, .at-lineage-link { transition: none; } .at-hovertile { animation: none; } .at-tab.ready { animation: none; } .at-searchbox.busy::after, .at-loadbar::after { animation: none; width: 100%; opacity: 0.5; } .at-spinner { animation-duration: 2.4s; } }
+@media (prefers-reduced-motion: reduce) { .at-skeleton, .at-gathering { animation: none; } .at-tile, .at-coll-open, .at-edge-more, .at-lnode, .at-lineage-link { transition: none; } .at-hovertile { animation: none; } .at-tab.ready { animation: none; } .at-searchbox.busy::after, .at-loadbar::after { animation: none; width: 100%; opacity: 0.5; } .at-spinner { animation-duration: 2.4s; } }
 .at-root :focus-visible { outline: 2px solid var(--at-accent); outline-offset: 2px; }
 .mapboxgl-ctrl-attrib { font-size: 10px; }
 

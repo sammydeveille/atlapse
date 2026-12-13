@@ -16,6 +16,7 @@ import { Panel } from './Panel';
 import { Settings } from './Settings';
 import { Legend } from './Legend';
 import { Library } from './Library';
+import { CollectionPage } from './Collections';
 
 function Shell({ mapboxToken }: { mapboxToken: string }) {
   const theme = useResolvedTheme();
@@ -48,6 +49,7 @@ function Shell({ mapboxToken }: { mapboxToken: string }) {
         {inSearch && <Header />}
         <Stage mapboxToken={mapboxToken} choice={choice} mapSlot={mapSlot} />
         {page === 'library' && <Library />}
+        {page === 'collection' && <CollectionPage />}
       </div>
       {inSearch && <Panel choice={choice} onMapSlot={setMapSlot} />}
       {overlay === 'settings' && <Settings />}

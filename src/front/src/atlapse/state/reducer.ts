@@ -3,12 +3,12 @@
 // frontend-architecture.md §5 has a test in reducer.test.ts.
 import type { EntryType, LinkId, Meaning, NodeId, SourceId } from '../data/contract';
 import {
-  type AppState, type PathStep, type Search, type SearchId, type Theme, type Palette, type SectionStyle, SIDEBAR_MAX, SIDEBAR_MIN, type ViewFilter, type ViewState,
+  type AppState, type Collection, type CollectionId, type PathStep, type Search, type SearchId, type Theme, type Palette, type SectionStyle, SIDEBAR_MAX, SIDEBAR_MIN, type ViewFilter, type ViewState,
   type MainContent, LINEAGE_MAX_H, LINEAGE_MIN_H, PANEL_MAX, PANEL_MIN, PANEL_NARROW, PANEL_WIDE, emptyView, filterIsEmpty, sameView,
 } from './types';
 
 export type Event =
-  | { type: 'searchStarted'; id: SearchId; query: string; title: string; view: ViewState; also?: Meaning[]; now: number }
+  | { type: 'searchStarted'; id: SearchId; query: string; title: string; view: ViewState; also?: Meaning[]; collection?: CollectionId; now: number }
   | { type: 'open'; entry: NodeId; now: number }
   | { type: 'follow'; link: LinkId; topic: NodeId; entry: NodeId; out: boolean; now: number }
   | { type: 'pickMeaning'; topic: NodeId; title: string; now: number }
@@ -25,6 +25,11 @@ export type Event =
   | { type: 'openRecent'; id: SearchId; now: number }
   | { type: 'closeSearch'; id: SearchId }
   | { type: 'openLibrary' }
+  | { type: 'createCollection'; id: CollectionId; name: string; search?: SearchId; open?: boolean; now: number }
+  | { type: 'renameCollection'; id: CollectionId; name: string; now: number }
+  | { type: 'deleteCollection'; id: CollectionId }
+  | { type: 'moveToCollection'; search: SearchId; collection: CollectionId | null; now: number }
+  | { type: 'openCollection'; id: CollectionId }
   | { type: 'save'; entry: { id: NodeId; topic: NodeId; title: string; type: EntryType }; now: number }
   | { type: 'unsave'; id: NodeId }
   | { type: 'setSource'; id: SourceId; on: boolean }
@@ -56,6 +61,23 @@ export function currentView(s: AppState): ViewState | null {
 function withSearch(s: AppState, next: Search): AppState {
   return { ...s, searches: [next, ...s.searches.filter((x) => x.id !== next.id)] };
 }
+
+/** The collection a search is in, if any. */
+export function collectionOf(s: AppState, search: SearchId): Collection | null {
+  return s.collections.find((c) => c.searches.includes(search)) ?? null;
+}
+
+/** Takes `search` out of every collection, then puts it at the top of `target` (null: out of all). */
+function placeSearch(cs: Collection[], search: SearchId, target: CollectionId | null, now: number): Collection[] {
+  const out = cs.map((c) => (c.searches.includes(search) ? { ...c, searches: c.searches.filter((x) => x !== search) } : c));
+  if (!target) return out;
+  const i = out.findIndex((c) => c.id === target);
+  if (i < 0) return out;
+  const c = { ...out[i], searches: [search, ...out[i].searches], updatedAt: now };
+  return [c, ...out.filter((_, j) => j !== i)];
+}
+
+const cleanName = (name: string) => name.trim().replace(/\s+/g, ' ').slice(0, 80);
 
 type Mode = 'push' | 'replaceFocus' | 'replaceFilter';
 
@@ -106,7 +128,8 @@ export function reducer(s: AppState, e: Event): AppState {
   switch (e.type) {
     case 'searchStarted': {
       const search: Search = { id: e.id, query: e.query, title: e.title, path: [{ view: e.view }], also: e.also, updatedAt: e.now };
-      return withSearch({ ...s, currentId: e.id, page: 'search' }, search);
+      const next = withSearch({ ...s, currentId: e.id, page: 'search' }, search);
+      return e.collection ? { ...next, collections: placeSearch(next.collections, e.id, e.collection, e.now) } : next;
     }
     case 'open':
       return moveTo(s, e.now, (v, path) => navigate(path, { v: 2, topic: v.topic, focus: e.entry, filter: v.explore ? {} : v.filter }, 'replaceFocus'));
@@ -164,10 +187,35 @@ export function reducer(s: AppState, e: Event): AppState {
     case 'closeSearch': {
       // Closing the open search lands on a new, empty one (as in Claude's sidebar).
       const searches = s.searches.filter((x) => x.id !== e.id);
-      return s.currentId === e.id ? { ...s, searches, currentId: null } : { ...s, searches };
+      const collections = placeSearch(s.collections, e.id, null, 0);
+      return s.currentId === e.id ? { ...s, searches, collections, currentId: null } : { ...s, searches, collections };
     }
     case 'openLibrary':
       return { ...s, page: 'library' };
+    case 'createCollection': {
+      const name = cleanName(e.name);
+      if (!name || s.collections.some((c) => c.id === e.id)) return s;
+      const c: Collection = { id: e.id, name, searches: [], createdAt: e.now, updatedAt: e.now };
+      let collections = [c, ...s.collections];
+      if (e.search && s.searches.some((x) => x.id === e.search)) collections = placeSearch(collections, e.search, e.id, e.now);
+      return e.open ? { ...s, collections, page: 'collection', collectionId: e.id } : { ...s, collections };
+    }
+    case 'renameCollection': {
+      const name = cleanName(e.name);
+      if (!name) return s;
+      return { ...s, collections: s.collections.map((c) => (c.id === e.id ? { ...c, name, updatedAt: e.now } : c)) };
+    }
+    case 'deleteCollection': {
+      // Only the grouping goes: its searches stay in Recents.
+      const collections = s.collections.filter((c) => c.id !== e.id);
+      const leaving = s.page === 'collection' && s.collectionId === e.id;
+      return { ...s, collections, ...(leaving ? { page: 'search' as const, collectionId: null, currentId: null } : {}) };
+    }
+    case 'moveToCollection':
+      if (!s.searches.some((x) => x.id === e.search)) return s;
+      return { ...s, collections: placeSearch(s.collections, e.search, e.collection, e.now) };
+    case 'openCollection':
+      return s.collections.some((c) => c.id === e.id) ? { ...s, page: 'collection', collectionId: e.id } : s;
     case 'save':
       return s.saved.some((x) => x.id === e.entry.id) ? s : { ...s, saved: [{ ...e.entry, addedAt: e.now }, ...s.saved] };
     case 'unsave':
