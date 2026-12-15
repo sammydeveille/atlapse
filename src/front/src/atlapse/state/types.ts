@@ -24,6 +24,10 @@ export type ViewState = {
   /** A term with no dominant meaning: the panel lists the meanings. */
   meanings?: string;
   timelineRange?: [number, number]; // zoomed range, not a filter
+  /** Two things side by side (compare-design.md): the pair's id. Topic and focus stay as they were, for going back. */
+  compare?: string;
+  /** Calendar years, or each side's own clock (same age, since first record). Like the zoom, not a step. */
+  align?: 'calendar' | 'aligned';
 };
 
 export type PathStep = { view: ViewState; via?: LinkId };
@@ -111,6 +115,7 @@ export function sameView(a: ViewState, b: ViewState): boolean {
     a.focus === b.focus &&
     !!a.explore === !!b.explore &&
     a.meanings === b.meanings &&
+    a.compare === b.compare &&
     JSON.stringify(normFilter(a.filter)) === JSON.stringify(normFilter(b.filter))
   );
 }

@@ -138,12 +138,15 @@ export function usePath(): PathSegment[] {
   const ids = useMemo(() => [...new Set(steps.flatMap((s) => [s.view.topic, s.view.focus]).filter((x): x is string => !!x))], [steps]);
   const titles = useQueries({ queries: ids.map((id) => q.lite(id, sources)) });
   const title = (id?: string) => (id ? titles[ids.indexOf(id)]?.data?.title ?? '…' : '');
+  const pairs = useMemo(() => [...new Set(steps.map((s) => s.view.compare).filter((x): x is string => !!x))], [steps]);
+  const pairTitles = useQueries({ queries: pairs.map((id) => q.compare(id, sources)) });
   return steps.map((s: PathStep, i): PathSegment => {
     const v = s.view;
     const prev = steps[i - 1]?.view;
     let label: string;
     let sep: PathSegment['sep'] = i === 0 ? 'none' : 'chevron';
-    if (v.meanings) label = `“${v.meanings}”`;
+    if (v.compare) label = pairTitles[pairs.indexOf(v.compare)]?.data?.title ?? '…';
+    else if (v.meanings) label = `“${v.meanings}”`;
     else if (v.explore && v.filter.near) label = v.filter.near.name ? `${v.filter.near.name} · all dates` : 'What happened here';
     else if (v.explore && v.filter.time) label = `${formatRange(v.filter.time)} · everywhere`;
     else if (v.focus && v.focus !== v.topic) label = title(v.focus);
@@ -200,7 +203,7 @@ export function useMainContent(v: ViewState | null): MainChoice {
   const override = useApp((s) => s.layout);
   const cards = all ? showsCards(all.stats.placedShare) : false;
   // Only an open entry can swap. Cards topics keep their cards.
-  const eligible = !!v?.focus && !v.explore && !v.meanings && !cards;
+  const eligible = !!v?.focus && !v.explore && !v.meanings && !v.compare && !cards;
   const own = eligible && override && override.topic === v?.topic ? override.main : null;
   return { main: own ?? 'map', auto: 'map', overridden: !!own, reason: '', swappable: eligible };
 }
@@ -212,4 +215,19 @@ export function useEntryLite(id: NodeId | null, topic: NodeId | undefined) {
   const known = id ? all?.members.find((m) => m.id === id) : undefined;
   const r = useQuery({ ...q.lite(id ?? '', sources), enabled: !!id && !known });
   return known ?? (id ? r.data ?? null : null);
+}
+
+/** A comparison (compare-design.md): the pair, and the axis it is read on now. */
+export function useCompare(v: ViewState | null) {
+  const sources = useEnabledSources();
+  const r = useQuery({ ...q.compare(v?.compare ?? '', sources), enabled: !!v?.compare });
+  const c = r.data ?? null;
+  const align: 'calendar' | 'aligned' = c && c.mode !== 'figures' ? v?.align ?? (c.startAligned ? 'aligned' : 'calendar') : 'calendar';
+  return { compare: c, align, status: r.status };
+}
+
+/** The things worth comparing an entry with. */
+export function useComparePartners(id: NodeId | undefined) {
+  const sources = useEnabledSources();
+  return useQuery({ ...q.comparePartners(id ?? '', sources), enabled: !!id }).data ?? [];
 }

@@ -29,6 +29,10 @@ export const q = {
     queryOptions({ queryKey: ['sameTime', id, k(sources)], queryFn: () => data().sameTime(id, { sources }), staleTime: 5 * MIN }),
   explore: (f: Filter, sources: SourceId[]) =>
     queryOptions({ queryKey: ['explore', f, k(sources)], queryFn: () => data().explore(f, { sources }), staleTime: 5 * MIN }),
+  compare: (id: string, sources: SourceId[]) =>
+    queryOptions({ queryKey: ['compare', id, k(sources)], queryFn: () => data().compare(id, { sources }), staleTime: 10 * MIN }),
+  comparePartners: (id: string, sources: SourceId[]) =>
+    queryOptions({ queryKey: ['comparePartners', id, k(sources)], queryFn: () => data().comparePartners(id, { sources }), staleTime: 10 * MIN }),
   link: (id: string, topic: string | undefined, sources: SourceId[]) =>
     queryOptions({ queryKey: ['link', id, topic, k(sources)], queryFn: () => data().link(id, topic, { sources }), staleTime: 5 * MIN }),
 };

@@ -9,6 +9,8 @@ import type {
   Resolution, Source, SourceId, Strip, Suggestion, TextSeg, TopicPage, Works,
 } from './contract';
 import type { AtLapseData, Ctx, LinkPreview } from './port';
+import { COMPARES, COMPARE_NAMES } from '../../fixtures/compares';
+import type { Compare, ComparePartner } from '../domain/compare';
 import { distanceKm, bboxOf } from '../domain/geo';
 import { formatTime, overlaps, formatRange } from '../domain/time';
 
@@ -162,6 +164,21 @@ function nearestPlaceName(lon: number, lat: number, km: number): string {
     if (d <= km && (!best || d < best.d)) best = { d, name: e.place.name };
   }
   return best?.name ?? `${lat.toFixed(1)}°, ${lon.toFixed(1)}°`;
+}
+
+
+/** "A vs B", "A and B", "A & B", "A / B": the side each half names, if it names one. */
+function sideNamed(half: string): string | null {
+  const h = half.trim().toLowerCase();
+  for (const [id, names] of Object.entries(COMPARE_NAMES)) if (names.includes(h)) return id;
+  return null;
+}
+export function pairFor(q: string): string | null {
+  const parts = q.trim().split(/\s+(?:vs\.?|versus|and|&|with)\s+|\s*\/\s*|\s*⇄\s*/i);
+  if (parts.length !== 2) return null;
+  const [x, y] = parts.map(sideNamed);
+  if (!x || !y || x === y) return null;
+  return COMPARES.find((c) => (c.a.id === x && c.b.id === y) || (c.a.id === y && c.b.id === x))?.id ?? null;
 }
 
 export class StubData implements AtLapseData {
@@ -391,6 +408,23 @@ export class StubData implements AtLapseData {
     const h = HINGES.find((x) => (x.between[0] === a && x.between[1] === b) || (x.between[0] === b && x.between[1] === a));
     if (!h || !keep(h.src, on).length) return null;
     return { lonLat: [h.lon, h.lat], year: h.year, label: h.label, title: h.title, text: h.text, sources: keep(h.src, on) };
+  }
+
+  async compare(id: string): Promise<Compare | null> {
+    return delay(COMPARES.find((c) => c.id === id) ?? null);
+  }
+
+  async comparePair(q: string): Promise<string | null> {
+    return delay(pairFor(q), 10);
+  }
+
+  async comparePartners(id: string): Promise<ComparePartner[]> {
+    const out = COMPARES.filter((c) => c.a.id === id || c.b.id === id).map((c) => {
+      const other = c.a.id === id ? c.b : c.a;
+      const together = c.items.filter((x) => x.rung === 'together').length;
+      return { compare: c.id, title: other.title, note: together ? `${together} things together` : other.kind };
+    });
+    return delay(out, 10);
   }
 
   async homeTopic(id: string): Promise<string> {

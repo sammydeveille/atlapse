@@ -5,6 +5,7 @@ import type {
   ConnectionGroup, Entry, EntryLite, ExplorePage, Filter, Hinge, Lineage, Link, Works, LinkId, NodeId,
   Resolution, Source, SourceId, Strip, Suggestion, TopicPage,
 } from './contract';
+import type { Compare, ComparePartner } from '../domain/compare';
 
 /** Every call carries the reader's enabled sources (Settings > Sources). */
 export type Ctx = { sources: SourceId[]; signal?: AbortSignal };
@@ -28,6 +29,12 @@ export interface AtLapseData {
   explore(f: Filter, o: Ctx): Promise<ExplorePage>;
   link(id: LinkId, topic: NodeId | undefined, o: Ctx): Promise<LinkPreview | null>;
   hinge(id: LinkId, o: Ctx): Promise<Hinge | null>;
+  /** Two things side by side: the overlap ladder, threads and hinges (compare-design.md). Null when the pair isn't known. */
+  compare(id: string, o: Ctx): Promise<Compare | null>;
+  /** A typed term that names two things ("covid vs plague"): the pair's id, or null. */
+  comparePair(q: string, o: Ctx): Promise<string | null>;
+  /** The things worth comparing an entry with, best overlap first. */
+  comparePartners(id: NodeId, o: Ctx): Promise<ComparePartner[]>;
   /** The topic an entry opens in when reached from outside any topic. */
   homeTopic(id: NodeId): Promise<NodeId>;
 }

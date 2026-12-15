@@ -19,8 +19,15 @@ export type SearchOutcome = Resolution;
 
 /** Enter in the search field: resolves the term as in ui-spec.md §4.1. From a collection's page, the search joins it. */
 export async function search(query: string, collection?: CollectionId): Promise<SearchOutcome> {
-  const r = await data().resolve(query, ctx());
   const now = Date.now();
+  // One narrow rule, not a query parser: "A vs B", "A and B" that names a known pair opens the comparison.
+  const pair = await data().comparePair(query, ctx());
+  const cmp = pair ? await data().compare(pair, ctx()) : null;
+  if (cmp) {
+    dispatch({ type: 'searchStarted', id: newId(), query, title: `${cmp.a.title} ⇄ ${cmp.b.title}`, view: { v: 2, term: query, compare: cmp.id, filter: {} }, collection, now });
+    return { kind: 'topic', topic: cmp.a.id };
+  }
+  const r = await data().resolve(query, ctx());
   if (r.kind === 'topic') {
     const title = await titleOf(r.focus ?? r.topic);
     const view: ViewState = { v: 2, term: query, topic: r.topic, ...(r.focus ? { focus: r.focus } : {}), filter: {} };
@@ -84,6 +91,9 @@ export async function showAll(kind: 'near' | 'sameTime', entry: NodeId) {
   }
 }
 
+/** Compare the open entry (or topic) with another thing: a path step. */
+export const compareWith = (pair: string) => dispatch({ type: 'compare', pair, now: Date.now() });
+export const setAlign = (align: 'calendar' | 'aligned') => dispatch({ type: 'setAlign', align });
 export const clearFilter = () => dispatch({ type: 'clearFilter', now: Date.now() });
 export const goTo = (index: number) => dispatch({ type: 'goTo', index, now: Date.now() });
 export const zoomTimeline = (range: [number, number] | null) => dispatch({ type: 'zoomTimeline', range });
@@ -142,11 +152,12 @@ export async function openFromUrl(sid: SearchId, view: ViewState) {
   if (s.searches.some((x) => x.id === sid)) {
     dispatch({ type: 'openRecent', id: sid, now });
     const c = currentSearch(store.getState());
-    if (c && (view.topic || view.meanings)) dispatch({ type: 'restore', view, now });
+    if (c && (view.topic || view.meanings || view.compare)) dispatch({ type: 'restore', view, now });
     return;
   }
-  if (!view.topic && !view.meanings) return;
-  let title = view.meanings ? `“${view.meanings}”` : await titleOf(view.topic!);
+  if (!view.topic && !view.meanings && !view.compare) return;
+  const cmp = view.compare ? await data().compare(view.compare, ctx()) : null;
+  let title = cmp ? cmp.title : view.meanings ? `“${view.meanings}”` : await titleOf(view.topic!);
   if (view.explore && view.filter.time && !view.filter.near) title = `${formatRange(view.filter.time)}, everywhere`;
   dispatch({ type: 'searchStarted', id: sid, query: view.term ?? title, title, view, now });
 }

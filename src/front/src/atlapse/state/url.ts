@@ -20,6 +20,8 @@ export function encodeView(v: ViewState): string {
     if (v.filter.near.name) p.set('nn', v.filter.near.name);
   }
   if (v.explore) p.set('x', '1');
+  if (v.compare) p.set('cmp', v.compare);
+  if (v.align) p.set('al', v.align);
   return p.toString();
 }
 
@@ -50,6 +52,10 @@ export function decodeView(search: string): ViewState {
     if (nn) v.filter.near.name = nn;
   }
   if (p.get('x') === '1') v.explore = true;
+  const cmp = p.get('cmp');
+  if (cmp) v.compare = cmp;
+  const al = p.get('al');
+  if (al === 'calendar' || al === 'aligned') v.align = al;
   return v;
 }
 

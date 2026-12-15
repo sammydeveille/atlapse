@@ -13,6 +13,7 @@ import { TYPE_COLOR } from '../tokens';
 import { Prose } from '../ui/Prose';
 import { ReadMore } from '../ui/ReadMore';
 import { EntryImage, EntryShape, Icon, Row, Skeleton, SourceMark, SourcesDiffer, entryMeta } from '../ui/primitives';
+import { CompareButton } from './ComparePanel';
 
 const SHOWN_GROUPS = 3;
 /** Rows shown in a connection group before "Show N more". */
@@ -165,7 +166,10 @@ export function EntryPanel({ v }: { v: ViewState }) {
           <button className="at-ghost" aria-expanded={sourcesOpen} onClick={() => setSourcesOpen(!sourcesOpen)} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 40, padding: '0 10px', marginLeft: -10, fontSize: 13, color: 'var(--at-ink2)' }}>
             {Icon.list}{sourcesLine(recordIds, sources)}
           </button>
-          <button className="at-btn" aria-pressed={saved} onClick={() => void intents.toggleSave(e.id)}>{Icon.bookmark}{saved ? 'Saved' : 'Save'}</button>
+          <span style={{ display: 'flex', gap: 8 }}>
+            <CompareButton id={e.id} title={e.title} />
+            <button className="at-btn" aria-pressed={saved} onClick={() => void intents.toggleSave(e.id)}>{Icon.bookmark}{saved ? 'Saved' : 'Save'}</button>
+          </span>
         </div>
         {sourcesOpen && (
           <div className="at-card" style={{ display: 'flex', flexDirection: 'column' }}>

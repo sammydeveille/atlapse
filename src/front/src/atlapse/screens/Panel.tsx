@@ -11,16 +11,17 @@ import { TopicPanel } from './TopicPanel';
 import { EntryPanel } from './EntryPanel';
 import { ExplorePanel } from './ExplorePanel';
 import { MeaningsPanel } from './MeaningsPanel';
+import { ComparePanel } from './ComparePanel';
 
 /** What the panel reads, wherever it is shown. */
 export function PanelBody({ v }: { v: ViewState }) {
-  return v.meanings ? <MeaningsPanel term={v.meanings} /> : v.explore ? <ExplorePanel v={v} /> : v.focus ? <EntryPanel v={v} /> : <TopicPanel v={v} />;
+  return v.compare ? <ComparePanel v={v} /> : v.meanings ? <MeaningsPanel term={v.meanings} /> : v.explore ? <ExplorePanel v={v} /> : v.focus ? <EntryPanel v={v} /> : <TopicPanel v={v} />;
 }
 
 /** Back to the top whenever what is read changes. */
 export function useScrollReset(v: ViewState | null) {
   const scroller = useRef<HTMLDivElement>(null);
-  const key = v ? `${v.topic}|${v.focus}|${v.explore}|${JSON.stringify(v.filter)}|${v.meanings}` : '';
+  const key = v ? `${v.topic}|${v.focus}|${v.explore}|${JSON.stringify(v.filter)}|${v.meanings}|${v.compare}` : '';
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
   }, [key]);
@@ -35,7 +36,7 @@ export function Panel({ choice, onMapSlot }: { choice: MainChoice; onMapSlot: (e
 
   if (!v) return null;
   const wide = width > 420; // anything past the narrow width toggles back to narrow
-  const canClose = !!(v.focus || v.explore || v.filter.types?.length || v.filter.time || v.meanings);
+  const canClose = !!(v.compare || v.focus || v.explore || v.filter.types?.length || v.filter.time || v.meanings);
   const reading = choice.main === 'reading';
   return (
     <aside aria-label={reading ? 'Map panel' : 'Reading panel'} className="at-panel" style={{ width }} data-main={choice.main}>

@@ -9,7 +9,7 @@ import { timeAnchor } from '../domain/time';
 import type { MapMark, MapScene } from '../map/scene';
 import type { TimelineMark, TimelineScene } from '../timeline/TimelineEngine';
 import type { PaletteName, ThemeName } from '../tokens';
-import { useApp, useEntry, useExplore, useSearch, useStrips, useTopic, useTopicAll, useView } from './index';
+import { useApp, useCompare, useEntry, useExplore, useSearch, useStrips, useTopic, useTopicAll, useView } from './index';
 import { data } from '../data/source';
 
 const mark = (e: EntryLite, label = false): MapMark | null =>
@@ -67,6 +67,7 @@ export function useScenes() {
   const strips = useStrips(v?.focus && !v.explore ? v.focus : undefined, !!entry);
   const explore = useExplore(v).data;
   const hinge = useHinge();
+  const { compare } = useCompare(v);
 
   return useMemo(() => {
     const base = { theme, palette, interactive: true, light: [] as MapMark[], emphasis: {} as MapScene['emphasis'] };
@@ -77,6 +78,32 @@ export function useScenes() {
 
     if (!v || page === 'library') {
       map = { ...base, marks: [], camera: { kind: 'idleSpin' }, cameraKey: 'start', interactive: false };
+      return { map, timeline, cards };
+    }
+    if (v.compare) {
+      // Two things side by side: A's places solid, B's light, the strongest hinge ringed in clay.
+      // The timeline is drawn by the Threads drawer instead (compare-design.md §3).
+      if (!compare) {
+        map = { ...base, marks: [], camera: { kind: 'idleSpin' }, cameraKey: 'cmp-loading', interactive: false };
+        return { map, timeline, cards };
+      }
+      // Labels only where they won't pile up: the hinge's place, and places far from it.
+      const h = compare.hinges.find((x) => x.lonLat);
+      const far = (r: { lon: number; lat: number }) => !h?.lonLat || Math.hypot(r.lon - h.lonLat[0], (r.lat - h.lonLat[1]) * 1.4) > 18;
+      const markOf = (side: 'a' | 'b') => compare.rows.filter((r) => r[side].length).map((r): MapMark => ({
+        id: `cmp:${side}:${r.place}`, type: compare.mode === 'figures' ? 'place' : compare[side].type, title: r.place,
+        lon: r.lon, lat: r.lat, importance: r.a.length && r.b.length ? 0.9 : 0.5,
+        label: (side === 'a' || !r.a.length) && (r.place === h?.place || far(r)),
+      }));
+      const pts = compare.rows.map((r) => ({ lon: r.lon, lat: r.lat }));
+      map = {
+        ...base,
+        marks: markOf('a'),
+        light: markOf('b'),
+        emphasis: h?.lonLat ? { hinge: { lonLat: h.lonLat, label: h.label } } : {},
+        camera: { kind: 'fit', bbox: bboxOf(pts)!, maxZoom: 5 },
+        cameraKey: `cmp:${compare.id}`,
+      };
       return { map, timeline, cards };
     }
     if (v.meanings) {
@@ -169,5 +196,5 @@ export function useScenes() {
     }
     if (nothingToMap) cards = topic.members;
     return { map, timeline, cards };
-  }, [v, page, theme, palette, topic, all, entry, strips.near, strips.sameTime, explore, hinge]);
+  }, [v, page, theme, palette, topic, all, entry, strips.near, strips.sameTime, explore, hinge, compare]);
 }

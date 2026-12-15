@@ -7,6 +7,7 @@ import type {
   ConnectionGroup, Entry, EntryLite, ExplorePage, Filter, Hinge, Lineage, Resolution, Source, Strip, Suggestion, TopicPage, Works,
 } from './contract';
 import type { AtLapseData, Ctx, LinkPreview } from './port';
+import type { Compare, ComparePartner } from '../domain/compare';
 
 export const DEFAULT_API_URL = 'http://localhost:4100';
 
@@ -73,6 +74,11 @@ export class HttpData implements AtLapseData {
   hinge(id: string, o: Ctx): Promise<Hinge | null> {
     return this.get(routes.hinge, { id }, this.src(o), o.signal, true);
   }
+  // Comparison is a design mockup on the stub only: the API has no route for it yet.
+  async compare(): Promise<Compare | null> { return null; }
+  async comparePair(): Promise<string | null> { return null; }
+  async comparePartners(): Promise<ComparePartner[]> { return []; }
+
   async homeTopic(id: string): Promise<string> {
     return (await this.get<{ topic: string }>(routes.homeTopic, { id }, {})).topic;
   }

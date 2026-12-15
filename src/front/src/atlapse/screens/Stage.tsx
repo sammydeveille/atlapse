@@ -4,7 +4,7 @@
 // expands into the lineage. When an entry reads first, the reading takes the
 // main area and the same map instance follows a slot in the panel.
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { intents, useApp, useLineage, useTopicAll, useView, useWorks, type MainChoice } from '../hooks';
+import { intents, useApp, useCompare, useLineage, useTopicAll, useView, useWorks, type MainChoice } from '../hooks';
 import { useScenes } from '../hooks/scenes';
 import { MapHost } from '../map/MapHost';
 import { TimelineHost } from '../timeline/TimelineHost';
@@ -14,6 +14,7 @@ import { Start } from './Start';
 import { Cards } from './Cards';
 import { Lineage } from './Lineage';
 import { HoverTile } from './HoverTile';
+import { FiguresView, ThreadsDrawer } from './Threads';
 import { PanelBody, useScrollReset } from './Panel';
 
 /** Pins the map over the panel's slot while the reading has the main area. */
@@ -48,6 +49,8 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
   const page = useApp((s) => s.page);
   const lineageOpen = useApp((s) => s.prefs.lineageOpen);
   const { map, timeline, cards } = useScenes();
+  const { compare, align } = useCompare(page === 'search' ? v : null);
+  const comparing = page === 'search' && !!v?.compare;
   const { lineage, available, status: lineageStatus, drawable } = useLineage(page === 'search' ? v?.topic : undefined);
   const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null);
   const [tlTip, setTlTip] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -58,7 +61,7 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
   const gathering = page === 'search' && !!v?.topic && topicAll.isPending;
   const reading = !!v && page === 'search' && choice.main === 'reading';
   const follow = useFollow(reading ? mapSlot : null);
-  const showTimeline = !!(timeline && page === 'search' && v);
+  const showTimeline = !!(timeline && page === 'search' && v && !comparing);
   // The lineage is read as soon as the topic is (before any click), and opens only once it is ready.
   const lineageReady = available && lineageStatus === 'success' && drawable;
   const lineagePending = available && lineageStatus === 'pending';
@@ -71,13 +74,13 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
   const pendingOnly = !anyReady && (lineagePending || works.pending);
   const upLabel = tab === 'works' ? 'Show works' : 'Show lineage';
 
-  const onClick = useCallback(({ id }: { id: string }) => void intents.openAnywhere(id), []);
+  const onClick = useCallback(({ id }: { id: string }) => { if (!id.startsWith('cmp:')) void intents.openAnywhere(id); }, []);
   const onClickEmpty = useCallback(({ lonLat }: { lonLat: [number, number] }) => {
-    if (v && !v.meanings) intents.clickMap(lonLat);
+    if (v && !v.meanings && !v.compare) intents.clickMap(lonLat);
   }, [v]);
   const onHover = useCallback(({ id, x, y }: { id: string | null; x: number; y: number }) => setTip(id ? { id, x, y } : null), []);
 
-  const tipMark = tip ? [...map.marks, ...map.light].find((m) => m.id === tip.id) : null;
+  const tipMark = tip && !tip.id.startsWith('cmp:') ? [...map.marks, ...map.light].find((m) => m.id === tip.id) : null;
 
   return (
     <>
@@ -95,8 +98,10 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
             <div className="at-caption" role="status">Gathering entries from Wikipedia and Wikidata…</div>
           </>
         )}
+        {comparing && compare?.mode === 'figures' && <FiguresView c={compare} />}
         {isStart && <Start />}
       </div>
+      {comparing && compare && compare.mode !== 'figures' && <ThreadsDrawer c={compare} align={align} />}
       {showLineage && v && timeline && <Lineage v={v} lineage={lineage} status={lineageStatus} range={timeline.range}
         tabs={{ tab, lineage: lineageReady, works: works.available ? works.works ?? null : null, who: works.who?.title ?? null }} />}
       {showTimeline && v && timeline && (

@@ -21,6 +21,8 @@ export type Event =
   | { type: 'goTo'; index: number; now: number }
   | { type: 'restore'; view: ViewState; now: number }
   | { type: 'zoomTimeline'; range: [number, number] | null }
+  | { type: 'compare'; pair: string; now: number }
+  | { type: 'setAlign'; align: 'calendar' | 'aligned' }
   | { type: 'newSearch' }
   | { type: 'openRecent'; id: SearchId; now: number }
   | { type: 'closeSearch'; id: SearchId }
@@ -143,6 +145,8 @@ export function reducer(s: AppState, e: Event): AppState {
       return moveTo(s, e.now, (_v, path) => navigate(path, { v: 2, topic: e.topic, filter: {} }));
     case 'closeEntry':
       return moveTo(s, e.now, (v, path) => {
+        // Closing a comparison goes back to where it was started from.
+        if (v.compare) return path.length > 1 ? path.slice(0, -1) : null;
         if (v.focus) return navigate(path, { ...v, focus: undefined });
         if (v.explore) {
           const back = [...path].reverse().find((p) => !p.view.explore && p.view.topic === v.topic);
@@ -178,6 +182,15 @@ export function reducer(s: AppState, e: Event): AppState {
       const last = c.path[c.path.length - 1];
       const view = { ...last.view, timelineRange: e.range ?? undefined };
       return withSearch(s, { ...c, path: [...c.path.slice(0, -1), { ...last, view }] });
+    }
+    case 'compare':
+      return moveTo(s, e.now, (v, path) => navigate(path, { v: 2, topic: v.topic, focus: v.focus, filter: {}, compare: e.pair }));
+    case 'setAlign': {
+      const c = currentSearch(s);
+      if (!c) return s;
+      const last = c.path[c.path.length - 1];
+      if (!last.view.compare) return s;
+      return withSearch(s, { ...c, path: [...c.path.slice(0, -1), { ...last, view: { ...last.view, align: e.align } }] });
     }
     case 'newSearch':
       return { ...s, currentId: null, page: 'search' };
