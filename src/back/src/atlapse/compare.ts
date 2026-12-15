@@ -60,7 +60,7 @@ export function coarse(description?: string): boolean {
   if (!description) return false;
   const d = description.toLowerCase();
   if (/^(city|town|village|municipality|commune|capital|borough|neighbou?rhood|suburb|port|hamlet|quarter|district of)\b/.test(d)) return false;
-  return /\b(country|continent|sovereign state|confederation|empire|kingdom|federation|republic|region|historical state|former state|state in|state of|province|realm)\b/.test(d);
+  return /\b(country|continent|sovereign state|confederation|empire|kingdom|federation|republic|region|historical state|former state|state in|state of|province|realm|sea|ocean|gulf|bay|strait|river|mountain range)\b/.test(d);
 }
 
 /** Same rule as the front end's domain/compare.ts prefersAligned: under 10% of the shorter span. */
@@ -260,6 +260,8 @@ export class Comparer {
     const members = (t?.members ?? []).map((m) => this.c.nodes.get(m)).filter((m): m is Node => !!m && m.id !== n.id && !!m.place && !!m.time
       && (m.type === 'event' || m.type === 'work') && (m.time.y2 ?? m.time.y) - m.time.y <= 3 && m.time.y >= lo && m.time.y <= hi)
       .sort((x, y) => (t!.score[y.id] ?? 0) - (t!.score[x.id] ?? 0)).slice(0, 24);
+    // Their places' descriptions say which are too broad (a country, a sea): labels are one light, cached read.
+    await this.c.ensureLabels([...new Set(members.map((m) => m.placeFrom).filter((x): x is string => !!x && !this.c.look.label(x)?.description))]).catch(() => {});
     for (const m of members) {
       if (m.placeFrom && m.placeFrom !== m.id && coarse(this.c.look.label(m.placeFrom)?.description)) continue;
       const at = m.time!.y + ((m.time!.m ?? 1) - 1) / 12;

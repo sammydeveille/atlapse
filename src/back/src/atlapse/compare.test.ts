@@ -202,6 +202,7 @@ describe('Places too broad to meet in', () => {
     expect(coarse('country in Western Europe')).toBe(true);
     expect(coarse('city in the state of New York, United States')).toBe(false);
     expect(coarse('capital and largest city of France')).toBe(false);
+    expect(coarse('marginal mediterranean sea of the Atlantic Ocean')).toBe(true);
     expect(coarse(undefined)).toBe(false);
   });
 });

@@ -86,7 +86,8 @@ export function ComparePanel({ v }: { v: ViewState }) {
 
       <section className="at-section" style={{ paddingTop: 12, gap: 6 }}>
         <span className="at-row-meta">From Wikipedia and Wikidata. “Same place” and “same time” rows are computed from where and when each was, never a claim that they met.</span>
-        <span className="at-cmp-mock">Mockup data, written by hand for this design. Not ingested.</span>
+        {/* The stub's pairs are written by hand; the API's pairs are Wikidata ids. */}
+        {!/^Q\d+~Q\d+$/.test(c.id) && <span className="at-cmp-mock">Mockup data, written by hand for this design. Not ingested.</span>}
       </section>
     </div>
   );
