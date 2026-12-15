@@ -193,3 +193,15 @@ describe('Over HTTP', () => {
     await app.close();
   });
 });
+
+describe('Places too broad to meet in', () => {
+  it('countries, continents and confederations do not count; towns do', async () => {
+    const { coarse } = await import('./compare');
+    expect(coarse('confederation of 39 German-speaking states in Central Europe')).toBe(true);
+    expect(coarse('continent on Earth')).toBe(true);
+    expect(coarse('country in Western Europe')).toBe(true);
+    expect(coarse('city in the state of New York, United States')).toBe(false);
+    expect(coarse('capital and largest city of France')).toBe(false);
+    expect(coarse(undefined)).toBe(false);
+  });
+});

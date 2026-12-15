@@ -51,6 +51,18 @@ const reach = (v: Visit): [number, number] => (v.t1 > v.t0 ? [v.t0, v.t1] : [v.t
 /** "COVID-19 pandemic in Italy" → "Italy". */
 const placeName = (name: string, side: Node) => name.replace(new RegExp(`^${side.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+(in|on)\\s+(the\\s+)?`, 'i'), '');
 
+/**
+ * A place too broad to say two people were in the same place: a country, a
+ * continent, a confederation. Read from its Wikidata description; towns
+ * described as "city in the state of …" are not.
+ */
+export function coarse(description?: string): boolean {
+  if (!description) return false;
+  const d = description.toLowerCase();
+  if (/^(city|town|village|municipality|commune|capital|borough|neighbou?rhood|suburb|port|hamlet|quarter|district of)\b/.test(d)) return false;
+  return /\b(country|continent|sovereign state|confederation|empire|kingdom|federation|republic|region|historical state|former state|state in|state of|province|realm)\b/.test(d);
+}
+
 /** Same rule as the front end's domain/compare.ts prefersAligned: under 10% of the shorter span. */
 export function prefersAligned(a: [number, number], b: [number, number]): boolean {
   const o = overlap(a, b);
@@ -233,7 +245,7 @@ export class Comparer {
     const where = new Map(places.filter((p) => p.place).map((p) => [p.id, p]));
     const add = (to: string, t0: number, t1: number) => {
       const p = where.get(to);
-      if (p?.place) out.push({ side, place: p.type === 'place' ? p.title : p.place.name, lon: p.place.lon, lat: p.place.lat, t0, t1, from: to });
+      if (p?.place && !coarse(p.summary)) out.push({ side, place: p.type === 'place' ? p.title : p.place.name, lon: p.place.lon, lat: p.place.lat, t0, t1, from: to });
     };
     for (const p of points) add(p.to, p.at, p.at);
     for (const s of stays) add(s.to, s.t0, Math.max(s.t0, s.t1));
@@ -249,6 +261,7 @@ export class Comparer {
       && (m.type === 'event' || m.type === 'work') && (m.time.y2 ?? m.time.y) - m.time.y <= 3 && m.time.y >= lo && m.time.y <= hi)
       .sort((x, y) => (t!.score[y.id] ?? 0) - (t!.score[x.id] ?? 0)).slice(0, 24);
     for (const m of members) {
+      if (m.placeFrom && m.placeFrom !== m.id && coarse(this.c.look.label(m.placeFrom)?.description)) continue;
       const at = m.time!.y + ((m.time!.m ?? 1) - 1) / 12;
       out.push({ side, place: m.place!.name, lon: m.place!.lon, lat: m.place!.lat, t0: at, t1: at, from: m.id });
     }
