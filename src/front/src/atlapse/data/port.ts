@@ -2,10 +2,9 @@
 // StubData implements it today over hand-written fixtures. HttpData will
 // implement it over the API in the back end phase, with no change to screens.
 import type {
-  ConnectionGroup, Entry, EntryLite, ExplorePage, Filter, Hinge, Lineage, Link, Works, LinkId, NodeId,
+  Compare, ComparePartner, ConnectionGroup, Entry, EntryLite, ExplorePage, Filter, Hinge, Lineage, Link, Works, LinkId, NodeId,
   Resolution, Source, SourceId, Strip, Suggestion, TopicPage,
 } from './contract';
-import type { Compare, ComparePartner } from '../domain/compare';
 
 /** Every call carries the reader's enabled sources (Settings > Sources). */
 export type Ctx = { sources: SourceId[]; signal?: AbortSignal };

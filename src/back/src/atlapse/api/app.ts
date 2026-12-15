@@ -29,6 +29,9 @@ export function handlers(s: Service): Record<RouteId, Handler> {
     explore: (_, q) => s.explore(queryToFilter(q), q),
     link: (p, q) => s.link(p.id, q.topic, q),
     hinge: (p, q) => s.hinge(p.id, q),
+    compare: (p, q) => s.compare(p.id, q),
+    comparePair: (_, q) => s.comparePair(q.q),
+    comparePartners: (p, q) => s.comparePartners(p.id, q),
   };
 }
 

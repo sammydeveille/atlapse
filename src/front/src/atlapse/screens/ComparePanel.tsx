@@ -113,7 +113,7 @@ export function CompareButton({ id, title }: { id: string; title: string }) {
               <span className="at-row-meta">{p.note}</span>
             </button>
           ))}
-          {!partners.length && <div className="at-row-meta" style={{ padding: '4px 10px' }}>Nothing to compare with in the demo data.</div>}
+          {!partners.length && <div className="at-row-meta" style={{ padding: '4px 10px' }}>Nothing to compare with yet.</div>}
           <div className="at-row-meta" style={{ padding: '6px 10px 4px' }}>Or type two things in a new search, like “covid vs plague”.</div>
         </div>
       )}

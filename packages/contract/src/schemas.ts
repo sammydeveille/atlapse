@@ -246,3 +246,101 @@ export type Works = z.infer<typeof Works>;
 
 export const HomeTopic = z.object({ topic: z.string() });
 export type HomeTopic = z.infer<typeof HomeTopic>;
+
+// ── Comparing two things ───────────────────────────────────────────────
+// "Same clock, two threads": one shared time axis, A and B each draw a
+// thread on it, and wherever they touch is a hinge (compare-design.md).
+
+/** The overlap ladder, time first. */
+export const Rung = z.enum(['together', 'sameBoth', 'sameTime', 'samePlace', 'echo']);
+export type Rung = z.infer<typeof Rung>;
+/** What the threads show: lives that move between places, spreads that reach places, or figures. */
+export const CompareMode = z.enum(['lives', 'spread', 'figures']);
+export type CompareMode = z.infer<typeof CompareMode>;
+export const CompareSideId = z.enum(['a', 'b']);
+export type CompareSideId = z.infer<typeof CompareSideId>;
+
+const Stay = z.tuple([z.number(), z.number()]);
+
+export const CompareSide = z.object({
+  id: z.string(),
+  title: z.string(),
+  short: z.string(),
+  type: EntryType,
+  kind: z.string(),
+  /** Fractional years: a month is a twelfth. */
+  span: Stay,
+  /** The time counted as zero in the aligned view (birth, founding, first record). */
+  zero: z.number(),
+  /** The topic the side opens in, when it can be opened. */
+  topic: z.string().optional(),
+});
+export type CompareSide = z.infer<typeof CompareSide>;
+
+/** One place row in the threads chart: when each side was there (a stay, or an arrival as [t, t]). */
+export const ThreadRow = z.object({ place: z.string(), lon: z.number(), lat: z.number(), a: z.array(Stay), b: z.array(Stay) });
+export type ThreadRow = z.infer<typeof ThreadRow>;
+
+export const CompareItem = z.object({
+  rung: Rung,
+  title: z.string(),
+  when: z.string(),
+  where: z.string().optional(),
+  t: z.number(),
+  type: EntryType,
+  src: z.array(SourceId),
+  /** The entry the row opens. */
+  entry: z.string().optional(),
+  note: z.string().optional(),
+});
+export type CompareItem = z.infer<typeof CompareItem>;
+
+/** Where the two touch. `t2` ends a stretch in the calendar view. */
+export const CompareHinge = z.object({
+  t: z.number(),
+  t2: z.number().optional(),
+  place: z.string().optional(),
+  lonLat: z.tuple([z.number(), z.number()]).optional(),
+  label: z.string(),
+});
+export type CompareHinge = z.infer<typeof CompareHinge>;
+
+export const Series = z.object({
+  measure: z.string(),
+  unit: z.string(),
+  note: z.string(),
+  a: z.array(Stay),
+  b: z.array(Stay),
+});
+export type Series = z.infer<typeof Series>;
+export const SideEvent = z.object({ side: CompareSideId, t: z.number(), title: z.string() });
+export type SideEvent = z.infer<typeof SideEvent>;
+
+export const Compare = z.object({
+  id: z.string(),
+  title: z.string(),
+  a: CompareSide,
+  b: CompareSide,
+  mode: CompareMode,
+  verdict: z.string(),
+  /** The aligned view's name: "At the same age", "Since first record". None for figures. */
+  alignLabel: z.string().optional(),
+  /** Aligned units: years (lives) or months (spreads). */
+  alignUnit: z.enum(['year', 'month']).optional(),
+  /** Open in the aligned view: the calendar overlap is under 10% of the shorter span. */
+  startAligned: z.boolean(),
+  rows: z.array(ThreadRow),
+  hinges: z.array(CompareHinge),
+  items: z.array(CompareItem),
+  series: Series.optional(),
+  events: z.array(SideEvent).optional(),
+  sources: z.array(SourceId),
+});
+export type Compare = z.infer<typeof Compare>;
+
+export const ComparePartner = z.object({ compare: z.string(), title: z.string(), note: z.string() });
+export type ComparePartner = z.infer<typeof ComparePartner>;
+
+/** A typed term that names two things ("covid vs plague"): the pair's id, or null. */
+export const ComparePair = z.object({ id: z.string().nullable() });
+export type ComparePair = z.infer<typeof ComparePair>;

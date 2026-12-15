@@ -4,7 +4,7 @@
 // schemas coerce; lists are comma-separated.
 import { z } from 'zod';
 import {
-  ConnectionGroup, Entry, EntryLite, EntryType, ExplorePage, Filter, Hinge, HomeTopic, Lineage, Works, LinkPreview,
+  Compare, ComparePair, ComparePartner, ConnectionGroup, Entry, EntryLite, EntryType, ExplorePage, Filter, Hinge, HomeTopic, Lineage, Works, LinkPreview,
   Resolution, Source, Strip, Suggestion, TopicPage,
 } from './schemas';
 
@@ -99,6 +99,18 @@ export const routes = {
   hinge: r({
     id: 'hinge', method: 'GET', path: '/links/:id/hinge', summary: 'The entry two topics share across a link, or null',
     params: z.object({ id: z.string() }), query: z.object({ ...sourcesQ }), response: Hinge.nullable(),
+  }),
+  compare: r({
+    id: 'compare', method: 'GET', path: '/compare/:id', summary: 'Two things on one clock: the overlap ladder, threads and hinges. The id is "<A>~<B>". Null when either is unknown',
+    params: z.object({ id: z.string() }), query: z.object({ ...sourcesQ }), response: Compare.nullable(),
+  }),
+  comparePair: r({
+    id: 'comparePair', method: 'GET', path: '/compare-pair', summary: 'A typed term that names two things ("covid vs plague"): the pair id, or null',
+    query: z.object({ q: z.string(), ...sourcesQ }), response: ComparePair,
+  }),
+  comparePartners: r({
+    id: 'comparePartners', method: 'GET', path: '/entries/:id/compare-partners', summary: 'Things worth comparing an entry with, best overlap first',
+    params: z.object({ id: z.string() }), query: z.object({ ...sourcesQ }), response: z.array(ComparePartner),
   }),
 } as const satisfies Record<string, RouteDef>;
 

@@ -2,9 +2,10 @@
 // model. Same rules as the front end's StubData (source filtering, true
 // totals, the two strips, hinges) so swapping the adapter changes no screen.
 import type {
-  ConnectionGroup, Entry, EntryLite, EntryType, ExplorePage, Fact, Filter, Hinge, Lineage, LineageLink, LineageNode, Link, LinkPreview,
+  Compare, ComparePartner, ConnectionGroup, Entry, EntryLite, EntryType, ExplorePage, Fact, Filter, Hinge, Lineage, LineageLink, LineageNode, Link, LinkPreview,
   Meaning, PlacedLite, Resolution, Source, SourceId, SourceRecord, Strip, Suggestion, TextSeg, TopicPage, Works,
 } from '@atlapse/contract';
+import { Comparer } from './compare';
 import { NEAR_KM, SAME_TIME_YEARS, STRIP_SIZE } from './config';
 import type { Corpus, TopicModel } from './model/corpus';
 import { factsOf, namesAnIdea, PREDICATES, typedEdges, type Node } from './model/derive';
@@ -111,8 +112,11 @@ const INFOBOX_LINEAGE: { re: RegExp; dir: 'back' | 'fwd'; label: string }[] = [
 ];
 
 export class Service {
+  private comparer: Comparer;
   /** `onTopic`: a topic is complete, with its members by relevance (the read-ahead starts from there). */
-  constructor(private c: Corpus, private o: { warm: string[]; onTopic?: (seed: string, ranked: string[]) => void }) {}
+  constructor(private c: Corpus, private o: { warm: string[]; onTopic?: (seed: string, ranked: string[]) => void }) {
+    this.comparer = new Comparer(c, (id) => this.homeTopic(id));
+  }
 
   async sources(): Promise<Source[]> {
     return SOURCES;
@@ -524,6 +528,22 @@ export class Service {
       text,
       sources: keep(l.kind === 'prose' ? [TEXT, FACTS] : [FACTS], on),
     };
+  }
+
+  // ── Comparing two things ─────────────────────────────────────────────
+
+  /** Two things on one clock (compare.ts). The id is "<A>~<B>". */
+  async compare(id: string, o: Ctx): Promise<Compare | null> {
+    return this.comparer.compare(id, onOf(o));
+  }
+
+  /** A typed term that names two things: the pair's id, or null. */
+  async comparePair(q: string): Promise<{ id: string | null }> {
+    return { id: await this.comparer.pair(q) };
+  }
+
+  async comparePartners(id: string, o: Ctx): Promise<ComparePartner[]> {
+    return this.comparer.partners(id, onOf(o));
   }
 
   // ── Search ───────────────────────────────────────────────────────────

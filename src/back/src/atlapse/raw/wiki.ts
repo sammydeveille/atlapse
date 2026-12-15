@@ -31,6 +31,8 @@ export type TitleInfo = { asked: string; title: string; qid?: string; disambigua
 export type ParsedPage = { title: string; pageid: number; text: string };
 export type AroundHit = { qid: string; sitelinks: number };
 export type WorkHit = { qid: string; sitelinks: number; pid: string };
+/** `t`: a fractional year (a month is a twelfth). */
+export type PartHit = { qid: string; title: string; sitelinks: number; t: number; place: string; lon: number; lat: number };
 /** Ties from a work to the person behind it: creator, performer, author, composer, director. */
 export const WORK_PROPS = ['P170', 'P175', 'P50', 'P86', 'P57'];
 export type ImageInfo = { url?: string; thumb?: string; descriptionUrl?: string; artist?: string; licence?: string; credit?: string };
@@ -329,6 +331,28 @@ export class Raw {
     });
   }
 
+  /**
+   * The dated, placed parts of a happening that spread (a pandemic by
+   * country, a war by front): items that are part of it or that it lists as
+   * parts, with their start and the place they are in. For comparisons.
+   */
+  parts(qid: string, limit = 400): Promise<RawRecord<PartHit[]>> {
+    const query = `SELECT ?item ?itemLabel ?sl ?t ?place ?placeLabel ?coord WHERE {
+      { ?item wdt:P361 wd:${qid} } UNION { wd:${qid} wdt:P527 ?item }
+      ?item wdt:P580|wdt:P585|wdt:P571 ?t .
+      { ?item wdt:P625 ?coord . BIND(?item AS ?place) } UNION { ?item wdt:P276 ?place . ?place wdt:P625 ?coord }
+        UNION { ?item wdt:P17 ?place . ?place wdt:P625 ?coord }
+      ?item wikibase:sitelinks ?sl .
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+    } ORDER BY DESC(?sl) LIMIT ${limit}`;
+    const url = `${WDQS}?query=${encodeURIComponent(query)}`;
+    return this.cached(`wdqs:parts:${qid}:${limit}`, this.o.ttl.discovery, WDQS, async () => {
+      type B = Record<'item' | 'itemLabel' | 'sl' | 't' | 'place' | 'placeLabel' | 'coord', { value: string } | undefined>;
+      const r = await this.get<{ results: { bindings: B[] } }>(url, 'application/sparql-results+json', 50_000);
+      return partHits(r.results.bindings);
+    });
+  }
+
   // ── Commons ────────────────────────────────────────────────────────
 
   /** A file's URL, thumbnail, author and licence. */
@@ -414,4 +438,31 @@ function lightValue(pid: string, v: { value: string; type: string; datatype?: st
   }
   if (pid === 'P18' && v.type === 'uri') return decodeURIComponent(v.value.split('/').pop()!).replace(/_/g, ' ');
   return v.type === 'literal' ? v.value : undefined;
+}
+
+/** SPARQL dateTime ("2020-01-30T00:00:00Z", "-1346-…") → a fractional astronomical year. */
+export function sparqlYear(v: string): number | undefined {
+  const m = /^(-?)(\d+)-(\d\d)-(\d\d)/.exec(v);
+  if (!m) return undefined;
+  let y = Number(m[2]);
+  if (m[1] === '-') y = 1 - y;
+  const mo = Number(m[3]) || 1, d = Number(m[4]) || 1;
+  return y + (mo - 1) / 12 + (d - 1) / 365;
+}
+
+/** Query rows → one hit per item: the first dated, placed row, items' own coordinates first. */
+export function partHits(rows: Record<string, { value: string } | undefined>[]): PartHit[] {
+  const out = new Map<string, PartHit>();
+  for (const b of rows) {
+    const qid = b.item?.value.split('/').pop();
+    const t = b.t ? sparqlYear(b.t.value) : undefined;
+    const c = b.coord ? /Point\(([-\d.eE]+) ([-\d.eE]+)\)/.exec(b.coord.value) : null;
+    if (!qid || t === undefined || !c) continue;
+    const own = b.place?.value === b.item?.value;
+    const had = out.get(qid);
+    if (had && !own) continue;
+    const title = b.itemLabel?.value ?? qid;
+    out.set(qid, { qid, title, sitelinks: Number(b.sl?.value ?? 0), t: had ? Math.min(had.t, t) : t, place: b.placeLabel?.value ?? title, lon: Number(c[1]), lat: Number(c[2]) });
+  }
+  return [...out.values()];
 }

@@ -2,6 +2,7 @@
 // The async ones fetch what they need through the data port, then hand the
 // pure reducer an event.
 import type { EntryType, LinkId, Meaning, NodeId, Resolution } from '../data/contract';
+import { splitPair } from '../data/contract';
 import { data } from '../data/source';
 import { formatRange } from '../domain/time';
 import { currentSearch, currentView } from './reducer';
@@ -20,9 +21,9 @@ export type SearchOutcome = Resolution;
 /** Enter in the search field: resolves the term as in ui-spec.md §4.1. From a collection's page, the search joins it. */
 export async function search(query: string, collection?: CollectionId): Promise<SearchOutcome> {
   const now = Date.now();
-  // One narrow rule, not a query parser: "A vs B", "A and B" that names a known pair opens the comparison.
-  const pair = await data().comparePair(query, ctx());
-  const cmp = pair ? await data().compare(pair, ctx()) : null;
+  // One narrow rule, not a query parser: "A vs B", "A and B" that names two things opens the comparison.
+  const pair = splitPair(query) ? await data().comparePair(query, ctx()).catch(() => null) : null;
+  const cmp = pair ? await data().compare(pair, ctx()).catch(() => null) : null;
   if (cmp) {
     dispatch({ type: 'searchStarted', id: newId(), query, title: `${cmp.a.title} ⇄ ${cmp.b.title}`, view: { v: 2, term: query, compare: cmp.id, filter: {} }, collection, now });
     return { kind: 'topic', topic: cmp.a.id };

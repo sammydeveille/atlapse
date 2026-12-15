@@ -8,6 +8,7 @@ import type {
   ConnectionGroup, Entry, EntryLite, EntryType, ExplorePage, Fact, Filter, Hinge, Lineage, LineageLink, LineageNode, Link,
   Resolution, Source, SourceId, Strip, Suggestion, TextSeg, TopicPage, Works,
 } from './contract';
+import { splitPair } from './contract';
 import type { AtLapseData, Ctx, LinkPreview } from './port';
 import { COMPARES, COMPARE_NAMES } from '../../fixtures/compares';
 import type { Compare, ComparePartner } from '../domain/compare';
@@ -174,9 +175,9 @@ function sideNamed(half: string): string | null {
   return null;
 }
 export function pairFor(q: string): string | null {
-  const parts = q.trim().split(/\s+(?:vs\.?|versus|and|&|with)\s+|\s*\/\s*|\s*⇄\s*/i);
-  if (parts.length !== 2) return null;
-  const [x, y] = parts.map(sideNamed);
+  const p = splitPair(q);
+  if (!p) return null;
+  const [x, y] = [p.a, p.b].map(sideNamed);
   if (!x || !y || x === y) return null;
   return COMPARES.find((c) => (c.a.id === x && c.b.id === y) || (c.a.id === y && c.b.id === x))?.id ?? null;
 }
