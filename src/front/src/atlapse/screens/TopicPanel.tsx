@@ -56,7 +56,7 @@ export function TopicPanel({ v }: { v: ViewState }) {
         <Prose segs={t.lead} topic={t.seed} onFollow={(link, to, out) => void intents.follow(link, to, out)} />
       </ReadMore>
       <TypeFilter style={sections} chip={chip} total={allCount} counts={counts} onPick={(ty) => intents.setTypes(ty ? [ty] : [])} />
-      {v.filter.time && <div className="at-note">Showing {formatRange(v.filter.time)}. Clear the range with × on the timeline, or with the panel ×.</div>}
+      {v.filter.time && <div className="at-note">Showing {formatRange(v.filter.time)}. Move along the timeline to walk through time, or press Reset to see every year.</div>}
       {t.members.length === 0 && <p className="at-muted">Nothing in this topic matches.</p>}
       {ENTRY_TYPES.filter((ty) => t.members.some((m) => m.type === ty)).map((ty) => {
         const rows = t.members.filter((m) => m.type === ty);

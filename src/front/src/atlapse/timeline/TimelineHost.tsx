@@ -4,9 +4,8 @@ import { TimelineEngine, type TimelineEvents, type TimelineScene } from './Timel
 
 type Props = {
   scene: TimelineScene;
-  onBrush: (p: TimelineEvents['brush']) => void;
+  onBracket: (p: TimelineEvents['bracket']) => void;
   onClick: (p: TimelineEvents['click']) => void;
-  onRegionClick: (p: TimelineEvents['regionClick']) => void;
   onHover?: (p: TimelineEvents['hover']) => void;
 };
 
@@ -21,9 +20,8 @@ export function TimelineHost(props: Props) {
     engine.current = e;
     e.mount(el.current!);
     const offs = [
-      e.on('brush', (p) => h.current.onBrush(p)),
+      e.on('bracket', (p) => h.current.onBracket(p)),
       e.on('click', (p) => h.current.onClick(p)),
-      e.on('regionClick', (p) => h.current.onRegionClick(p)),
       e.on('hover', (p) => h.current.onHover?.(p)),
     ];
     const ro = new ResizeObserver(() => e.resize());

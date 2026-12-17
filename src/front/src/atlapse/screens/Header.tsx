@@ -5,6 +5,9 @@
 import { useState } from 'react';
 import { intents, useApp, useCollectionOf, usePath, useSearch, useView, type PathSegment } from '../hooks';
 import { CollectionButton } from './Collections';
+import { CollectionTile } from '../ui/collectionIcons';
+import { CompareTermButton, CompareTermPills, useTermDrop } from './CompareTerms';
+import { parsePairId } from '../data/contract';
 import { Icon } from '../ui/primitives';
 
 const FOLD_OVER = 5;
@@ -27,10 +30,15 @@ export function Header() {
   const shown = folded ? [segs[0], ...segs.slice(segs.length - (FOLD_OVER - 1))] : segs;
   const hidden = folded ? segs.slice(1, segs.length - (FOLD_OVER - 1)) : [];
   const also = search?.also && search.path.length === 1 && v?.topic ? search.also : null;
+  // Two terms open: the current segment becomes two pills. One open: a Compare button.
+  const pair = v?.compare ? parsePairId(v.compare) : null;
+  const base = pair ? undefined : v && !v.explore && !v.meanings ? v.focus ?? v.topic : undefined;
+  const drop = useTermDrop(pair ? pair[0] : base, pair);
+  const segsShown = pair ? shown.filter((s) => !s.current) : shown;
 
   return (
     <>
-      <header className="at-header">
+      <header className={`at-header${drop.over ? ' at-cterm-drop' : ''}`} {...drop.props}>
         {!sidebarOpen && (
           <>
             <button className="at-ghost at-icon-btn" onClick={intents.toggleSidebar} aria-label="Show sidebar">{Icon.sidebar}</button>
@@ -38,7 +46,7 @@ export function Header() {
           </>
         )}
         <nav aria-label="Path" className="at-path">
-          {shown.map((s, i) => (
+          {segsShown.map((s, i) => (
             <span key={s.index} style={{ display: 'contents' }}>
               {folded && i === 1 && (
                 <span style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
@@ -57,10 +65,18 @@ export function Header() {
               <button className="at-path-seg" aria-current={s.current ? 'page' : undefined} onClick={() => intents.goTo(s.index)} title={s.label}>{s.label}</button>
             </span>
           ))}
+          {pair && (
+            <>
+              {segsShown.length > 0 && <span className="at-path-sep" aria-hidden="true">›</span>}
+              <CompareTermPills pair={pair as [string, string]} />
+            </>
+          )}
         </nav>
+        {drop.over && <span className="at-cterm-drophint" aria-hidden="true">Drop to compare</span>}
+        {base && !drop.over && <CompareTermButton base={base} />}
         {search && (
           <CollectionButton search={search.id} place="below" className="at-ghost at-head-coll" label={coll ? `In ${coll.name}. Move or open it` : 'Add this search to a collection'}>
-            {Icon.folder}{coll && <span className="at-ellipsis">{coll.name}</span>}
+            {coll ? <CollectionTile icon={coll.icon} color={coll.color} size={22} /> : Icon.folder}{coll && <span className="at-ellipsis">{coll.name}</span>}
           </CollectionButton>
         )}
       </header>

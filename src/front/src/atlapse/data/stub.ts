@@ -412,7 +412,11 @@ export class StubData implements AtLapseData {
   }
 
   async compare(id: string): Promise<Compare | null> {
-    return delay(COMPARES.find((c) => c.id === id) ?? null);
+    const c = COMPARES.find((x) => x.id === id);
+    if (c) return delay(c);
+    // B~A: the same pair seen from the other side.
+    const r = COMPARES.find((x) => `${x.b.id}~${x.a.id}` === id);
+    return delay(r ? mirror(r) : null);
   }
 
   async comparePair(q: string): Promise<string | null> {
@@ -435,3 +439,18 @@ export class StubData implements AtLapseData {
 
 /** Exposed for tests: every fixture row has a known type and at least one source. */
 export const __fixtures = { ENTRIES, TOPICS, LINKS };
+
+/** A hand-made pair with its sides swapped, for "B ⇄ A". */
+function mirror(c: Compare): Compare {
+  const flip = (w: 'a' | 'b') => (w === 'a' ? 'b' : 'a');
+  return {
+    ...c,
+    id: `${c.b.id}~${c.a.id}`,
+    title: `${c.b.title} ⇄ ${c.a.title}`,
+    a: c.b,
+    b: c.a,
+    rows: c.rows.map((r) => ({ ...r, a: r.b, b: r.a })),
+    series: c.series && { ...c.series, a: c.series.b, b: c.series.a },
+    events: c.events?.map((e) => ({ ...e, side: flip(e.side) })),
+  };
+}

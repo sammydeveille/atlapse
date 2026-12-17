@@ -1,5 +1,6 @@
 // The one small state object the screen is drawn from (frontend-architecture.md §5).
 import type { EntryType, Filter, LinkId, Meaning, NodeId, SourceId } from '../data/contract';
+import type { CollectionColor, CollectionIcon } from '../domain/collection';
 
 export type SearchId = string;
 export type Theme = 'light' | 'dark' | 'system';
@@ -49,7 +50,15 @@ export type SavedEntry = { id: NodeId; topic: NodeId; title: string; type: Entry
  * in Recents too. Internal and visible word: Collection.
  */
 export type CollectionId = string;
-export type Collection = { id: CollectionId; name: string; searches: SearchId[]; createdAt: number; updatedAt: number };
+export type Collection = {
+  id: CollectionId; name: string; searches: SearchId[]; createdAt: number; updatedAt: number;
+  /** The reader's icon and colour for it, as for a project. Unset: the plain folder. */
+  icon?: CollectionIcon; color?: CollectionColor;
+  /** How its page orders its searches. Unset: last opened first. */
+  sort?: CollectionSort;
+};
+/** Last opened, when added to the collection, or the date of what each search is about. */
+export type CollectionSort = { by: 'opened' | 'added' | 'date'; dir: 'asc' | 'desc' };
 
 export type Page = 'search' | 'library' | 'collection';
 
@@ -67,7 +76,7 @@ export type AppState = {
   collections: Collection[]; // most recently changed first
   /** The collection shown when `page` is 'collection'. */
   collectionId: CollectionId | null;
-  prefs: { panelWidth: number; sidebarOpen: boolean; sidebarWidth: number; theme: Theme; palette: Palette; sections: SectionStyle; lineageOpen: boolean; lineageHeight: number; deepTab: DeepTab };
+  prefs: { panelWidth: number; sidebarOpen: boolean; sidebarWidth: number; theme: Theme; palette: Palette; sections: SectionStyle; lineageOpen: boolean; lineageHeight: number; deepTab: DeepTab; collectionPanelOpen: boolean };
   overlay: null | 'settings' | 'legend';
   layout: LayoutOverride | null;
 };
@@ -98,7 +107,7 @@ export const initialState = (): AppState => ({
   saved: [],
   collections: [],
   collectionId: null,
-  prefs: { panelWidth: PANEL_DEFAULT, sidebarOpen: true, sidebarWidth: SIDEBAR_MAX, theme: 'system', palette: 'folio', sections: 'tags', lineageOpen: false, lineageHeight: LINEAGE_DEFAULT_H, deepTab: 'lineage' },
+  prefs: { panelWidth: PANEL_DEFAULT, sidebarOpen: true, sidebarWidth: SIDEBAR_MAX, theme: 'system', palette: 'folio', sections: 'tags', lineageOpen: false, lineageHeight: LINEAGE_DEFAULT_H, deepTab: 'lineage', collectionPanelOpen: true },
   overlay: null,
   layout: null,
 });

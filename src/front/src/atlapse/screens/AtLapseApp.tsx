@@ -17,6 +17,7 @@ import { Settings } from './Settings';
 import { Legend } from './Legend';
 import { Library } from './Library';
 import { CollectionPage } from './Collections';
+import { CollectionAside } from './CollectionOverview';
 
 function Shell({ mapboxToken }: { mapboxToken: string }) {
   const theme = useResolvedTheme();
@@ -52,6 +53,7 @@ function Shell({ mapboxToken }: { mapboxToken: string }) {
         {page === 'collection' && <CollectionPage />}
       </div>
       {inSearch && <Panel choice={choice} onMapSlot={setMapSlot} />}
+      {page === 'collection' && <CollectionAside />}
       {overlay === 'settings' && <Settings />}
       {overlay === 'legend' && <Legend />}
     </div>

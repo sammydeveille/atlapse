@@ -3,9 +3,10 @@
 // frontend-architecture.md §5 has a test in reducer.test.ts.
 import type { EntryType, LinkId, Meaning, NodeId, SourceId } from '../data/contract';
 import {
-  type AppState, type Collection, type CollectionId, type PathStep, type Search, type SearchId, type Theme, type Palette, type SectionStyle, type DeepTab, SIDEBAR_MAX, SIDEBAR_MIN, type ViewFilter, type ViewState,
+  type AppState, type Collection, type CollectionId, type CollectionSort, type PathStep, type Search, type SearchId, type Theme, type Palette, type SectionStyle, type DeepTab, SIDEBAR_MAX, SIDEBAR_MIN, type ViewFilter, type ViewState,
   type MainContent, LINEAGE_MAX_H, LINEAGE_MIN_H, PANEL_MAX, PANEL_MIN, PANEL_NARROW, PANEL_WIDE, emptyView, filterIsEmpty, sameView,
 } from './types';
+import { isCollectionColor, isCollectionIcon, type CollectionColor, type CollectionIcon } from '../domain/collection';
 
 export type Event =
   | { type: 'searchStarted'; id: SearchId; query: string; title: string; view: ViewState; also?: Meaning[]; collection?: CollectionId; now: number }
@@ -15,6 +16,7 @@ export type Event =
   | { type: 'closeEntry'; now: number }
   | { type: 'setTypes'; types: EntryType[]; now: number }
   | { type: 'brush'; range: [number, number] | null; now: number }
+  | { type: 'bracket'; range: [number, number] | null; now: number }
   | { type: 'clickMap'; near: { lon: number; lat: number; km: number; name?: string }; now: number }
   | { type: 'showAll'; filter: ViewFilter; now: number }
   | { type: 'clearFilter'; now: number }
@@ -32,6 +34,9 @@ export type Event =
   | { type: 'deleteCollection'; id: CollectionId }
   | { type: 'moveToCollection'; search: SearchId; collection: CollectionId | null; now: number }
   | { type: 'openCollection'; id: CollectionId }
+  | { type: 'styleCollection'; id: CollectionId; icon?: CollectionIcon; color?: CollectionColor; now: number }
+  | { type: 'toggleCollectionPanel' }
+  | { type: 'sortCollection'; id: CollectionId; sort: CollectionSort }
   | { type: 'save'; entry: { id: NodeId; topic: NodeId; title: string; type: EntryType }; now: number }
   | { type: 'unsave'; id: NodeId }
   | { type: 'setSource'; id: SourceId; on: boolean }
@@ -81,6 +86,12 @@ function placeSearch(cs: Collection[], search: SearchId, target: CollectionId | 
 }
 
 const cleanName = (name: string) => name.trim().replace(/\s+/g, ' ').slice(0, 80);
+
+/** A bracket of continuous years as whole years, both ends shown: [1789, 1800) is 1789–1799. */
+export function bracketYears(r: [number, number]): [number, number] {
+  const a = Math.round(r[0]);
+  return [a, Math.max(a, Math.round(r[1]) - 1)];
+}
 
 type Mode = 'push' | 'replaceFocus' | 'replaceFilter';
 
@@ -160,6 +171,18 @@ export function reducer(s: AppState, e: Event): AppState {
       return moveTo(s, e.now, (v, path) => navigate(path, { ...v, focus: undefined, filter: { ...v.filter, types: e.types.length ? e.types : undefined } }, 'replaceFilter'));
     case 'brush':
       return moveTo(s, e.now, (v, path) => navigate(path, { ...v, focus: undefined, filter: { ...v.filter, time: e.range ?? undefined } }, 'replaceFilter'));
+    case 'bracket':
+      // The years the timeline shows. On a topic they are its time filter, so the map and panel follow
+      // (moving it replaces the step). On an open entry, a neighbourhood or a pair they only frame the timeline.
+      return moveTo(s, e.now, (v, path) => {
+        if (v.focus || v.explore || v.compare || v.meanings) {
+          const last = path[path.length - 1];
+          // Reset goes back to every year, so it drops a time filter carried in from the topic as well.
+          const view = e.range ? { ...v, timelineRange: e.range } : { ...v, timelineRange: undefined, filter: { ...v.filter, time: undefined } };
+          return [...path.slice(0, -1), { ...last, view }];
+        }
+        return navigate(path, { ...v, timelineRange: undefined, filter: { ...v.filter, time: e.range ? bracketYears(e.range) : undefined } }, 'replaceFilter');
+      });
     case 'clickMap':
       return moveTo(s, e.now, (v, path) => {
         const view: ViewState = { v: 2, topic: v.topic, filter: { near: e.near }, explore: true };
@@ -230,6 +253,21 @@ export function reducer(s: AppState, e: Event): AppState {
       return { ...s, collections: placeSearch(s.collections, e.search, e.collection, e.now) };
     case 'openCollection':
       return s.collections.some((c) => c.id === e.id) ? { ...s, page: 'collection', collectionId: e.id } : s;
+    case 'styleCollection': {
+      // Only the icons and colours offered; anything else (an old or hand-edited record) is ignored.
+      const icon = isCollectionIcon(e.icon) ? e.icon : undefined;
+      const color = isCollectionColor(e.color) ? e.color : undefined;
+      if (!icon && !color) return s;
+      return { ...s, collections: s.collections.map((c) => (c.id === e.id ? { ...c, ...(icon ? { icon } : {}), ...(color ? { color } : {}), updatedAt: e.now } : c)) };
+    }
+    case 'sortCollection': {
+      const by = (['opened', 'added', 'date'] as const).includes(e.sort.by) ? e.sort.by : 'opened';
+      const dir = e.sort.dir === 'asc' ? 'asc' : 'desc';
+      // Only how the page reads: the collection's own updatedAt stays as it was.
+      return { ...s, collections: s.collections.map((c) => (c.id === e.id ? { ...c, sort: { by, dir } } : c)) };
+    }
+    case 'toggleCollectionPanel':
+      return { ...s, prefs: { ...s.prefs, collectionPanelOpen: !(s.prefs.collectionPanelOpen ?? true) } };
     case 'save':
       return s.saved.some((x) => x.id === e.entry.id) ? s : { ...s, saved: [{ ...e.entry, addedAt: e.now }, ...s.saved] };
     case 'unsave':

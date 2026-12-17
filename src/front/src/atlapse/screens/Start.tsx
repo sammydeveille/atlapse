@@ -6,16 +6,12 @@ import { intents, useSuggest } from '../hooks';
 import { TYPE_LABEL } from '../domain/types';
 import { Icon, TypeShape } from '../ui/primitives';
 
-const DEMOS = ['Vincent van Gogh', 'Age of Revolutions', 'Mercury'];
-/** Comparison demos (compare-design.md): typed as two things. */
-const COMPARE_DEMOS = ['Miles Davis and Coltrane', 'Marx and Engels', 'covid vs plague', 'Boeing vs Airbus'];
-
 export function Start() {
   const [term, setTerm] = useState('');
   const [debounced, setDebounced] = useState('');
   const [active, setActive] = useState(-1);
   const [miss, setMiss] = useState<Extract<Resolution, { kind: 'none' }> | null>(null);
-  /** What is being looked up, from Enter, the button, a suggestion or a demo pill. */
+  /** What is being looked up, from Enter, the button or a suggestion. */
   const [busy, setBusy] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const suggestions = useSuggest(debounced);
@@ -101,21 +97,6 @@ export function Start() {
           <div className="at-suggest" role="status" style={{ padding: '14px 18px', gap: 8 }}>
             <span>No results for “{miss.term}”.</span>
             <span className="at-muted" style={{ fontSize: 13 }}>Try one of: {miss.suggestions.join(', ')}.</span>
-          </div>
-        )}
-        {!open && !miss && !busy && (
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 18 }}>
-            {DEMOS.map((d) => (
-              <button key={d} className="at-pill" onClick={() => void submit(d)}>{d}</button>
-            ))}
-          </div>
-        )}
-        {!open && !miss && !busy && (
-          <div className="at-cmp-demos">
-            <span className="at-muted">Compare</span>
-            {COMPARE_DEMOS.map((d) => (
-              <button key={d} className="at-pill small" onClick={() => void submit(d)}>{d}</button>
-            ))}
           </div>
         )}
       </div>

@@ -28,7 +28,7 @@ function SideHead({ side, which, onOpen }: { side: CompareSide; which: 'a' | 'b'
 export function ComparePanel({ v }: { v: ViewState }) {
   const { compare: c, align, status } = useCompare(v);
   const sources = useSources();
-  if (!c) return status === 'pending' ? <Skeleton lines={6} /> : <p className="at-muted">This comparison isn’t in the demo data.</p>;
+  if (!c) return status === 'pending' ? <Skeleton lines={6} /> : <p className="at-muted">Can’t compare these two in the demo data. Real data compares any two entries.</p>;
 
   const rungs = RUNGS.map((r) => ({ ...r, items: c.items.filter((x) => x.rung === r.id) }))
     .filter((r) => r.items.length && (r.id !== 'echo' || align === 'aligned'));

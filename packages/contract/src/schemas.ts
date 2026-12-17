@@ -251,8 +251,8 @@ export type HomeTopic = z.infer<typeof HomeTopic>;
 // "Same clock, two threads": one shared time axis, A and B each draw a
 // thread on it, and wherever they touch is a hinge (compare-design.md).
 
-/** The overlap ladder, time first. */
-export const Rung = z.enum(['together', 'sameBoth', 'sameTime', 'samePlace', 'echo']);
+/** The overlap ladder, time first. `shared`: entries both searches found (comparing two search terms). */
+export const Rung = z.enum(['shared', 'together', 'sameBoth', 'sameTime', 'samePlace', 'echo']);
 export type Rung = z.infer<typeof Rung>;
 /** What the threads show: lives that move between places, spreads that reach places, or figures. */
 export const CompareMode = z.enum(['lives', 'spread', 'figures']);

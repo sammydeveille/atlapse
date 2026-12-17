@@ -1,0 +1,111 @@
+/* The signed-out landing page (screens/Landing.tsx). Folio dark, fixed: the
+   reader's palette and theme only exist once they are signed in. */
+.lw-root {
+  --lw-paper: #14120F; --lw-ink: #F2ECDF; --lw-ink2: #DDD5C5; --lw-muted: #A79F90;
+  --lw-orn: #A88B52; --lw-accent: #E0876A;
+  --lw-gap: 6px; --lw-tick: 34px;
+  --wall-h: calc(100vh - var(--lw-tick) - var(--lw-gap) * 2);
+  position: fixed; inset: 0; overflow: hidden;
+  background: var(--lw-paper); color: var(--lw-ink);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+/* The wall: columns of works, each as wide as its stack needs to fill the
+   height exactly (width = height / sum of 1/ratio), drifting leftwards so time
+   runs forward. Hovering anywhere on it holds it still. */
+.lw-wall { position: absolute; inset: 0; padding-top: var(--lw-gap); }
+.lw-track {
+  display: flex; gap: var(--lw-gap); width: max-content; height: 100%;
+  animation: lw-drift calc(var(--cols) * 11s) linear infinite;
+  will-change: transform;
+}
+.lw-wall:hover .lw-track { animation-play-state: paused; }
+@keyframes lw-drift { to { transform: translateX(calc(-50% - var(--lw-gap) / 2)); } }
+
+.lw-col {
+  flex: none; display: flex; flex-direction: column;
+  width: calc((var(--wall-h) - (var(--n) - 1) * var(--lw-gap)) / var(--s));
+}
+.lw-stack { display: flex; flex-direction: column; gap: var(--lw-gap); }
+.lw-tile {
+  position: relative; margin: 0; width: 100%; overflow: hidden;
+  background: #1D1A16; border-radius: 2px;
+}
+.lw-tile img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; filter: saturate(0.8) brightness(0.78) sepia(0.12);
+  transform: scale(1.02);
+  transition: opacity 1.2s ease, filter 0.6s ease, transform 0.6s ease;
+}
+.lw-tile img.is-in { opacity: 1; }
+.lw-tile:hover img { filter: none; transform: scale(1.04); }
+.lw-tile figcaption {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  padding: 22px 10px 8px;
+  background: linear-gradient(to top, rgba(20, 18, 15, 0.85), rgba(20, 18, 15, 0));
+  font: 400 13px/1.25 'Newsreader', Georgia, serif; color: var(--lw-ink);
+  opacity: 0; transform: translateY(4px); transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.lw-tile:hover figcaption { opacity: 1; transform: none; }
+.lw-tile .lw-y { flex: none; font: 500 10.5px Inter, sans-serif; letter-spacing: 0.04em; color: var(--lw-muted); }
+
+/* The time axis under the wall: a hairline with the year each column opens on. */
+.lw-tick {
+  position: relative; height: var(--lw-tick); margin-top: var(--lw-gap);
+  padding: 9px 0 0 8px; border-top: 1px solid rgba(168, 139, 82, 0.45);
+  font: 500 10.5px Inter, sans-serif; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--lw-muted); white-space: nowrap;
+}
+.lw-tick::before {
+  content: ''; position: absolute; left: 0; top: -1px; width: 1px; height: 7px; background: var(--lw-orn);
+}
+
+/* The veil keeps the middle quiet for the title and lets the wall breathe at
+   the edges, as in the art timeline mockup. */
+.lw-veil {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 44% 40% at 50% 48%, rgba(20, 18, 15, 0.95) 0%, rgba(20, 18, 15, 0.86) 45%, rgba(20, 18, 15, 0.35) 100%),
+    linear-gradient(to right, rgba(20, 18, 15, 0.75), rgba(20, 18, 15, 0) 14%, rgba(20, 18, 15, 0) 86%, rgba(20, 18, 15, 0.75));
+}
+
+.lw-hero {
+  position: absolute; left: 50%; top: 48%; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  pointer-events: none;
+}
+.lw-hero > * { pointer-events: auto; }
+.lw-kicker {
+  margin: 0 0 18px; font: 500 11px Inter, sans-serif; letter-spacing: 0.32em; text-transform: uppercase;
+  color: var(--lw-orn);
+}
+.lw-title {
+  margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400;
+  font-size: clamp(64px, 11vw, 148px); line-height: 0.95; letter-spacing: -0.025em;
+  text-shadow: 0 2px 40px rgba(0, 0, 0, 0.5);
+}
+.lw-tag {
+  margin: 18px 0 0; font: 400 clamp(18px, 1.8vw, 24px)/1.3 'Newsreader', Georgia, serif; color: var(--lw-ink2);
+}
+.lw-tag em { font-style: italic; }
+.lw-signin {
+  margin-top: 40px; min-width: 168px; height: 48px; padding: 0 30px;
+  border: 1px solid rgba(242, 236, 223, 0.55); border-radius: 999px;
+  background: rgba(20, 18, 15, 0.35); color: var(--lw-ink);
+  font: 500 14px Inter, sans-serif; letter-spacing: 0.06em; cursor: pointer;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+.lw-signin:hover { background: var(--lw-ink); color: var(--lw-paper); border-color: var(--lw-ink); }
+.lw-signin:focus-visible { outline: 2px solid var(--lw-accent); outline-offset: 3px; }
+
+.lw-hero > * { animation: lw-rise 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.lw-hero > :nth-child(2) { animation-delay: 0.08s; }
+.lw-hero > :nth-child(3) { animation-delay: 0.18s; }
+.lw-hero > :nth-child(4) { animation-delay: 0.3s; }
+@keyframes lw-rise { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lw-track, .lw-hero > * { animation: none; }
+}

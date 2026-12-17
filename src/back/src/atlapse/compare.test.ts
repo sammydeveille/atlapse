@@ -84,7 +84,11 @@ async function seeded() {
   for (const x of ENTITIES) await put(`wp:page:${x.labels!.en.value}`, { title: x.labels!.en.value, pageid: 1, text: '<div class="mw-parser-output"><p>Text.</p></div>' });
   await put('wp:page:Karl Marx', {
     title: 'Karl Marx', pageid: 2,
-    text: '<div class="mw-parser-output"><p>With <a href="/wiki/Friedrich_Engels">Friedrich Engels</a> he wrote <a href="/wiki/The_Manifesto">The Manifesto</a>.</p></div>',
+    text: '<div class="mw-parser-output"><p>With <a href="/wiki/Friedrich_Engels">Friedrich Engels</a> he wrote <a href="/wiki/The_Manifesto">The Manifesto</a> in <a href="/wiki/Brussels">Brussels</a>.</p></div>',
+  });
+  await put('wp:page:Friedrich Engels', {
+    title: 'Friedrich Engels', pageid: 3,
+    text: '<div class="mw-parser-output"><p>With <a href="/wiki/Karl_Marx">Karl Marx</a> in <a href="/wiki/Brussels">Brussels</a>.</p></div>',
   });
   const raw = new Raw(store, { userAgent: 'test', ttl: { page: 1, entity: 1, discovery: 1, search: 1 } });
   globalThis.fetch = (() => { throw new Error('network used'); }) as typeof fetch;
@@ -135,6 +139,9 @@ describe('Two lives', () => {
     expect(rows.Brussels.a).toEqual([[1845, 1848]]);
     expect(cmp.hinges[0].label).toMatch(/^Brussels|^London|^Paris/);
     expect(cmp.verdict).toMatch(/overlap for 63 years/);
+    // Both searches found Brussels: the first rung, before what they did together.
+    expect(cmp.items[0]).toMatchObject({ rung: 'shared', title: 'Brussels', entry: 'Q112' });
+    expect(cmp.verdict).toMatch(/^Your two searches share 1 entry\./);
   });
 
   it('partners come from the article and relations, same kind of thing only', async () => {

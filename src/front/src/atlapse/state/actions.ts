@@ -5,9 +5,10 @@ import type { EntryType, LinkId, Meaning, NodeId, Resolution } from '../data/con
 import { splitPair } from '../data/contract';
 import { data } from '../data/source';
 import { formatRange } from '../domain/time';
+import type { CollectionColor, CollectionIcon } from '../domain/collection';
 import { currentSearch, currentView } from './reducer';
 import { store, dispatch } from './store';
-import type { CollectionId, Palette, SearchId, SectionStyle, DeepTab, Theme, ViewState } from './types';
+import type { CollectionSort, CollectionId, Palette, SearchId, SectionStyle, DeepTab, Theme, ViewState } from './types';
 
 const ctx = () => ({ sources: store.getState().enabledSources });
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -77,6 +78,8 @@ export const closeEntry = () => dispatch({ type: 'closeEntry', now: Date.now() }
 export const setTypes = (types: EntryType[]) => dispatch({ type: 'setTypes', types, now: Date.now() });
 export const brush = (range: [number, number] | null) =>
   dispatch({ type: 'brush', range: range ? [Math.round(range[0]), Math.round(range[1])] : null, now: Date.now() });
+/** The timeline's bracket (continuous years), or null for all years. */
+export const bracket = (range: [number, number] | null) => dispatch({ type: 'bracket', range, now: Date.now() });
 export const clickMap = (lonLat: [number, number]) =>
   dispatch({ type: 'clickMap', near: { lon: lonLat[0], lat: lonLat[1], km: 50 }, now: Date.now() });
 
@@ -114,6 +117,18 @@ export const deleteCollection = (id: CollectionId) => dispatch({ type: 'deleteCo
 /** Moves a search into a collection, or out of all of them with null. */
 export const moveToCollection = (search: SearchId, collection: CollectionId | null) => dispatch({ type: 'moveToCollection', search, collection, now: Date.now() });
 export const openCollection = (id: CollectionId) => dispatch({ type: 'openCollection', id });
+/** Sets a collection's icon, its colour, or both. */
+export const styleCollection = (id: CollectionId, style: { icon?: CollectionIcon; color?: CollectionColor }) => dispatch({ type: 'styleCollection', id, ...style, now: Date.now() });
+/** How a collection's page orders its searches. */
+export const sortCollection = (id: CollectionId, sort: CollectionSort) => dispatch({ type: 'sortCollection', id, sort });
+/** Shows or hides the overview panel on collection pages. */
+export const toggleCollectionPanel = () => dispatch({ type: 'toggleCollectionPanel' });
+/** Opens a search and, in it, one of its entries: from a collection's overview or its timeline. */
+export function openInSearch(search: SearchId, entry: NodeId) {
+  const now = Date.now();
+  dispatch({ type: 'openRecent', id: search, now });
+  dispatch({ type: 'open', entry, now });
+}
 export const setSource = (id: string, on: boolean) => dispatch({ type: 'setSource', id, on });
 export const openSettings = () => dispatch({ type: 'openSettings' });
 export const openLegend = () => dispatch({ type: 'openLegend' });

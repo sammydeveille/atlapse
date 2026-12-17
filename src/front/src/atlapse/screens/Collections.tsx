@@ -3,10 +3,17 @@
 // a menu moves a search in or out, and each has a page with its searches and a
 // search field that starts new searches inside it.
 import { useQueries } from '@tanstack/react-query';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { intents, useApp, useCollectionOf, useEnabledSources, useOpenCollection, type Collection, type Search, type SearchId } from '../hooks';
 import { libraryQuery } from '../hooks/library';
 import { EntryImage, Icon, TypeShape } from '../ui/primitives';
+import { CollectionGlyph, CollectionTile } from '../ui/collectionIcons';
+import { COLLECTION_COLORS, COLLECTION_ICONS, orderSearches } from '../domain/collection';
+import { formatTime, timeAnchor } from '../domain/time';
+import { collectionTimeline, useCollectionOverview } from '../hooks/collection';
+import { useResolvedTheme } from '../hooks/scenes';
+import { TimelineHost } from '../timeline/TimelineHost';
+import { HoverTile } from './HoverTile';
 
 /** A one-line name field: Enter keeps it, Escape cancels, leaving it keeps a non-empty name. */
 export function NameField({ initial = '', placeholder, label, onDone, style }: {
@@ -62,7 +69,7 @@ export function CollectionMenu({ search, anchor, place, onClose }: { search: Sea
     <div ref={ref} className="at-pop at-menu" role="menu" aria-label="Collection" style={{ position: 'fixed', ...pos }}>
       {current && (
         <button role="menuitem" className="at-side-item" onClick={() => { onClose(); intents.openCollection(current.id); }}>
-          {Icon.folder}<span className="at-ellipsis">Open {current.name}</span>
+          <CollectionTile icon={current.icon} color={current.color} size={20} /><span className="at-ellipsis">Open {current.name}</span>
         </button>
       )}
       {collections.length > 0 && <div className="at-menu-label">{current ? 'Move to' : 'Add to collection'}</div>}
@@ -70,7 +77,7 @@ export function CollectionMenu({ search, anchor, place, onClose }: { search: Sea
         {collections.map((c) => (
           <button key={c.id} role="menuitemradio" aria-checked={current?.id === c.id} className="at-side-item"
             onClick={() => { intents.moveToCollection(search, current?.id === c.id ? null : c.id); onClose(); }}>
-            {Icon.folder}<span className="at-ellipsis" style={{ flex: 1 }}>{c.name}</span>{current?.id === c.id && Icon.check}
+            <CollectionTile icon={c.icon} color={c.color} size={20} /><span className="at-ellipsis" style={{ flex: 1 }}>{c.name}</span>{current?.id === c.id && Icon.check}
           </button>
         ))}
       </div>
@@ -124,7 +131,7 @@ export function SidebarCollections({ naming, setNaming }: { naming: boolean; set
       )}
       {collections.map((c: Collection) => (
         <button key={c.id} className="at-side-item" aria-current={page === 'collection' && openId === c.id && !overlay} onClick={() => intents.openCollection(c.id)} title={c.name}>
-          {Icon.folder}<span className="at-ellipsis" style={{ flex: 1 }}>{c.name}</span>
+          <CollectionTile icon={c.icon} color={c.color} size={20} /><span className="at-ellipsis" style={{ flex: 1 }}>{c.name}</span>
           {c.searches.length > 0 && <span className="at-side-n">{c.searches.length}</span>}
         </button>
       ))}
@@ -153,6 +160,7 @@ export function CollectionPage() {
   const [busy, setBusy] = useState(false);
   const [miss, setMiss] = useState<string | null>(null);
   const sources = useEnabledSources();
+  const panelOpen = useApp((s) => s.prefs.collectionPanelOpen ?? true);
   const subjects = (open?.searches ?? []).map(subjectOf);
   // The picture each search's topic shows in its header, read from the same cache as the panel.
   const lites = useQueries({ queries: subjects.map((id) => ({ ...libraryQuery(id ?? '', sources), enabled: !!id })) });
@@ -160,6 +168,16 @@ export function CollectionPage() {
     <div className="at-library"><p className="at-muted" style={{ padding: 40 }}>This collection no longer exists.</p></div>
   );
   const { collection: c, searches } = open;
+  const sort = c.sort ?? DEFAULT_SORT;
+  // Each search with the entry its header shows, then in the order the reader picked.
+  const ordered = orderSearches(
+    searches.map((x, i) => {
+      const e = lites[i]?.data ?? null;
+      const rank = c.searches.indexOf(x.id); // 0: the last one added
+      return { row: { x, e }, key: { opened: x.updatedAt, added: c.searches.length - rank, date: e?.time ? timeAnchor(e.time) : undefined } };
+    }),
+    sort.by, sort.dir,
+  );
   const submit = async () => {
     const q = term.trim();
     if (!q || busy) return;
@@ -173,7 +191,7 @@ export function CollectionPage() {
   return (
     <div className="at-library">
       <header className="at-header" style={{ gap: 12, padding: '0 20px 0 28px' }}>
-        <span className="at-muted" style={{ display: 'flex' }}>{Icon.folder}</span>
+        <StyleButton collection={c} />
         {renaming ? (
           <NameField initial={c.name} placeholder="Name the collection" label="Collection name" style={{ width: 320, fontSize: 15, fontWeight: 600 }}
             onDone={(name) => { setRenaming(false); if (name) intents.renameCollection(c.id, name); }} />
@@ -182,7 +200,10 @@ export function CollectionPage() {
         )}
         <span className="at-muted" style={{ fontSize: 13 }}>{searches.length} {searches.length === 1 ? 'search' : 'searches'} · private to you</span>
         <span style={{ flex: 1 }} />
-        <button className="at-ghost at-coll-action" onClick={() => intents.deleteCollection(c.id)} title="Delete the collection. Its searches stay in Recents.">Delete collection</button>
+        {searches.length > 1 && <SortControl collection={c} />}
+        {!panelOpen && (
+          <button className="at-coll-overview" onClick={intents.toggleCollectionPanel} aria-label="Show the collection overview" title="Show the overview">{Icon.sidebar}Overview</button>
+        )}
       </header>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '24px 40px', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <form className={`at-searchbox${busy ? ' busy' : ''}`} style={{ height: 44, maxWidth: 560, padding: '0 8px 0 16px', flexShrink: 0 }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
@@ -197,8 +218,7 @@ export function CollectionPage() {
           </p>
         ) : (
           <div className="at-coll-grid">
-            {searches.map((x, i) => {
-              const e = lites[i]?.data ?? null;
+            {ordered.map(({ x, e }) => {
               const shape = e ? <TypeShape type={e.type} title={e.title} year={e.time?.y} size={40} /> : <span className="at-muted" style={{ display: 'flex' }}>{Icon.search}</span>;
               return (
               <div key={x.id} className="at-coll-item">
@@ -208,7 +228,7 @@ export function CollectionPage() {
                   </span>
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
                     <span className="at-serif at-ellipsis" style={{ fontSize: 18, lineHeight: 1.2 }}>{x.title}</span>
-                    <span className="at-row-meta at-ellipsis">{x.query !== x.title ? `“${x.query}” · ` : ''}{x.path.length} {x.path.length === 1 ? 'step' : 'steps'} · {ago(x.updatedAt)}</span>
+                    <span className="at-row-meta at-ellipsis">{x.query !== x.title ? `“${x.query}” · ` : ''}{sort.by === 'date' && e?.time ? `${formatTime(e.time)} · ` : ''}{x.path.length} {x.path.length === 1 ? 'step' : 'steps'} · {ago(x.updatedAt)}</span>
                   </span>
                 </button>
                 <button className="at-ghost at-icon-btn at-coll-remove" onClick={() => intents.moveToCollection(x.id, null)} aria-label={`Remove ${x.title} from ${c.name}`} title="Remove from this collection (it stays in Recents)">{Icon.close}</button>
@@ -218,6 +238,129 @@ export function CollectionPage() {
           </div>
         )}
       </div>
+      <CollectionTimeline searches={searches} />
+    </div>
+  );
+}
+
+/** The tile in a collection's header: opens the picker for its icon and colour. */
+export function StyleButton({ collection: c, size = 30 }: { collection: Collection; size?: number }) {
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  return (
+    <>
+      <button className="at-ctile-btn" aria-haspopup="dialog" aria-expanded={!!anchor} aria-label="Change icon and colour" title="Change icon and colour"
+        onClick={(e) => setAnchor(anchor ? null : e.currentTarget.getBoundingClientRect())}>
+        <CollectionTile icon={c.icon} color={c.color} size={size} />
+      </button>
+      {anchor && <StylePicker collection={c} anchor={anchor} onClose={() => setAnchor(null)} />}
+    </>
+  );
+}
+
+/** A colour row and an icon grid, as for a project. Each pick applies at once. */
+function StylePicker({ collection: c, anchor, onClose }: { collection: Collection; anchor: DOMRect; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const away = (e: MouseEvent) => {
+      const t = e.target as Element;
+      // The tile itself toggles the picker: leave that click to it.
+      if (ref.current && !ref.current.contains(t) && !t.closest?.('.at-ctile-btn')) onClose();
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [onClose]);
+  const icon = c.icon ?? 'folder';
+  const [find, setFind] = useState('');
+  const f = find.trim().toLowerCase();
+  const icons = f ? COLLECTION_ICONS.filter((i) => i.name.toLowerCase().includes(f) || i.id.includes(f)) : COLLECTION_ICONS;
+  // Opened from the panel on the right, it keeps inside the window.
+  const left = Math.max(8, Math.min(anchor.left - 4, window.innerWidth - 316));
+  return (
+    <div ref={ref} className="at-pop at-cpick" role="dialog" aria-label={`Icon and colour for ${c.name}`} style={{ position: 'fixed', left, top: anchor.bottom + 8 }}>
+      <div className="at-menu-label">Colour</div>
+      <div className="at-cpick-colors" role="radiogroup" aria-label="Colour">
+        {COLLECTION_COLORS.map((k) => (
+          <button key={k.id} role="radio" aria-checked={c.color === k.id} className="at-cpick-color" data-ccolor={k.id} aria-label={k.name} title={k.name}
+            onClick={() => intents.styleCollection(c.id, { color: k.id })} />
+        ))}
+      </div>
+      <div className="at-cpick-head">
+        <div className="at-menu-label">Icon</div>
+        <input className="at-cpick-find" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find an icon" aria-label="Find an icon" />
+      </div>
+      <div className="at-cpick-icons" role="radiogroup" aria-label="Icon">
+        {icons.length === 0 && <span className="at-muted" style={{ gridColumn: '1 / -1', fontSize: 12.5, padding: '8px 2px' }}>No icon called “{find.trim()}”.</span>}
+        {icons.map((i) => (
+          <button key={i.id} role="radio" aria-checked={icon === i.id} className="at-cpick-icon" data-ccolor={c.color ?? 'none'} aria-label={i.name} title={i.name}
+            onClick={() => intents.styleCollection(c.id, { icon: i.id })}>
+            <CollectionGlyph icon={i.id} size={17} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The small timeline under a collection's page, when its searches hold dated
+ * entries: every one of them, in its type's shape. Zooming stays on this page;
+ * a click opens the entry in the search it came from.
+ */
+function CollectionTimeline({ searches }: { searches: Search[] }) {
+  const { summary } = useCollectionOverview(searches);
+  const dark = useResolvedTheme() === 'dark';
+  const [range, setRange] = useState<[number, number] | null>(null);
+  const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null);
+  const scene = useMemo(() => collectionTimeline(summary, range, dark), [summary, range, dark]);
+  if (!scene || !summary) return null;
+  const from = (id: string) => summary.dated.find((d) => d.entry.id === id);
+  return (
+    <div className="at-timeline at-coll-timeline" aria-label={`Every dated entry in ${searches.length === 1 ? 'this search' : `these ${searches.length} searches`}`}>
+      <TimelineHost
+        scene={scene}
+        onBracket={({ range: r }) => setRange(r)}
+        onClick={({ id }) => { const d = from(id); if (d) intents.openInSearch(d.search, id); }}
+        onHover={({ id, x, y }) => setTip(id && x !== undefined && y !== undefined ? { id, x, y } : null)}
+      />
+      {tip && <HoverTile id={tip.id} x={tip.x} y={tip.y} topic={from(tip.id)?.topic} gap={8} />}
+    </div>
+  );
+}
+
+type Sort = NonNullable<Collection['sort']>;
+const DEFAULT_SORT: Sort = { by: 'opened', dir: 'desc' };
+const SORT_BY: { id: Sort['by']; label: string; path: string }[] = [
+  { id: 'opened', label: 'Sort by last opened', path: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2' },
+  { id: 'added', label: 'Sort by date added to the collection', path: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8' },
+  { id: 'date', label: 'Sort by entry date', path: 'M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9' },
+];
+/** What each direction reads as, for the order picked. */
+const DIR_WORDS: Record<Sort['by'], Record<Sort['dir'], string>> = {
+  opened: { desc: 'Most recently opened first', asc: 'Least recently opened first' },
+  added: { desc: 'Newest additions first', asc: 'Oldest additions first' },
+  date: { desc: 'Latest dates first', asc: 'Earliest dates first' },
+};
+
+/** Sort and order for a collection's searches, at the right of its header. Kept with the collection. */
+function SortControl({ collection: c }: { collection: Collection }) {
+  const sort = c.sort ?? DEFAULT_SORT;
+  const next: Sort['dir'] = sort.dir === 'desc' ? 'asc' : 'desc';
+  return (
+    <div className="at-csort" role="group" aria-label="Sort searches">
+      {SORT_BY.map((o) => (
+        <button key={o.id} className="at-csort-by" aria-pressed={sort.by === o.id} aria-label={o.label} data-tip={o.label.replace('Sort by ', 'By ')}
+          onClick={() => intents.sortCollection(c.id, { by: o.id, dir: sort.dir })}>
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={o.path} /></svg>
+        </button>
+      ))}
+      <button className="at-csort-dir" data-tip={DIR_WORDS[sort.by][sort.dir]} onClick={() => intents.sortCollection(c.id, { by: sort.by, dir: next })}
+        aria-label={`${DIR_WORDS[sort.by][sort.dir]}. Switch to ${DIR_WORDS[sort.by][next].toLowerCase()}`}>
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          {sort.dir === 'desc' ? <path d="M7 4v16M3 16l4 4 4-4M14 6h7M14 11h5M14 16h3" /> : <path d="M7 20V4M3 8l4-4 4 4M14 6h3M14 11h5M14 16h7" />}
+        </svg>
+      </button>
     </div>
   );
 }

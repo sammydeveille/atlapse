@@ -27,6 +27,8 @@ const SAME_ROW_KM = 25;
 /** How far a point in time (an arrival, a birth) reaches either side when stays are matched. */
 const POINT_REACH = 0.5;
 const PARTNER_CAP = 6;
+/** Entries listed under "In both searches". */
+const SHARED_CAP = 8;
 const NOW = new Date().getUTCFullYear() + new Date().getUTCMonth() / 12;
 
 type Side = 'a' | 'b';
@@ -178,7 +180,9 @@ export class Comparer {
     const ctx: Ctx = { a, b, na, nb, rows, mode, alignUnit };
 
     const together = await this.together(na, nb, ta, tb, on);
+    const shared = await this.shared(na, nb, ta, tb, together, on);
     const items: CompareItem[] = [
+      ...shared,
       ...together.map(({ lonLat: _, ...x }) => x),
       ...sameBoth(ctx),
       ...(mode === 'figures' ? crossingItems(ctx, series!) : sameTime(ctx)),
@@ -298,6 +302,26 @@ export class Comparer {
       ...(n.place ? { where: n.place.name, lonLat: [n.place.lon, n.place.lat] as [number, number] } : {}),
       ...(ids.get(n.id)!.length === 1 ? { note: 'Credited to both on Wikidata' } : {}),
     }));
+  }
+
+  /**
+   * In both searches: entries each side's topic holds, of any kind (people,
+   * ideas, places), most notable first. What two search terms have in common
+   * before time and place are read; works and happenings already under
+   * Together are left out.
+   */
+  private async shared(na: Node, nb: Node, ta: TopicModel | null, tb: TopicModel | null, together: Together[], on: Set<SourceId>): Promise<CompareItem[]> {
+    if (!ta || !tb || !on.has(TEXT)) return [];
+    const inB = new Set(tb.members);
+    const skip = new Set([na.id, nb.id, ...together.map((x) => x.entry)]);
+    const ids = ta.members.filter((m) => inB.has(m) && !skip.has(m));
+    const nodes = await this.c.ensureLight(ids).catch(() => [] as Node[]);
+    return nodes.filter((n) => n.sources.some((s) => on.has(s)))
+      .sort((x, y) => y.importance - x.importance).slice(0, SHARED_CAP)
+      .map((n) => ({
+        rung: 'shared' as const, title: n.title, when: [n.kind, n.time ? span(n.time.y, n.time.y2 ?? n.time.y) : ''].filter(Boolean).join(' · '),
+        t: n.time?.y ?? 0, type: n.type, src: [TEXT], entry: n.id, ...(n.place ? { where: n.place.name } : {}),
+      }));
   }
 
   /** Figures for two organisations: the first measure both report for at least three of the same years, in one unit. */
@@ -512,6 +536,8 @@ function verdictOf(c: Ctx, items: CompareItem[], aligned: boolean, s?: Series): 
       (changes ? `The lead changed ${changes === 1 ? 'once' : `${changes} times`}.` : 'The lead never changed.');
   }
   const parts: string[] = [];
+  const shared = count('shared').length;
+  if (shared) parts.push(`Your two searches share ${shared === SHARED_CAP ? `${shared} or more` : shared} ${shared === 1 ? 'entry' : 'entries'}.`);
   const o = overlap(a.span, b.span);
   if (aligned) {
     const gap = Math.round(Math.abs(b.zero - a.zero));

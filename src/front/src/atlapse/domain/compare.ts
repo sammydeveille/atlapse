@@ -9,6 +9,7 @@ export type {
 } from '../data/contract';
 
 export const RUNGS: { id: Rung; label: string; kind: string }[] = [
+  { id: 'shared', label: 'In both searches', kind: 'Entries each search found' },
   { id: 'together', label: 'Together', kind: 'Sourced' },
   { id: 'sameBoth', label: 'Same place, same time', kind: 'Computed' },
   { id: 'sameTime', label: 'Same time, apart', kind: 'Computed' },

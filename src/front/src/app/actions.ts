@@ -1,5 +1,8 @@
 'use server';
 
+import { cookies } from 'next/headers';
+import { SESSION_COOKIE } from '@/atlapse/session';
+
 interface GeocodingResult {
   lng: number;
   lat: number;
@@ -7,6 +10,8 @@ interface GeocodingResult {
 }
 
 export async function geocodeLocation(query: string): Promise<GeocodingResult | null> {
+  // Mapbox calls are for signed-in readers only.
+  if ((await cookies()).get(SESSION_COOKIE)?.value !== '1') return null;
   const token = process.env.MAPBOX_ACCESS_TOKEN;
   if (!token) throw new Error('MAPBOX_ACCESS_TOKEN is not configured');
 

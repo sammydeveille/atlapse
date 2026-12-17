@@ -65,6 +65,31 @@ describe('reducer', () => {
     expect(reducer(s2, { type: 'setPanelWidth', px: 9999 }).prefs.panelWidth).toBe(760);
   });
 
+  it('the timeline bracket is the time filter: one step, moved in place, Reset goes back', () => {
+    const s1 = run([start(), { type: 'bracket', range: [1885.6, 1889.2], now: 2 }]);
+    expect(labels(s1)).toEqual(['vincent|||', 'vincent|||1886-1888']);
+    const s2 = run([{ type: 'bracket', range: [1887.4, 1891], now: 3 }, { type: 'bracket', range: [1888, 1892], now: 4 }], s1);
+    expect(labels(s2)).toEqual(['vincent|||', 'vincent|||1888-1891']);
+    const s3 = reducer(s2, { type: 'bracket', range: null, now: 5 });
+    expect(labels(s3)).toEqual(['vincent|||']);
+  });
+
+  it('on an open entry the bracket only frames the timeline', () => {
+    const s1 = run([start(), { type: 'open', entry: 'starry', now: 2 }, { type: 'bracket', range: [1880, 1890], now: 3 }]);
+    expect(currentView(s1)?.focus).toBe('starry');
+    expect(currentView(s1)?.filter.time).toBeUndefined();
+    expect(currentView(s1)?.timelineRange).toEqual([1880, 1890]);
+  });
+
+  it('Reset on an entry opened inside a bracket goes back to every year in one go', () => {
+    const s1 = run([start(), { type: 'bracket', range: [1886, 1889], now: 2 }, { type: 'open', entry: 'starry', now: 3 }, { type: 'bracket', range: [1887, 1888], now: 4 }]);
+    expect(currentView(s1)?.filter.time).toEqual([1886, 1888]);
+    const s2 = reducer(s1, { type: 'bracket', range: null, now: 5 });
+    expect(currentView(s2)?.focus).toBe('starry');
+    expect(currentView(s2)?.timelineRange).toBeUndefined();
+    expect(currentView(s2)?.filter.time).toBeUndefined();
+  });
+
   it('a filter change adds a path step, and a second one replaces it', () => {
     const s1 = run([start(), { type: 'setTypes', types: ['work'], now: 2 }]);
     expect(labels(s1)).toEqual(['vincent|||', 'vincent||work|']);

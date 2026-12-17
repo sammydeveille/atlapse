@@ -23,6 +23,10 @@ function padRange(a: number, b: number): [number, number] {
   return [a - span * 0.06, b + span * 0.06];
 }
 
+/** The time filter's whole years as the stretch of timeline they cover: 1789–1799 runs to the end of 1799. */
+const yearsShown = (t: [number, number]): [number, number] => [t[0], t[1] + 1];
+const union = (a: [number, number], b: [number, number]): [number, number] => [Math.min(a[0], b[0]), Math.max(a[1], b[1])];
+
 export function useResolvedTheme(): ThemeName {
   const pref = useApp((s) => s.prefs.theme);
   const [systemDark, setSystemDark] = useState(false);
@@ -122,7 +126,8 @@ export function useScenes() {
       if (tm.length) {
         const ts = tm.map((m) => m.t);
         const range = v.timelineRange ?? (v.filter.time && !near ? padRange(v.filter.time[0], v.filter.time[1]) : padRange(Math.min(...ts), Math.max(...ts)));
-        timeline = { range, marks: tm, light: [], dark };
+        const home = padRange(Math.min(...ts), Math.max(...ts));
+        timeline = { range, full: union(range, home), home, filtered: !!v.filter.time, marks: tm, light: [], dark };
       }
       return { map, timeline, cards };
     }
@@ -161,13 +166,17 @@ export function useScenes() {
         const members = all.members.map((e) => tmark(e, e.id !== entry.id)).filter(notNull);
         const pts = [...here.map((m) => m.t), ...(entry.time ? [entry.time.y, entry.time.y2 ?? entry.time.y] : [])];
         const membersT = members.map((m) => m.t);
-        let range: [number, number];
-        if (v.timelineRange) range = v.timelineRange;
-        else if (landed && hinge) range = padRange(Math.min(...membersT, hinge.year), Math.max(...membersT, hinge.year));
-        else if (pts.length) range = padRange(Math.min(...pts, ...membersT), Math.max(...pts, ...membersT));
-        else range = padRange(Math.min(...membersT), Math.max(...membersT));
+        let whole: [number, number];
+        if (landed && hinge) whole = padRange(Math.min(...membersT, hinge.year), Math.max(...membersT, hinge.year));
+        else if (pts.length) whole = padRange(Math.min(...pts, ...membersT), Math.max(...pts, ...membersT));
+        else whole = padRange(Math.min(...membersT), Math.max(...membersT));
+        // An entry opened inside a bracket keeps it.
+        const range = v.timelineRange ?? (v.filter.time ? yearsShown(v.filter.time) : whole);
         timeline = {
           range,
+          full: union(range, whole),
+          home: whole,
+          filtered: !!v.filter.time,
           marks: members,
           light: landed ? [] : here,
           ring: entry.time && !landed ? timeAnchor(entry.time) : undefined,
@@ -180,7 +189,7 @@ export function useScenes() {
       return { map, timeline, cards };
     }
 
-    // Topic summary (S2), with any type chip or time brush applied.
+    // Topic summary (S2), with any type chip or time bracket applied.
     const marks = all.members.filter((m) => filteredIds.has(m.id)).map((e, i) => mark(e, i < 6)).filter(notNull);
     const bbox = topic.stats.bbox ?? all.stats.bbox;
     map = {
@@ -192,7 +201,10 @@ export function useScenes() {
     if (dated) {
       const tm = all.members.map((e) => tmark(e, !filteredIds.has(e.id))).filter(notNull);
       const ts = tm.map((m) => m.t);
-      timeline = { range: v.timelineRange ?? padRange(Math.min(...ts), Math.max(...ts)), marks: tm, light: [], brush: v.filter.time ?? null, dark };
+      const whole = padRange(Math.min(...ts), Math.max(...ts));
+      // The bracket is the time filter: the timeline shows exactly its years.
+      const range = v.filter.time ? yearsShown(v.filter.time) : v.timelineRange ?? whole;
+      timeline = { range, full: union(range, whole), home: whole, filtered: !!v.filter.time, marks: tm, light: [], dark };
     }
     if (nothingToMap) cards = topic.members;
     return { map, timeline, cards };

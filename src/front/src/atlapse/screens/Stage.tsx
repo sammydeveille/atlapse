@@ -8,7 +8,6 @@ import { intents, useApp, useCompare, useLineage, useTopicAll, useView, useWorks
 import { useScenes } from '../hooks/scenes';
 import { MapHost } from '../map/MapHost';
 import { TimelineHost } from '../timeline/TimelineHost';
-import { formatRange } from '../domain/time';
 import { DragHandle, Icon } from '../ui/primitives';
 import { Start } from './Start';
 import { Cards } from './Cards';
@@ -123,20 +122,10 @@ export function Stage({ mapboxToken, choice, mapSlot }: { mapboxToken: string; c
               title={anyReady ? (lineageReady && works.available ? 'Show lineage and works' : upLabel) : 'Reading the lineage…'}
             >{Icon.up}</button>
           )}
-          {v.timelineRange && (
-            // Zoomed: the axis runs on past both ends, and its right end carries the way back out.
-            <>
-              <span className="at-tl-more left" aria-hidden="true" />
-              <button className="at-tl-reset" onClick={() => intents.zoomTimeline(null)} aria-label={`Zoomed to ${formatRange(v.timelineRange)}. Show all years`} title={`${formatRange(v.timelineRange)} · show all years`}>
-                {Icon.zoomOut}
-              </button>
-            </>
-          )}
           <TimelineHost
             scene={timeline}
-            onBrush={({ range }) => intents.brush(range)}
+            onBracket={({ range }) => intents.bracket(range)}
             onClick={({ id }) => void intents.openAnywhere(id)}
-            onRegionClick={({ range }) => intents.zoomTimeline(range)}
             onHover={({ id, x, y }) => setTlTip(id && x !== undefined && y !== undefined ? { id, x, y } : null)}
           />
         </div>
