@@ -1,8 +1,8 @@
 'use client';
-// S3: image or shape, facts with their sources, text with links, the two
-// Connections, then Here at other times and Elsewhere at the same time in
-// one toggled section, Sources and Save.
-import { useEffect, useState } from 'react';
+// S3: image or shape, facts with their sources, text with links, then
+// Connections, Here at other times and Around that time as one row of tabs,
+// so only one list takes the height at a time. Sources and Save close it.
+import { useEffect, useState, type ReactNode } from 'react';
 import { intents, useApp, useConnections, useEntry, usePrefetch, useSources, useStrips } from '../hooks';
 import { useHinge } from '../hooks/scenes';
 import type { ViewState } from '../hooks';
@@ -12,6 +12,7 @@ import { TYPE_ONE } from '../domain/types';
 import { TYPE_COLOR } from '../tokens';
 import { Prose } from '../ui/Prose';
 import { ReadMore } from '../ui/ReadMore';
+import { useHeldHeight } from '../ui/useHeldHeight';
 import { EntryImage, EntryShape, Icon, Row, Skeleton, SourceMark, SourcesDiffer, entryMeta } from '../ui/primitives';
 import { CompareButton } from './ComparePanel';
 
@@ -28,9 +29,10 @@ export function EntryPanel({ v }: { v: ViewState }) {
   const saved = useApp((s) => s.saved.some((x) => x.id === v.focus));
   const prefetch = usePrefetch();
   const [allConn, setAllConn] = useState(false);
-  const sections = useApp((s) => s.prefs.sections) ?? 'tags';
   const [connTab, setConnTab] = useState<string | null>(null);
   useEffect(() => setConnTab(null), [v.focus]);
+  // Switching a tab or a chip keeps the reader's place instead of jumping the panel.
+  const held = useHeldHeight<HTMLDivElement>(v.focus);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [creditOpen, setCreditOpen] = useState(false);
@@ -43,10 +45,10 @@ export function EntryPanel({ v }: { v: ViewState }) {
   const isPerson = e.type === 'person';
   // Biggest groups first (Created 50, Mentioned 39…), so the first three are the ones with the most.
   const bySize = [...conn].sort((a, b) => b.rows.length - a.rows.length);
-  const tabbed = sections === 'tabs';
-  // As tabs, every group gets a tab and one group shows at a time (the biggest until another is picked).
-  const tabGroup = bySize.find((g) => g.label === connTab) ?? bySize[0];
-  const groups = tabbed ? (tabGroup ? [tabGroup] : []) : allConn ? bySize : bySize.slice(0, SHOWN_GROUPS);
+  // A chip per group: All stacks the biggest groups, a picked group shows on its own.
+  const picked = bySize.find((g) => g.label === connTab) ?? null;
+  const tabbed = !!picked;
+  const groups = picked ? [picked] : allConn ? bySize : bySize.slice(0, SHOWN_GROUPS);
   const connCount = conn.reduce((n, g) => n + g.rows.length, 0);
   const recordIds = [...new Set(e.records.map((r) => r.source))];
   const commons = e.records.find((r) => r.source === 'commons');
@@ -113,14 +115,13 @@ export function EntryPanel({ v }: { v: ViewState }) {
 
       </ReadMore>
 
-      {connState !== 'success' && <StripPending title="Connections" failed={connState === 'error'} />}
-      {conn.length > 0 && (
-        <section className="at-section" aria-label="Connections" style={{ gap: 4 }}>
-          <h3 className="at-h3" style={{ padding: '10px 0 4px' }}>Connections</h3>
-          {tabbed && (
-            <div className="at-tabs at-typetabs" role="group" aria-label="Connection groups">
+      <AroundTabs held={held} e={e} strips={strips} connState={connState} connCount={new Set(conn.flatMap((g) => g.rows.map((r) => r.target.id))).size} connections={conn.length > 0 && (
+        <>
+          {bySize.length > 1 && (
+            <div className="at-chips at-chips-sm" role="group" aria-label="Connection groups">
+              <button className="at-chip" aria-pressed={!picked} onClick={() => { held.hold(); setConnTab(null); }}>All</button>
               {bySize.map((g) => (
-                <button key={g.label} className="at-typetab" aria-pressed={g === tabGroup} onClick={() => setConnTab(g.label)}>
+                <button key={g.label} className="at-chip" aria-pressed={g === picked} onClick={() => { held.hold(); setConnTab(g === picked ? null : g.label); }}>
                   {g.label}<span className="n">{new Set(g.rows.map((r) => r.target.id)).size}</span>
                 </button>
               ))}
@@ -156,15 +157,13 @@ export function EntryPanel({ v }: { v: ViewState }) {
               {allConn ? 'Fewer connections' : `All connections (${connCount})`}
             </button>
           )}
-        </section>
-      )}
-
-      <AroundIt e={e} strips={strips} />
+        </>
+      )} />
 
       <section className="at-section" style={{ gap: 10, paddingTop: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <button className="at-ghost" aria-expanded={sourcesOpen} onClick={() => setSourcesOpen(!sourcesOpen)} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 40, padding: '0 10px', marginLeft: -10, fontSize: 13, color: 'var(--at-ink2)' }}>
-            {Icon.list}{sourcesLine(recordIds, sources)}
+          <button className="at-ghost at-icon-btn" aria-expanded={sourcesOpen} onClick={() => setSourcesOpen(!sourcesOpen)} aria-label={`Sources: ${sourcesLine(recordIds, sources).replace(/^From /, '')}`} title="Sources" style={{ marginLeft: -6, color: 'var(--at-ink2)' }}>
+            {Icon.list}
           </button>
           <span style={{ display: 'flex', gap: 8 }}>
             <CompareButton id={e.id} title={e.title} />
@@ -192,59 +191,55 @@ export function EntryPanel({ v }: { v: ViewState }) {
   );
 }
 
-/** A strip still loading (it can take a few seconds the first time), or one the server could not build. */
-function StripPending({ title, failed }: { title: string; failed: boolean }) {
-  return (
-    <section className="at-section" aria-label={title} aria-busy={!failed}>
-      <h3 className="at-h3">{title}</h3>
-      {failed ? <span className="at-muted" style={{ fontSize: 13 }}>Couldn’t load this just now. Wikipedia may be busy; try again in a moment.</span> : <Skeleton lines={3} />}
-    </section>
-  );
-}
-
 type Strips = ReturnType<typeof useStrips>;
+type AroundKind = 'conn' | 'near' | 'same';
 
 /**
- * Here, at other times and Elsewhere, at the same time. They follow the same
- * Tags/Tabs setting as Connections: stacked sections, or one tab each.
+ * Connections, Here at other times and Around that time, one tab each: only
+ * the picked list takes the panel's height. A tab shows once there is
+ * something to show, or while it is still loading.
  */
-function AroundIt({ e, strips }: { e: { id: string; place?: { name: string }; time?: unknown }; strips: Strips }) {
-  const tabbed = (useApp((s) => s.prefs.sections) ?? 'tags') === 'tabs';
-  const kinds = [...(e.place ? ['near' as const] : []), ...(e.time ? ['same' as const] : [])];
-  const [tab, setTab] = useState<'near' | 'same'>(kinds[0] ?? 'near');
-  useEffect(() => setTab(kinds[0] ?? 'near'), [e.id]); // eslint-disable-line react-hooks/exhaustive-deps
+function AroundTabs({ held, e, strips, connState, connCount, connections }: {
+  held: ReturnType<typeof useHeldHeight<HTMLDivElement>>;
+  e: { id: string; place?: { name: string }; time?: unknown }; strips: Strips; connState: 'pending' | 'error' | 'success'; connCount: number; connections: ReactNode;
+}) {
+  const kinds: AroundKind[] = [...(connState !== 'success' || connCount > 0 ? ['conn' as const] : []), ...(e.place ? ['near' as const] : []), ...(e.time ? ['same' as const] : [])];
+  const [tab, setTab] = useState<AroundKind | null>(null);
+  useEffect(() => setTab(null), [e.id]);
   if (!kinds.length) return null;
-  const stripOf = (k: 'near' | 'same') => (k === 'near' ? strips.near : strips.sameTime);
-  if (!tabbed || kinds.length < 2) return <>{kinds.map((k) => <AroundStrip key={k} kind={k} e={e} strips={strips} head />)}</>;
+  const shown = tab && kinds.includes(tab) ? tab : kinds[0];
+  const count = (k: AroundKind) => (k === 'conn' ? connCount : (k === 'near' ? strips.near : strips.sameTime)?.total ?? 0);
   return (
-    <section className="at-section" aria-label="Around it" style={{ gap: 4 }}>
-      <h3 className="at-h3" style={{ padding: '10px 0 4px' }}>Around it</h3>
-      <div className="at-tabs at-typetabs" role="group" aria-label="Around it">
-        {kinds.map((k) => {
-          const st = stripOf(k);
-          return (
-            <button key={k} className="at-typetab" aria-pressed={tab === k} onClick={() => setTab(k)}>
-              {AROUND_LABEL[k]}{st && st.total > 0 && <span className="n">{st.total}</span>}
-            </button>
-          );
-        })}
+    <section className="at-section" aria-label={AROUND_LABEL[shown]} style={{ gap: 4, paddingTop: 10 }}>
+      <div className="at-seg" role="tablist" aria-label="Around this entry" style={{ gridTemplateColumns: `repeat(${kinds.length}, minmax(0, 1fr))` }}>
+        {kinds.map((k) => (
+          <button key={k} role="tab" className="at-seg-btn" aria-selected={shown === k} onClick={() => { held.hold(); setTab(k); }}>
+            <span className="at-ellipsis">{AROUND_LABEL[k]}</span>
+            {count(k) > 0 && <span className="n">{count(k).toLocaleString()}</span>}
+          </button>
+        ))}
       </div>
-      <AroundStrip kind={tab} e={e} strips={strips} />
+      <div role="tabpanel" ref={held.ref} style={{ display: 'flex', flexDirection: 'column', gap: 4, ...held.style }}>
+        {shown === 'conn'
+          ? (connState === 'success' ? connections : connState === 'error' ? <Failed /> : <Skeleton lines={3} />)
+          : <AroundStrip kind={shown} e={e} strips={strips} />}
+      </div>
     </section>
   );
 }
 
-const AROUND_LABEL = { near: 'Here, other times', same: 'Elsewhere, same time' } as const;
-const AROUND_TITLE = { near: 'Here, at other times', same: 'Elsewhere, at the same time' } as const;
+const Failed = () => <span className="at-muted" style={{ fontSize: 13 }}>Couldn’t load this just now. Wikipedia may be busy; try again in a moment.</span>;
 
-function AroundStrip({ kind, e, strips, head }: { kind: 'near' | 'same'; e: { id: string; place?: { name: string } }; strips: Strips; head?: boolean }) {
+const AROUND_LABEL = { conn: 'Connections', near: 'Same place', same: 'Around that time' } as const;
+
+function AroundStrip({ kind, e, strips }: { kind: 'near' | 'same'; e: { id: string; place?: { name: string } }; strips: Strips }) {
   const prefetch = usePrefetch();
   const near = kind === 'near';
   const strip = near ? strips.near : strips.sameTime;
   const failed = near ? strips.nearState === 'error' : strips.sameState === 'error';
   const showAll = strip && strip.total > 0 && <button className="at-link" style={{ fontSize: 13, color: 'var(--at-ink2)', whiteSpace: 'nowrap' }} onClick={() => void intents.showAll(near ? 'near' : 'sameTime', e.id)}>Show all{strip.total > strip.items.length ? ` ${strip.total}` : ''}</button>;
   const sub = near && strips.near ? `Within ${strips.near.km} km of ${e.place!.name} · any date · by date` : !near && strips.sameTime?.window ? `${formatRange(strips.sameTime.window)} · anywhere · most important first` : '';
-  const body = !strip ? (failed ? <span className="at-muted" style={{ fontSize: 13 }}>Couldn’t load this just now. Wikipedia may be busy; try again in a moment.</span> : <Skeleton lines={3} />) : (
+  const body = !strip ? (failed ? <Failed /> : <Skeleton lines={3} />) : (
     <>
       {strip.items.length === 0 && <span className="at-muted" style={{ fontSize: 13 }}>{near ? 'Nothing else known here yet.' : 'Nothing else known from then yet.'}</span>}
       {strip.items.map((x) => (
@@ -253,16 +248,6 @@ function AroundStrip({ kind, e, strips, head }: { kind: 'near' | 'same'; e: { id
           onClick={() => void intents.openAnywhere(x.id)} onHover={() => prefetch.start(x.id)} onLeave={prefetch.cancel} />
       ))}
     </>
-  );
-  if (head) return (
-    <section className="at-section" aria-label={AROUND_TITLE[kind]}>
-      <div className="at-section-head" style={{ alignItems: 'center' }}>
-        <h3 className="at-h3">{AROUND_TITLE[kind]}</h3>
-        {showAll}
-      </div>
-      {strip && <span className="at-sub">{sub}</span>}
-      {body}
-    </section>
   );
   return (
     <>

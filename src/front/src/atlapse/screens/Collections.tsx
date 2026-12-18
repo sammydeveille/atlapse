@@ -1,11 +1,13 @@
 'use client';
-// Collections: named groups of searches, like projects. The sidebar lists them,
-// a menu moves a search in or out, and each has a page with its searches and a
-// search field that starts new searches inside it.
+// Collections: named groups of searches, like projects. A page lists them all
+// and the sidebar shows the pinned ones, a menu moves a search in or out, and
+// each has a page with its searches and a search field that starts new
+// searches inside it.
 import { useQueries } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { intents, useApp, useCollectionOf, useEnabledSources, useOpenCollection, type Collection, type Search, type SearchId } from '../hooks';
 import { libraryQuery } from '../hooks/library';
+import type { EntryLite } from '../data/contract';
 import { EntryImage, Icon, TypeShape } from '../ui/primitives';
 import { CollectionGlyph, CollectionTile } from '../ui/collectionIcons';
 import { COLLECTION_COLORS, COLLECTION_ICONS, orderSearches } from '../domain/collection';
@@ -114,28 +116,131 @@ export function CollectionButton({ search, place, className, children, label }: 
   );
 }
 
-/** The sidebar's list of collections, with a row to make a new one. */
-export function SidebarCollections({ naming, setNaming }: { naming: boolean; setNaming: (on: boolean) => void }) {
+const PIN_DRAG = 'application/x-atlapse-pinned';
+
+/** The collections the reader pinned to the sidebar, in their order. Drag one to move it. */
+export function PinnedCollections() {
   const collections = useApp((s) => s.collections);
   const page = useApp((s) => s.page);
   const openId = useApp((s) => s.collectionId);
   const overlay = useApp((s) => s.overlay);
+  const pinned = useMemo(() => collections.filter((c) => c.pinnedAt).sort((a, b) => a.pinnedAt! - b.pinnedAt!), [collections]);
+  const [drag, setDrag] = useState<string | null>(null);
+  const [drop, setDrop] = useState<{ id: string; after: boolean } | null>(null);
+  const finish = () => { setDrag(null); setDrop(null); };
+  const place = () => {
+    if (!drag || !drop || drag === drop.id) return finish();
+    const ids = pinned.map((c) => c.id).filter((id) => id !== drag);
+    ids.splice(ids.indexOf(drop.id) + (drop.after ? 1 : 0), 0, drag);
+    intents.reorderPinned(ids);
+    finish();
+  };
   return (
-    <div className="at-side-list at-side-colls">
-      {naming && (
-        <NameField placeholder="Name the collection" label="New collection name" style={{ margin: '2px 0' }}
-          onDone={(name) => { setNaming(false); if (name) intents.createCollection(name, { open: true }); }} />
-      )}
-      {!naming && collections.length === 0 && (
-        <button className="at-side-item at-muted" onClick={() => setNaming(true)} title="Group searches together, like a project">{Icon.folderPlus}New collection</button>
-      )}
-      {collections.map((c: Collection) => (
-        <button key={c.id} className="at-side-item" aria-current={page === 'collection' && openId === c.id && !overlay} onClick={() => intents.openCollection(c.id)} title={c.name}>
-          <CollectionTile icon={c.icon} color={c.color} size={20} /><span className="at-ellipsis" style={{ flex: 1 }}>{c.name}</span>
-          {c.searches.length > 0 && <span className="at-side-n">{c.searches.length}</span>}
-        </button>
+    <div className="at-side-list at-side-pinned">
+      {pinned.map((c: Collection) => (
+        <div key={c.id} className={`at-side-row${drag === c.id ? ' dragging' : ''}${drop?.id === c.id && drag !== c.id ? (drop.after ? ' drop-after' : ' drop-before') : ''}`}
+          draggable={pinned.length > 1}
+          onDragStart={(e) => { e.dataTransfer.setData(PIN_DRAG, c.id); e.dataTransfer.effectAllowed = 'move'; setDrag(c.id); }}
+          onDragOver={(e) => {
+            if (!drag) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const r = e.currentTarget.getBoundingClientRect();
+            const after = e.clientY > r.top + r.height / 2;
+            if (drop?.id !== c.id || drop.after !== after) setDrop({ id: c.id, after });
+          }}
+          onDrop={(e) => { e.preventDefault(); place(); }}
+          onDragEnd={finish}>
+          <button className="at-side-item" aria-current={page === 'collection' && openId === c.id && !overlay} onClick={() => { intents.closeOverlay(); intents.openCollection(c.id); }} title={c.name}>
+            <CollectionTile icon={c.icon} color={c.color} size={20} /><span className="at-ellipsis" style={{ flex: 1 }}>{c.name}</span>
+            {c.searches.length > 0 && <span className="at-side-n">{c.searches.length}</span>}
+          </button>
+          <button className="at-ghost at-icon-btn at-side-act at-side-close" onClick={() => intents.pinCollection(c.id, false)} aria-label={`Unpin ${c.name}`} title="Unpin from the sidebar">{Icon.pinOff}</button>
+        </div>
       ))}
     </div>
+  );
+}
+
+/** Pins the collection to the sidebar, or unpins it. */
+export function PinButton({ collection: c, className = 'at-ghost at-icon-btn' }: { collection: Collection; className?: string }) {
+  const on = !!c.pinnedAt;
+  return (
+    <button className={className} aria-pressed={on} onClick={(e) => { e.stopPropagation(); intents.pinCollection(c.id, !on); }}
+      aria-label={on ? `Unpin ${c.name} from the sidebar` : `Pin ${c.name} to the sidebar`} title={on ? 'Unpin from the sidebar' : 'Pin to the sidebar'}>
+      {on ? Icon.pinOff : Icon.pin}
+    </button>
+  );
+}
+
+/** Every collection, as cards, with a way to make a new one and to pin any of them to the sidebar. */
+export function CollectionsPage() {
+  const collections = useApp((s) => s.collections);
+  const [naming, setNaming] = useState(false);
+  const [find, setFind] = useState('');
+  const f = find.trim().toLowerCase();
+  const shown = f ? collections.filter((c) => c.name.toLowerCase().includes(f)) : collections;
+  return (
+    <div className="at-library">
+      <header className="at-header" style={{ gap: 12, padding: '0 20px 0 28px' }}>
+        <span style={{ fontSize: 15, fontWeight: 600 }}>Collections</span>
+        <span className="at-muted" style={{ fontSize: 13 }}>{collections.length}</span>
+        <span style={{ flex: 1 }} />
+        <button className="at-btn" onClick={() => setNaming(true)}>{Icon.plus}New collection</button>
+      </header>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '24px 40px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        {collections.length > 3 && (
+          <label className="at-searchbox" style={{ height: 44, maxWidth: 560, padding: '0 16px', flexShrink: 0 }}>
+            <span className="at-muted">{Icon.search}</span>
+            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a collection" aria-label="Find a collection" style={{ fontSize: 14 }} />
+          </label>
+        )}
+        {naming && (
+          <NameField placeholder="Name the collection" label="New collection name" style={{ maxWidth: 560, height: 44, fontSize: 15 }}
+            onDone={(name) => { setNaming(false); if (name) intents.createCollection(name, { open: true }); }} />
+        )}
+        {collections.length === 0 && !naming && (
+          <p className="at-muted" style={{ fontSize: 14, lineHeight: 1.5, maxWidth: 560, margin: 0 }}>
+            Collections group searches together, like projects. Make one with New collection, or use the folder button on any search in Recents.
+          </p>
+        )}
+        {collections.length > 0 && shown.length === 0 && <span className="at-muted" style={{ fontSize: 13 }}>No collection called “{find.trim()}”.</span>}
+        <div className="at-coll-grid">
+          {shown.map((c) => (
+            <div key={c.id} className="at-coll-item">
+              <button className="at-coll-open" onClick={() => intents.openCollection(c.id)} title={c.name}>
+                <span className="at-coll-pic"><CollectionTile icon={c.icon} color={c.color} size={44} /></span>
+                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <span className="at-serif at-ellipsis" style={{ fontSize: 18, lineHeight: 1.2 }}>{c.name}</span>
+                  <span className="at-row-meta at-ellipsis">{c.searches.length} {c.searches.length === 1 ? 'search' : 'searches'} · updated {ago(c.updatedAt)}</span>
+                </span>
+              </button>
+              <PinButton collection={c} className={`at-ghost at-icon-btn at-coll-pin${c.pinnedAt ? ' on' : ''}`} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A collection's searches, each with the entry its card shows, in the order the
+ * reader picked for it. Shared by its page and its overview, so both read alike.
+ */
+export function useOrderedSearches(c: Collection | null, searches: Search[]): { x: Search; e: EntryLite | null }[] {
+  const sources = useEnabledSources();
+  // The picture each search's topic shows in its header, read from the same cache as the panel.
+  const lites = useQueries({ queries: searches.map((x) => { const id = subjectOf(x); return { ...libraryQuery(id ?? '', sources), enabled: !!id }; }) });
+  if (!c) return [];
+  const sort = c.sort ?? DEFAULT_SORT;
+  return orderSearches(
+    searches.map((x, i) => {
+      const e = lites[i]?.data ?? null;
+      const rank = c.searches.indexOf(x.id); // 0: the last one added
+      return { row: { x, e }, key: { opened: x.updatedAt, added: c.searches.length - rank, date: e?.time ? timeAnchor(e.time) : undefined } };
+    }),
+    sort.by, sort.dir,
   );
 }
 
@@ -159,25 +264,13 @@ export function CollectionPage() {
   const [term, setTerm] = useState('');
   const [busy, setBusy] = useState(false);
   const [miss, setMiss] = useState<string | null>(null);
-  const sources = useEnabledSources();
   const panelOpen = useApp((s) => s.prefs.collectionPanelOpen ?? true);
-  const subjects = (open?.searches ?? []).map(subjectOf);
-  // The picture each search's topic shows in its header, read from the same cache as the panel.
-  const lites = useQueries({ queries: subjects.map((id) => ({ ...libraryQuery(id ?? '', sources), enabled: !!id })) });
+  const ordered = useOrderedSearches(open?.collection ?? null, open?.searches ?? []);
   if (!open) return (
     <div className="at-library"><p className="at-muted" style={{ padding: 40 }}>This collection no longer exists.</p></div>
   );
   const { collection: c, searches } = open;
   const sort = c.sort ?? DEFAULT_SORT;
-  // Each search with the entry its header shows, then in the order the reader picked.
-  const ordered = orderSearches(
-    searches.map((x, i) => {
-      const e = lites[i]?.data ?? null;
-      const rank = c.searches.indexOf(x.id); // 0: the last one added
-      return { row: { x, e }, key: { opened: x.updatedAt, added: c.searches.length - rank, date: e?.time ? timeAnchor(e.time) : undefined } };
-    }),
-    sort.by, sort.dir,
-  );
   const submit = async () => {
     const q = term.trim();
     if (!q || busy) return;
@@ -200,6 +293,7 @@ export function CollectionPage() {
         )}
         <span className="at-muted" style={{ fontSize: 13 }}>{searches.length} {searches.length === 1 ? 'search' : 'searches'} · private to you</span>
         <span style={{ flex: 1 }} />
+        <PinButton collection={c} />
         {searches.length > 1 && <SortControl collection={c} />}
         {!panelOpen && (
           <button className="at-coll-overview" onClick={intents.toggleCollectionPanel} aria-label="Show the collection overview" title="Show the overview">{Icon.sidebar}Overview</button>

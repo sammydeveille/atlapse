@@ -32,6 +32,12 @@ export function lineageX(range: [number, number], width: number): (t: number) =>
   return (t) => LINEAGE_PAD + ((t - range[0]) / (range[1] - range[0] || 1)) * inner;
 }
 
+/** The inverse of lineageX: the year under `x` pixels. */
+export function lineageT(range: [number, number], width: number): (x: number) => number {
+  const inner = Math.max(100, width - 2 * LINEAGE_PAD);
+  return (x) => range[0] + ((x - LINEAGE_PAD) / inner) * (range[1] - range[0]);
+}
+
 /** Width of a node's pill: the type ring, the label and, for another topic, the ↗. */
 export function nodeWidth(title: string, out: boolean): number {
   return Math.round(title.length * 7.4 + 42 + (out ? 22 : 0));

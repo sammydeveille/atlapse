@@ -1,6 +1,7 @@
 'use client';
 // The right panel on a collection's page: what its searches hold together.
-// Totals, the mix of types, each search's years on one scale, the entries
+// Totals, the mix of types, each search's years on one scale (in the order
+// the reader picked for the page), the entries
 // found in more than one search, and the places they share. The reader can
 // close it; the header's Overview button brings it back.
 import { useRef, useState } from 'react';
@@ -12,25 +13,16 @@ import { intents, useApp, useOpenCollection, type Collection, type Search } from
 import { useCollectionOverview } from '../hooks/collection';
 import { TYPE_COLOR } from '../tokens';
 import { DragHandle, Icon, TypeShape } from '../ui/primitives';
-import { NameField, StyleButton } from './Collections';
+import { NameField, StyleButton, useOrderedSearches } from './Collections';
 
 const years = (r: [number, number]) => (Math.round(r[0]) === Math.round(r[1]) ? formatYear(r[0]) : `${formatYear(r[0])}–${formatYear(r[1])}`);
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
-/** One line that says what the collection is, from its numbers. */
-function lineOf(s: CollectionSummary): string {
-  const parts = [`${plural(s.counted, 'search', 'searches')}, ${plural(s.total, 'entry', 'entries')}`];
-  if (s.span) parts.push(`from ${years(s.span)}`);
-  const head = parts.join(' ');
-  if (s.counted < 2) return `${head}.`;
-  return s.shared.length ? `${head}. ${plural(s.shared.length, 'entry turns', 'entries turn')} up in more than one search.` : `${head}. No entry turns up in more than one search yet.`;
-}
-
 function TypeMix({ byType, total }: { byType: Partial<Record<EntryType, number>>; total: number }) {
   const types = ENTRY_TYPES.filter((t) => byType[t]);
   return (
-    <section className="at-cov-section" aria-label="What they hold">
-      <h3 className="at-h3">What they hold</h3>
+    <section className="at-cov-section" aria-label="Types">
+      <h3 className="at-h3">Types</h3>
       <div className="at-cov-mix" role="img" aria-label={types.map((t) => `${TYPE_LABEL[t]} ${byType[t]}`).join(', ')}>
         {types.map((t) => <span key={t} style={{ flex: `${byType[t]} 1 0`, background: TYPE_COLOR[t] }} title={`${TYPE_LABEL[t]}: ${byType[t]} of ${total}`} />)}
       </div>
@@ -43,15 +35,17 @@ function TypeMix({ byType, total }: { byType: Partial<Record<EntryType, number>>
   );
 }
 
-function Spans({ s }: { s: CollectionSummary }) {
-  const rows = s.spans.filter((x) => x.span);
+function Spans({ s, order }: { s: CollectionSummary; order: string[] }) {
+  // In the order the reader picked for the collection's page.
+  const rank = (id: string) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
+  const rows = s.spans.filter((x) => x.span).sort((p, q) => rank(p.search) - rank(q.search));
   if (!rows.length || !s.span) return null;
   const [a, b] = s.span;
   const w = Math.max(1, b - a);
   const pct = (y: number) => `${((y - a) / w) * 100}%`;
   return (
-    <section className="at-cov-section" aria-label="Each search in time">
-      <h3 className="at-h3">Each search in time</h3>
+    <section className="at-cov-section" aria-label="Timespans">
+      <h3 className="at-h3">Timespans</h3>
       <div className="at-cov-spans">
         {s.overlap && rows.length > 1 && (
           <span className="at-cov-overlay" aria-hidden="true"><span style={{ left: pct(s.overlap[0]), width: `max(2px, ${((s.overlap[1] - s.overlap[0]) / w) * 100}%)` }} /></span>
@@ -74,8 +68,8 @@ function Shared({ s, searches }: { s: CollectionSummary; searches: Search[] }) {
   const titleOf = (id: string) => searches.find((x) => x.id === id)?.title ?? '';
   const order = searches.map((x) => x.id);
   return (
-    <section className="at-cov-section" aria-label="In more than one search">
-      <h3 className="at-h3">In more than one search</h3>
+    <section className="at-cov-section" aria-label="Shared entries">
+      <h3 className="at-h3">Shared <span className="at-muted" style={{ fontWeight: 400 }}>{s.shared.length.toLocaleString()}</span></h3>
       <div className="at-cov-list">
         {s.shared.slice(0, 8).map((x) => (
           <button key={x.entry.id} className="at-cov-row" onClick={() => intents.openInSearch(x.in[0], x.entry.id)} title={`Open ${x.entry.title} in ${titleOf(x.in[0])}`}>
@@ -135,7 +129,7 @@ function DeleteCollection({ collection, count }: { collection: Collection; count
           </div>
         </div>
       ) : (
-        <button className="at-cov-delete" onClick={() => setAsking(true)}>{TRASH}Delete collection</button>
+        <button className="at-btn" onClick={() => setAsking(true)}>{TRASH}Delete collection</button>
       )}
     </footer>
   );
@@ -147,6 +141,7 @@ export function CollectionOverview({ collection, searches, summary, pending, unc
   const width = useApp((s) => s.prefs.panelWidth);
   const w0 = useRef(width);
   const [renaming, setRenaming] = useState(false);
+  const order = useOrderedSearches(collection, searches).map(({ x }) => x.id);
   return (
     <aside aria-label="Collection overview" className="at-panel at-cov" style={{ width }}>
       <DragHandle className="at-panel-drag" axis="x" label="Resize panel" onStart={() => { w0.current = width; }} onMove={(dx) => intents.setPanelWidth(w0.current - dx)} />
@@ -157,9 +152,8 @@ export function CollectionOverview({ collection, searches, summary, pending, unc
             <div className="at-cov-id">
               <StyleButton collection={collection} size={44} />
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span className="at-cov-kicker">Collection overview</span>
                 {renaming ? (
-                  <NameField initial={collection.name} placeholder="Name the collection" label="Collection name" style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: 26, height: 38, padding: '0 8px', margin: '0 -8px' }}
+                  <NameField initial={collection.name} placeholder="Name the collection" label="Collection name" style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: 34, height: 48, padding: '0 8px', margin: '0 -8px' }}
                     onDone={(name) => { setRenaming(false); if (name) intents.renameCollection(collection.id, name); }} />
                 ) : (
                   <h2 style={{ margin: 0 }}>
@@ -168,7 +162,6 @@ export function CollectionOverview({ collection, searches, summary, pending, unc
                 )}
               </div>
             </div>
-            {summary && <p className="at-serif" style={{ margin: 0, fontSize: 16, lineHeight: 1.45, color: 'var(--at-ink2)' }}>{lineOf(summary)}</p>}
           </header>
           {searches.length === 0 ? (
             <p className="at-muted" style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>Add searches to this collection to see what they hold together: their years, their places, and the entries they share.</p>
@@ -178,12 +171,13 @@ export function CollectionOverview({ collection, searches, summary, pending, unc
           ) : (
             <>
               <div className="at-cov-stats">
+                <div><span className="at-serif">{summary.counted.toLocaleString()}</span><span>{summary.counted === 1 ? 'search' : 'searches'}</span></div>
                 <div><span className="at-serif">{summary.total.toLocaleString()}</span><span>{summary.total === 1 ? 'entry' : 'entries'}</span></div>
-                <div><span className="at-serif">{summary.span ? years(summary.span) : 'None'}</span><span>years covered</span></div>
                 <div><span className="at-serif">{summary.placeCount.toLocaleString()}</span><span>{summary.placeCount === 1 ? 'place' : 'places'}</span></div>
+                {summary.span && <div className="at-cov-years"><span className="at-serif">{years(summary.span)}</span><span>years covered</span></div>}
               </div>
               <TypeMix byType={summary.byType} total={summary.total} />
-              <Spans s={summary} />
+              <Spans s={summary} order={order} />
               <Shared s={summary} searches={searches} />
               <Places s={summary} />
               {(pending || uncounted > 0) && (

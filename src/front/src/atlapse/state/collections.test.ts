@@ -48,3 +48,35 @@ describe('collection sort', () => {
     expect(s.collections[0].updatedAt).toBe(s0.collections[0].updatedAt);
   });
 });
+
+describe('pinning a collection to the sidebar', () => {
+  it('starts unpinned, pins with the time it was pinned, and unpins', () => {
+    const s0 = withCollection();
+    expect(s0.collections[0].pinnedAt).toBeUndefined();
+    const pinned = reducer(s0, { type: 'pinCollection', id: 'c1', pinned: true, now: 7 });
+    expect(pinned.collections[0].pinnedAt).toBe(7);
+    expect(pinned.collections[0].updatedAt).toBe(s0.collections[0].updatedAt);
+    // Pinning again keeps its place in the pinned order.
+    expect(reducer(pinned, { type: 'pinCollection', id: 'c1', pinned: true, now: 9 }).collections[0].pinnedAt).toBe(7);
+    expect(reducer(pinned, { type: 'pinCollection', id: 'c1', pinned: false, now: 8 }).collections[0].pinnedAt).toBeUndefined();
+  });
+
+  it('opens the page with every collection', () => {
+    expect(reducer(withCollection(), { type: 'openCollections' }).page).toBe('collections');
+  });
+});
+
+describe('ordering pinned collections', () => {
+  it('renumbers the pinned ones in the dragged order and leaves the rest unpinned', () => {
+    let s = initialState();
+    for (const [id, now] of [['a', 1], ['b', 2], ['c', 3], ['d', 4]] as const) s = reducer(s, { type: 'createCollection', id, name: id, now });
+    for (const [id, now] of [['a', 10], ['b', 11], ['c', 12]] as const) s = reducer(s, { type: 'pinCollection', id, pinned: true, now });
+    s = reducer(s, { type: 'reorderPinned', ids: ['c', 'a', 'b'] });
+    const order = s.collections.filter((c) => c.pinnedAt).sort((x, y) => x.pinnedAt! - y.pinnedAt!).map((c) => c.id);
+    expect(order).toEqual(['c', 'a', 'b']);
+    expect(s.collections.find((c) => c.id === 'd')!.pinnedAt).toBeUndefined();
+    // A collection pinned later goes to the end.
+    s = reducer(s, { type: 'pinCollection', id: 'd', pinned: true, now: 20 });
+    expect(s.collections.filter((c) => c.pinnedAt).sort((x, y) => x.pinnedAt! - y.pinnedAt!).map((c) => c.id)).toEqual(['c', 'a', 'b', 'd']);
+  });
+});

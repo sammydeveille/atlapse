@@ -96,10 +96,9 @@ export function Landing() {
       <Wall />
       <div className="lw-veil" aria-hidden="true" />
       <main className="lw-hero">
-        <p className="lw-kicker">An atlas of time</p>
         <h1 className="lw-title">AtLapse</h1>
         <p className="lw-tag">
-          Every work. <em>Every era.</em>
+          An encyclopaedia read in <em>place and time</em>
         </p>
         <button type="button" className="lw-signin" onClick={signIn}>
           Sign in

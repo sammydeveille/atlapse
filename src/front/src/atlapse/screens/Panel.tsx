@@ -18,10 +18,10 @@ export function PanelBody({ v }: { v: ViewState }) {
   return v.compare ? <ComparePanel v={v} /> : v.meanings ? <MeaningsPanel term={v.meanings} /> : v.explore ? <ExplorePanel v={v} /> : v.focus ? <EntryPanel v={v} /> : <TopicPanel v={v} />;
 }
 
-/** Back to the top whenever what is read changes. */
+/** Back to the top whenever what is read changes. A type chip only narrows the list in place, so it keeps the scroll. */
 export function useScrollReset(v: ViewState | null) {
   const scroller = useRef<HTMLDivElement>(null);
-  const key = v ? `${v.topic}|${v.focus}|${v.explore}|${JSON.stringify(v.filter)}|${v.meanings}|${v.compare}` : '';
+  const key = v ? `${v.topic}|${v.focus}|${v.explore}|${JSON.stringify({ ...v.filter, types: undefined })}|${v.meanings}|${v.compare}` : '';
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
   }, [key]);

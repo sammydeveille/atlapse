@@ -64,16 +64,31 @@
 .at-side-row .at-side-act:hover { color: var(--at-ink); }
 /* Collections and Recents: each list scrolls on its own, Collections capped at about five rows. */
 .at-side-list { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; }
-.at-side-colls { flex-shrink: 0; max-height: 206px; }
+.at-sidebar { overflow: hidden; }
+.at-side-pinned { flex-shrink: 0; }
+.at-side-pinned .at-side-row[draggable='true'] { cursor: grab; }
+.at-side-pinned .at-side-row.dragging { opacity: 0.45; }
+.at-side-pinned .at-side-row.drop-before::before, .at-side-pinned .at-side-row.drop-after::after { content: ''; position: absolute; left: 8px; right: 8px; height: 2px; border-radius: 2px; background: var(--at-accent-text); pointer-events: none; }
+.at-side-pinned .at-side-row.drop-before::before { top: -2px; }
+.at-side-pinned .at-side-row.drop-after::after { bottom: -2px; }
+.at-side-pinned .at-side-row:hover > .at-side-item, .at-side-pinned .at-side-row:focus-within > .at-side-item { padding-right: 36px; }
+.at-side-pinned .at-side-row:hover .at-side-n, .at-side-pinned .at-side-row:focus-within .at-side-n { visibility: hidden; }
+.at-side-recents { flex: 1; }
+.at-side-coll { display: flex; flex-shrink: 0; margin-left: 6px; }
+.at-side-row:hover .at-side-coll, .at-side-row:focus-within .at-side-coll { display: none; }
+.at-side-add[aria-pressed='true'] { color: var(--at-ink); background: rgba(115, 114, 108, 0.14); }
+.at-side-add svg { flex-shrink: 0; }
+.at-coll-pin { position: absolute; right: 6px; top: 8px; width: 28px; height: 28px; opacity: 0; color: var(--at-ink2); }
+.at-coll-item:hover .at-coll-pin, .at-coll-pin:focus-visible, .at-coll-pin.on { opacity: 1; }
 .at-side-n { font-size: 12px; color: var(--at-muted); font-variant-numeric: tabular-nums; }
 .at-side-label-row { display: flex; align-items: center; justify-content: space-between; padding-right: 4px; padding-bottom: 4px; }
 .at-side-add { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; color: var(--at-muted); }
 .at-side-add:hover { color: var(--at-ink); }
 .at-side-add svg { width: 15px; height: 15px; }
 .at-side-label.at-side-head { padding-left: 4px; }
-.at-side-fold { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; border: none; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.at-side-fold { min-width: 0; white-space: nowrap; display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; border: none; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .at-side-fold:hover { color: var(--at-ink); }
-.at-side-fold svg { width: 12px; height: 12px; opacity: 0; transition: opacity 0.12s; }
+.at-side-fold svg { flex-shrink: 0; width: 12px; height: 12px; opacity: 0; transition: opacity 0.12s; }
 .at-side-head:hover .at-side-fold svg, .at-side-fold:focus-visible svg, .at-side-fold[aria-expanded='false'] svg { opacity: 1; }
 .at-account { flex-shrink: 0; min-height: 44px; gap: 10px; }
 .at-account[aria-expanded='true'] { background: rgba(115, 114, 108, 0.1); }
@@ -156,7 +171,10 @@
 .at-key { display: inline-block; width: 18px; border-top: 1.5px solid var(--at-ink2); }
 .at-key.dashed { border-top-style: dashed; border-color: var(--at-muted); }
 .at-key.clay { border-top: 2.5px solid var(--at-accent); }
-.at-lineage-graph { position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.at-lineage-graph { position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; touch-action: pan-y; user-select: none; }
+/* The bracket being dragged across the lineage or works, as on the timeline. */
+.at-lsel { position: absolute; height: 100%; z-index: 5; background: rgba(var(--at-ink-rgb), 0.08); border-left: 2px solid var(--at-ink); border-right: 2px solid var(--at-ink); box-sizing: border-box; pointer-events: none; }
+.at-lsel .at-tl-sel { bottom: auto; top: 10px; }
 .at-lineage-note { padding: 18px 24px; font-size: 13px; color: var(--at-muted); }
 .at-lineage-svg, .at-lineage-hits { position: absolute; inset: 0; overflow: visible; }
 .at-lineage-hits { pointer-events: none; }
@@ -393,6 +411,18 @@ body.at-dragging-y, body.at-dragging-y * { cursor: row-resize !important; user-s
 
 /* The panel's type filter, as tags (wrapping pills) or tabs (one row). */
 .at-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.at-chips-sm { gap: 4px; padding: 6px 0 2px; }
+.at-chips-sm .at-chip { height: 28px; padding: 0 10px; font-size: 12.5px; gap: 5px; }
+.at-chips-sm .at-chip .n { font-size: 11px; }
+/* Connections, Same place, Around that time: one segmented control, every option in view. */
+.at-seg { display: grid; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(var(--at-ink-rgb), 0.06); }
+.at-root .at-seg-btn { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px; height: 30px; padding: 0 8px; white-space: nowrap; border: none; border-radius: 8px; background: none; font: inherit; font-size: 12.5px; color: var(--at-muted); cursor: pointer; }
+.at-seg-btn > .at-ellipsis { min-width: 0; }
+.at-seg-btn .n { flex-shrink: 0; }
+.at-seg-btn .n { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--at-muted); }
+.at-seg-btn:hover { color: var(--at-ink); }
+.at-seg-btn[aria-selected='true'] { background: var(--at-card); color: var(--at-ink); font-weight: 600; box-shadow: 0 1px 3px rgba(var(--at-ink-rgb), 0.12); }
+.at-seg-btn[aria-selected='true'] .n { color: var(--at-ink2); font-weight: 500; }
 .at-typetabs { overflow-x: auto; scrollbar-width: none; gap: 0; }
 .at-typetabs::-webkit-scrollbar { display: none; }
 .at-typetab { position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 4px; height: 38px; padding: 0 6px; border: none; background: none; font: inherit; font-size: 13px; color: var(--at-muted); cursor: pointer; white-space: nowrap; }
@@ -548,11 +578,14 @@ body.at-dragging-y, body.at-dragging-y * { cursor: row-resize !important; user-s
 .at-cov-close { position: absolute; right: 14px; top: 14px; z-index: 5; }
 .at-cov-close[data-tip]:hover::after, .at-cov-close[data-tip]:focus-visible::after { left: auto; right: 0; transform: none; }
 .at-cov-kicker { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--at-accent-text); }
-.at-cov-stats { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr) minmax(0, 0.7fr); border-top: 0.5px solid var(--at-orn); border-bottom: 0.5px solid var(--at-orn); }
+.at-cov-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 0.5px solid var(--at-orn); border-bottom: 0.5px solid var(--at-orn); }
 .at-cov-stats > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; min-width: 0; }
 .at-cov-stats > div + div { padding-left: 14px; border-left: 0.5px solid rgba(var(--at-line-rgb), 0.15); }
 .at-cov-stats .at-serif { font-size: 26px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .at-cov-stats span + span { font-size: 12px; color: var(--at-muted); }
+/* The years get a row of their own, so a long range (8001 BCE–2026) is never cut. */
+.at-cov-stats > .at-cov-years { grid-column: 1 / -1; padding-left: 0; border-left: none; border-top: 0.5px solid rgba(var(--at-line-rgb), 0.15); }
+.at-cov-stats > .at-cov-years .at-serif { white-space: normal; overflow: visible; }
 .at-cov-section { display: flex; flex-direction: column; gap: 10px; }
 .at-cov-mix { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; }
 .at-cov-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--at-ink2); }
@@ -593,7 +626,7 @@ body.at-dragging-y, body.at-dragging-y * { cursor: row-resize !important; user-s
 .at-cov-delete-go:hover { filter: brightness(1.08); }
 
 .at-cov-id { display: flex; align-items: center; gap: 14px; }
-.at-root .at-cov-name { font-family: 'Newsreader', Georgia, serif; max-width: 100%; padding: 0 8px; margin: 0 -8px; border: none; border-radius: 8px; background: none; font-size: 26px; font-weight: 400; line-height: 1.3; color: var(--at-ink); text-align: left; cursor: text; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }
+.at-root .at-cov-name { font-family: 'Newsreader', Georgia, serif; max-width: 100%; padding: 0 8px; margin: 0 -8px; border: none; border-radius: 8px; background: none; font-size: 34px; font-weight: 400; line-height: 1.15; color: var(--at-ink); text-align: left; cursor: text; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .at-cov-name:hover { background: rgba(var(--at-ink-rgb), 0.06); }
 
 .at-csort { display: flex; align-items: center; gap: 2px; height: 32px; padding: 0 2px; border: 0.5px solid rgba(var(--at-line-rgb), 0.25); border-radius: 999px; background: var(--at-card); }

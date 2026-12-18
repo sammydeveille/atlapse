@@ -117,6 +117,12 @@ export const deleteCollection = (id: CollectionId) => dispatch({ type: 'deleteCo
 /** Moves a search into a collection, or out of all of them with null. */
 export const moveToCollection = (search: SearchId, collection: CollectionId | null) => dispatch({ type: 'moveToCollection', search, collection, now: Date.now() });
 export const openCollection = (id: CollectionId) => dispatch({ type: 'openCollection', id });
+/** The page with every collection, as cards. */
+export const openCollections = () => dispatch({ type: 'openCollections' });
+/** The pinned collections' new order in the sidebar, after a drag. */
+export const reorderPinned = (ids: CollectionId[]) => dispatch({ type: 'reorderPinned', ids });
+/** Pins a collection to the sidebar, or unpins it. */
+export const pinCollection = (id: CollectionId, pinned: boolean) => dispatch({ type: 'pinCollection', id, pinned, now: Date.now() });
 /** Sets a collection's icon, its colour, or both. */
 export const styleCollection = (id: CollectionId, style: { icon?: CollectionIcon; color?: CollectionColor }) => dispatch({ type: 'styleCollection', id, ...style, now: Date.now() });
 /** How a collection's page orders its searches. */

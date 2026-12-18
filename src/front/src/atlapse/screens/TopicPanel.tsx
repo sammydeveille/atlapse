@@ -11,6 +11,7 @@ import { TYPE_LABEL } from '../domain/types';
 import { Prose } from '../ui/Prose';
 import { ReadMore } from '../ui/ReadMore';
 import { TypeFilter } from '../ui/TypeFilter';
+import { useHeldHeight } from '../ui/useHeldHeight';
 import { EntryImage, Row, Skeleton } from '../ui/primitives';
 
 const PER_TYPE = 3;
@@ -22,6 +23,7 @@ export function TopicPanel({ v }: { v: ViewState }) {
   const prefetch = usePrefetch();
   const [expanded, setExpanded] = useState<EntryType | null>(null);
   const sections = useApp((s) => s.prefs.sections) ?? 'tags';
+  const held = useHeldHeight<HTMLDivElement>(v.topic);
   if (isError) return <p className="at-muted">This topic isn’t available from the sources you have switched on.</p>;
   if (!t || !all) return <Skeleton lines={5} />;
 
@@ -55,8 +57,8 @@ export function TopicPanel({ v }: { v: ViewState }) {
       <ReadMore resetKey={t.seed}>
         <Prose segs={t.lead} topic={t.seed} onFollow={(link, to, out) => void intents.follow(link, to, out)} />
       </ReadMore>
-      <TypeFilter style={sections} chip={chip} total={allCount} counts={counts} onPick={(ty) => intents.setTypes(ty ? [ty] : [])} />
-      {v.filter.time && <div className="at-note">Showing {formatRange(v.filter.time)}. Move along the timeline to walk through time, or press Reset to see every year.</div>}
+      <TypeFilter style={sections} chip={chip} total={allCount} counts={counts} onPick={(ty) => { held.hold(); intents.setTypes(ty ? [ty] : []); }} />
+      <div ref={held.ref} style={{ display: 'flex', flexDirection: 'column', gap: 18, ...held.style }}>
       {t.members.length === 0 && <p className="at-muted">Nothing in this topic matches.</p>}
       {ENTRY_TYPES.filter((ty) => t.members.some((m) => m.type === ty)).map((ty) => {
         const rows = t.members.filter((m) => m.type === ty);
@@ -77,6 +79,7 @@ export function TopicPanel({ v }: { v: ViewState }) {
           </div>
         );
       })}
+      </div>
     </>
   );
 }

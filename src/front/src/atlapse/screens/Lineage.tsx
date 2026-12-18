@@ -3,21 +3,49 @@
 // "Lineage"). The topic's ideas sit at their start year on the timeline's own
 // scale, linked by sourced "led to" and "drew on" links. Ideas from other
 // topics sit under a hairline and open anywhere. With a person open, their
-// path through the ideas is drawn in clay.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// path through the ideas is drawn in clay. Dragging across either view zooms
+// into that bracket of years, as on the timeline.
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { lineageSpan } from '../domain/datafit';
 import type { Lineage as LineageData } from '../data/contract';
 import { intents, useApp, useConnections, useEntry, useSources, type ViewState } from '../hooks';
-import { layoutLineage, lineageX, threadPath, NODE_H, type RoutedLink } from '../domain/lineage';
-import { formatYear, timeAnchor, timeEnd, ticks } from '../domain/time';
+import { layoutLineage, lineageT, lineageX, threadPath, NODE_H, type RoutedLink } from '../domain/lineage';
+import { formatRange, formatYear, timeAnchor, timeEnd, ticks } from '../domain/time';
 import { DragHandle, Icon, SourceMark } from '../ui/primitives';
 import type { Works as WorksData } from '../data/contract';
 import { WorksGraph } from './Works';
 
-const VERB: Record<WorksData['role'], string> = { made: 'made', performed: 'recorded or performed', wrote: 'wrote', composed: 'composed', directed: 'directed' };
-
 /** The expanded timeline's tabs: the topic's lineage and the open person's works, whichever are there. */
 export type DeepTabs = { tab: 'lineage' | 'works'; lineage: boolean; works: WorksData | null; who: string | null };
+
+/**
+ * Drag across the graph's background to pick a bracket of years; release zooms
+ * into it, as the timeline does. Nodes, works and links keep their own clicks.
+ */
+function useBracketDrag(range: [number, number], width: number) {
+  const [sel, setSel] = useState<{ x0: number; x1: number } | null>(null);
+  const left = useRef(0);
+  const x = (e: ReactPointerEvent) => Math.max(0, Math.min(width, e.clientX - left.current));
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || !width || (e.target as Element).closest('button, a, .at-lineage-hit, .at-pop')) return;
+    left.current = e.currentTarget.getBoundingClientRect().left;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const at = x(e);
+    setSel({ x0: at, x1: at });
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => { if (sel) setSel({ ...sel, x1: x(e) }); };
+  const end = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!sel) return;
+    setSel(null);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    if (e.type !== 'pointerup' || Math.abs(sel.x1 - sel.x0) <= 6) return;
+    const T = lineageT(range, width);
+    intents.bracket([T(Math.min(sel.x0, sel.x1)), T(Math.max(sel.x0, sel.x1))]);
+  };
+  const shown = sel && Math.abs(sel.x1 - sel.x0) > 2 ? { a: Math.min(sel.x0, sel.x1), b: Math.max(sel.x0, sel.x1) } : null;
+  const years = shown ? [lineageT(range, width)(shown.a), lineageT(range, width)(shown.b)] as [number, number] : null;
+  return { handlers: { onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end }, shown, years };
+}
 
 const EMPTY: LineageData = { nodes: [], links: [] };
 
@@ -30,6 +58,7 @@ export function Lineage({ v, lineage: data, status, range, tabs }: { v: ViewStat
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [hover, setHover] = useState<string | null>(null);
   const sources = useSources();
+  const drag = useBracketDrag(range, size.w);
   const entry = useEntry(v.focus, v.topic).data;
   const { groups } = useConnections(entry?.type === 'person' ? v.focus : undefined, v.topic);
 
@@ -60,8 +89,6 @@ export function Lineage({ v, lineage: data, status, range, tabs }: { v: ViewStat
     return layoutLineage({ nodes, links: lineage.links }, range, size.w, size.h);
   }, [lineage, range, size]);
 
-  const inTopic = lineage.nodes.filter((n) => !n.out).length;
-  const fromOther = lineage.nodes.length - inTopic;
   const open = v.focus && byId.has(v.focus) ? v.focus : null;
   const near = new Set<string>();
   if (open) for (const l of lineage.links) if (l.from === open || l.to === open) near.add(l.from === open ? l.to : l.from);
@@ -100,18 +127,14 @@ export function Lineage({ v, lineage: data, status, range, tabs }: { v: ViewStat
             <button className="at-deeptab" aria-pressed={showWorks} onClick={() => intents.setDeepTab('works')}>Works<span className="n">{tabs.works.total}</span></button>
           </div>
         ) : <strong style={{ fontWeight: 600 }}>{showWorks ? 'Works' : 'Lineage'}</strong>}
-        {showWorks && tabs.works && tabs.who && (
-          <span className="at-works-sub">
-            What {tabs.who} {VERB[tabs.works.role]}, by year
-            {tabs.works.total > tabs.works.items.length ? ` · the best known ${tabs.works.items.length} of ${tabs.works.total}` : ''}
-          </span>
-        )}
-        {!showWorks && status === 'success' && lineage.links.length > 0 && (
-          <button className="at-legend" onClick={intents.openLegend} title={`${inTopic} ideas in this topic${fromOther ? `, ${fromOther} from other topics` : ''}`}>Legend</button>
-        )}
       </div>
       <button className="at-tab at-tab-down" onClick={intents.toggleLineage} aria-label="Collapse the timeline" title="Collapse">{Icon.down}</button>
-      <div className="at-lineage-graph" ref={box} style={showWorks ? { overflowY: 'hidden' } : undefined}>
+      <div className="at-lineage-graph" ref={box} style={showWorks ? { overflowY: 'hidden' } : undefined} {...drag.handlers}>
+        {drag.shown && drag.years && (
+          <div className="at-lsel" style={{ left: drag.shown.a, width: drag.shown.b - drag.shown.a, top: box.current?.scrollTop ?? 0 }} aria-hidden="true">
+            <div className="at-tl-sel" style={{ left: '50%' }}><b>{formatRange(drag.years)}</b><span>Release to zoom in</span></div>
+          </div>
+        )}
         {showWorks && tabs.works && <WorksGraph v={v} works={tabs.works} range={range} size={size} />}
         {!showWorks && <>
         {status === 'pending' && <div className="at-lineage-note">Reading how these ideas link, from Wikipedia and Wikidata…</div>}

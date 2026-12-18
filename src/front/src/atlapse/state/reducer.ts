@@ -34,6 +34,9 @@ export type Event =
   | { type: 'deleteCollection'; id: CollectionId }
   | { type: 'moveToCollection'; search: SearchId; collection: CollectionId | null; now: number }
   | { type: 'openCollection'; id: CollectionId }
+  | { type: 'openCollections' }
+  | { type: 'reorderPinned'; ids: CollectionId[] }
+  | { type: 'pinCollection'; id: CollectionId; pinned: boolean; now: number }
   | { type: 'styleCollection'; id: CollectionId; icon?: CollectionIcon; color?: CollectionColor; now: number }
   | { type: 'toggleCollectionPanel' }
   | { type: 'sortCollection'; id: CollectionId; sort: CollectionSort }
@@ -253,6 +256,24 @@ export function reducer(s: AppState, e: Event): AppState {
       return { ...s, collections: placeSearch(s.collections, e.search, e.collection, e.now) };
     case 'openCollection':
       return s.collections.some((c) => c.id === e.id) ? { ...s, page: 'collection', collectionId: e.id } : s;
+    case 'openCollections':
+      return { ...s, page: 'collections' };
+    case 'reorderPinned': {
+      // The pinned order is pinnedAt: renumber the pinned ones in the order given, the rest keep their place after them.
+      const pinned = s.collections.filter((c) => c.pinnedAt).sort((a, b) => a.pinnedAt! - b.pinnedAt!).map((c) => c.id);
+      const order = [...e.ids.filter((id) => pinned.includes(id)), ...pinned.filter((id) => !e.ids.includes(id))];
+      return { ...s, collections: s.collections.map((c) => (c.pinnedAt ? { ...c, pinnedAt: order.indexOf(c.id) + 1 } : c)) };
+    }
+    case 'pinCollection':
+      // Pinning is how the sidebar reads, not a change to the collection: its updatedAt stays.
+      return {
+        ...s,
+        collections: s.collections.map((c) => {
+          if (c.id !== e.id) return c;
+          if (e.pinned) return c.pinnedAt ? c : { ...c, pinnedAt: e.now };
+          return { ...c, pinnedAt: undefined };
+        }),
+      };
     case 'styleCollection': {
       // Only the icons and colours offered; anything else (an old or hand-edited record) is ignored.
       const icon = isCollectionIcon(e.icon) ? e.icon : undefined;

@@ -16,7 +16,7 @@ import { Panel } from './Panel';
 import { Settings } from './Settings';
 import { Legend } from './Legend';
 import { Library } from './Library';
-import { CollectionPage } from './Collections';
+import { CollectionPage, CollectionsPage } from './Collections';
 import { CollectionAside } from './CollectionOverview';
 
 function Shell({ mapboxToken }: { mapboxToken: string }) {
@@ -51,6 +51,7 @@ function Shell({ mapboxToken }: { mapboxToken: string }) {
         <Stage mapboxToken={mapboxToken} choice={choice} mapSlot={mapSlot} />
         {page === 'library' && <Library />}
         {page === 'collection' && <CollectionPage />}
+        {page === 'collections' && <CollectionsPage />}
       </div>
       {inSearch && <Panel choice={choice} onMapSlot={setMapSlot} />}
       {page === 'collection' && <CollectionAside />}

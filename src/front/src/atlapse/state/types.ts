@@ -56,11 +56,13 @@ export type Collection = {
   icon?: CollectionIcon; color?: CollectionColor;
   /** How its page orders its searches. Unset: last opened first. */
   sort?: CollectionSort;
+  /** When the reader pinned it to the sidebar. Unset: only on the Collections page. */
+  pinnedAt?: number;
 };
 /** Last opened, when added to the collection, or the date of what each search is about. */
 export type CollectionSort = { by: 'opened' | 'added' | 'date'; dir: 'asc' | 'desc' };
 
-export type Page = 'search' | 'library' | 'collection';
+export type Page = 'search' | 'library' | 'collection' | 'collections';
 
 /** What the main area shows: the map (the default) or the reading. */
 export type MainContent = 'map' | 'reading';

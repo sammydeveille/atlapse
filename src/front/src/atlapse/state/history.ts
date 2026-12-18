@@ -10,6 +10,7 @@ type HState = { sid: string | null; len: number; page: string; cid?: string };
 function target(): { url: string; st: HState } {
   const s = store.getState();
   if (s.page === 'library') return { url: urlFor('library'), st: { sid: s.currentId, len: 0, page: 'library' } };
+  if (s.page === 'collections') return { url: urlFor('collections'), st: { sid: s.currentId, len: 0, page: 'collections' } };
   if (s.page === 'collection' && s.collectionId) return { url: urlFor('collection', s.collectionId), st: { sid: s.currentId, len: 0, page: 'collection', cid: s.collectionId } };
   const c = currentSearch(s);
   const v = currentView(s);
@@ -24,6 +25,7 @@ export function startHistory(): () => void {
   const path = window.location.pathname;
   const cid = collectionIdFromPath(path);
   if (path === '/library') dispatch({ type: 'openLibrary' });
+  else if (path === '/collections') dispatch({ type: 'openCollections' });
   else if (cid) dispatch({ type: 'openCollection', id: cid });
   else {
     const sid = searchIdFromPath(path);
@@ -38,6 +40,7 @@ export function startHistory(): () => void {
       const now = Date.now();
       if (!st || st.page === 'start') dispatch({ type: 'newSearch' });
       else if (st.page === 'library') dispatch({ type: 'openLibrary' });
+      else if (st.page === 'collections') dispatch({ type: 'openCollections' });
       else if (st.page === 'collection' && st.cid) dispatch({ type: 'openCollection', id: st.cid });
       else if (st.sid) {
         const s = store.getState();

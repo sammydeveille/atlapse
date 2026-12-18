@@ -59,9 +59,10 @@ export function decodeView(search: string): ViewState {
   return v;
 }
 
-export function urlFor(page: 'start' | 'library' | 'collection' | 'search', id?: string, v?: ViewState): string {
+export function urlFor(page: 'start' | 'library' | 'collections' | 'collection' | 'search', id?: string, v?: ViewState): string {
   if (page === 'start') return '/';
   if (page === 'library') return '/library';
+  if (page === 'collections') return '/collections';
   if (page === 'collection') return `/c/${encodeURIComponent(id ?? '')}`;
   const qs = v ? encodeView(v) : '';
   return `/s/${id}${qs ? '?' + qs : ''}`;
